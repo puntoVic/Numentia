@@ -1,0 +1,105 @@
+import { type CSSProperties, useEffect } from 'react';
+import type { TipoReto } from '../../api/contratos';
+import { PROBLEMAS_POR_PARTIDA, type Resumen, resumir } from '../../juego/juego';
+import { useJuego } from '../../juego/useJuego';
+import { usePantallaEncendida } from '../../juego/usePantallaEncendida';
+import { infoReto } from '../../progreso/retos';
+import { Enunciado } from './Enunciado';
+import css from './PantallaJuego.module.css';
+import { Teclado } from './Teclado';
+
+const FELICITACIONES = ['¡Muy bien!', '¡Genial!', '¡Bravo!', '¡Así se hace!', '¡Perfecto!'];
+
+interface Props {
+  reto: TipoReto;
+  onSalir: () => void;
+  onTerminar: (resumen: Resumen) => void;
+}
+
+export function PantallaJuego({ reto, onSalir, onTerminar }: Props) {
+  const info = infoReto(reto);
+  const { estado, actual, terminada, teclear, borrar, comprobar, reintentar } = useJuego(reto);
+  usePantallaEncendida();
+
+  useEffect(() => {
+    if (terminada) {
+      onTerminar(resumir(estado.respuestas));
+    }
+  }, [terminada, estado.respuestas, onTerminar]);
+
+  // Teclado físico: útil para probar en el ordenador.
+  useEffect(() => {
+    const alPulsar = (e: KeyboardEvent) => {
+      if (/^[0-9]$/.test(e.key)) teclear(Number(e.key));
+      else if (e.key === 'Backspace') borrar();
+      else if (e.key === 'Enter') comprobar();
+    };
+    window.addEventListener('keydown', alPulsar);
+    return () => window.removeEventListener('keydown', alPulsar);
+  }, [teclear, borrar, comprobar]);
+
+  const mensaje =
+    estado.feedback === 'acierto'
+      ? FELICITACIONES[estado.respuestas.length % FELICITACIONES.length]
+      : estado.feedback === 'fallo' && actual
+        ? `¡Casi! Era ${actual.respuestaCorrecta}`
+        : '';
+
+  return (
+    <main className={css.pantalla} style={{ '--color': info.color } as CSSProperties}>
+      <header className={css.barra}>
+        <button className={css.salir} onClick={onSalir} aria-label="Volver al menú">
+          ←
+        </button>
+
+        <ol className={css.progreso} aria-label={`Problema ${Math.min(estado.respuestas.length + 1, PROBLEMAS_POR_PARTIDA)} de ${PROBLEMAS_POR_PARTIDA}`}>
+          {Array.from({ length: PROBLEMAS_POR_PARTIDA }, (_, i) => {
+            const respuesta = estado.respuestas[i];
+            const clase = !respuesta ? css.pendiente : respuesta.correcta ? css.bien : css.mal;
+            return <li key={i} className={clase} />;
+          })}
+        </ol>
+
+        <span className={css.nivel}>Nivel {estado.nivel}</span>
+      </header>
+
+      <section className={css.cuerpo}>
+        <div className={css.zonaProblema}>
+          {actual ? (
+            <>
+              <Enunciado problema={actual} entrada={estado.entrada} feedback={estado.feedback} />
+              <p className={`${css.mensaje} ${estado.feedback === 'fallo' ? css.mensajeFallo : css.mensajeAcierto}`} aria-live="polite">
+                {mensaje}
+              </p>
+            </>
+          ) : estado.errorConexion ? (
+            <div className={css.aviso}>
+              <p>No consigo hablar con el servidor.</p>
+              <button className="boton boton-principal" onClick={reintentar}>
+                Reintentar
+              </button>
+            </div>
+          ) : (
+            <p className={css.aviso}>
+              Preparando retos<span className={css.puntos} />
+            </p>
+          )}
+
+          {estado.celebrarNivel !== null && (
+            <div className={css.celebracion} role="status">
+              ⭐ ¡Subes al nivel {estado.celebrarNivel}! ⭐
+            </div>
+          )}
+        </div>
+
+        <Teclado
+          entrada={estado.entrada}
+          bloqueado={!actual || estado.feedback !== 'ninguno'}
+          onDigito={teclear}
+          onBorrar={borrar}
+          onComprobar={comprobar}
+        />
+      </section>
+    </main>
+  );
+}

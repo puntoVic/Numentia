@@ -51,6 +51,9 @@ public sealed record Problema
 
     public int Resultado => Operador == Operador.Suma ? A + B : A - B;
 
+    /// <summary>Lo que ve el niño, sin el nivel: sirve para no repetirle el mismo problema.</summary>
+    public HuellaProblema Huella => new(A, Operador, B, Incognita);
+
     public int RespuestaCorrecta => Incognita switch
     {
         Incognita.PrimerTermino => A,
@@ -72,3 +75,6 @@ public sealed record Problema
     private string Mostrar(int valor, Incognita casilla) =>
         casilla == Incognita ? "?" : valor.ToString(CultureInfo.InvariantCulture);
 }
+
+/// <summary>Dos problemas con la misma huella le parecen el mismo al niño, aunque se generaran en niveles distintos.</summary>
+public readonly record struct HuellaProblema(int A, Operador Operador, int B, Incognita Incognita);

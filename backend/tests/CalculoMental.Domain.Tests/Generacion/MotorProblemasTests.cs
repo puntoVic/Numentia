@@ -46,6 +46,38 @@ public sealed class MotorProblemasTests
         Assert.Equal(problemas.Count, problemas.Distinct().Count());
     }
 
+    [Fact]
+    public void No_repite_lo_que_el_nino_acaba_de_ver()
+    {
+        // Nivel con muchos problemas posibles; en los niveles pequeños repetir es inevitable.
+        var nivel = new NivelDificultad(5);
+        var azar = new Random(3);
+        var vistos = Motor.GenerarLote(TipoReto.SumasHasta20, nivel, 10, azar).Select(p => p.Huella).ToList();
+
+        for (var i = 0; i < 50; i++)
+        {
+            var lote = Motor.GenerarLote(TipoReto.SumasHasta20, nivel, 4, azar, vistos);
+
+            Assert.DoesNotContain(lote, p => vistos.Contains(p.Huella));
+        }
+    }
+
+    [Fact]
+    public void Aunque_haya_pocos_problemas_no_empieza_con_el_ultimo_visto()
+    {
+        var azar = new Random(5);
+        var vistos = Motor.GenerarLote(TipoReto.Dobles, NivelDificultad.Inicial, MotorProblemas.MaximoPorLote, azar)
+            .Select(p => p.Huella)
+            .ToList();
+
+        for (var i = 0; i < 50; i++)
+        {
+            var lote = Motor.GenerarLote(TipoReto.Dobles, NivelDificultad.Inicial, 1, azar, vistos);
+
+            Assert.NotEqual(vistos[^1], lote[0].Huella);
+        }
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(MotorProblemas.MaximoPorLote + 1)]

@@ -40,7 +40,16 @@ public sealed class MotorProblemas
         new RestasHasta20Generador(),
     ]);
 
-    public IReadOnlyList<Problema> GenerarLote(TipoReto reto, NivelDificultad nivel, int cantidad, Random azar)
+    /// <param name="evitar">
+    /// Problemas que el niño acaba de ver o tiene en cola, en orden cronológico: así no se repiten
+    /// de un lote al siguiente.
+    /// </param>
+    public IReadOnlyList<Problema> GenerarLote(
+        TipoReto reto,
+        NivelDificultad nivel,
+        int cantidad,
+        Random azar,
+        IReadOnlyList<HuellaProblema>? evitar = null)
     {
         ArgumentNullException.ThrowIfNull(nivel);
         ArgumentNullException.ThrowIfNull(azar);
@@ -55,29 +64,40 @@ public sealed class MotorProblemas
             throw new ExcepcionDeDominio($"El reto '{reto}' no existe.");
         }
 
+        var vistos = new HashSet<HuellaProblema>(evitar ?? []);
+        HuellaProblema? anterior = evitar is { Count: > 0 } ? evitar[^1] : null;
+
         var lote = new List<Problema>(cantidad);
         for (var i = 0; i < cantidad; i++)
         {
-            lote.Add(SiguienteSinRepetir(generador, nivel, azar, lote));
+            var problema = SiguienteSinRepetir(generador, nivel, azar, vistos, anterior);
+            lote.Add(problema);
+            vistos.Add(problema.Huella);
+            anterior = problema.Huella;
         }
 
         return lote;
     }
 
     /// <summary>
-    /// Evita repetir problemas dentro del lote. En niveles con pocos hechos posibles
+    /// Evita lo ya visto, dentro del lote o antes. En niveles con pocos hechos posibles
     /// (p. ej. dobles hasta 5) se acaba repitiendo, pero nunca dos veces seguidas.
     /// </summary>
-    private static Problema SiguienteSinRepetir(IGeneradorReto generador, NivelDificultad nivel, Random azar, List<Problema> lote)
+    private static Problema SiguienteSinRepetir(
+        IGeneradorReto generador,
+        NivelDificultad nivel,
+        Random azar,
+        HashSet<HuellaProblema> vistos,
+        HuellaProblema? anterior)
     {
         var candidato = generador.Generar(nivel, azar);
 
-        for (var i = 0; i < ReintentosAntiRepeticion && lote.Contains(candidato); i++)
+        for (var i = 0; i < ReintentosAntiRepeticion && vistos.Contains(candidato.Huella); i++)
         {
             candidato = generador.Generar(nivel, azar);
         }
 
-        for (var i = 0; i < ReintentosAntiRepeticion && lote.Count > 0 && lote[^1] == candidato; i++)
+        for (var i = 0; i < ReintentosAntiRepeticion && candidato.Huella == anterior; i++)
         {
             candidato = generador.Generar(nivel, azar);
         }

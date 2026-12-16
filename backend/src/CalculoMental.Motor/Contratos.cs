@@ -10,7 +10,14 @@ public sealed record SolicitudLote(
     TipoReto Reto,
     [Range(NivelDificultad.Minimo, NivelDificultad.Maximo)] int Nivel,
     [Range(1, MotorProblemas.MaximoPorLote)] int Cantidad = 5,
-    [MaxLength(50)] IReadOnlyList<ResultadoDto>? Recientes = null);
+    [MaxLength(50)] IReadOnlyList<ResultadoDto>? Recientes = null,
+    [MaxLength(MotorProblemas.MaximoPorLote * 2)] IReadOnlyList<ProblemaVistoDto>? Evitar = null);
+
+/// <summary>Problema que el niño acaba de ver o tiene en cola: el motor no lo repite en el siguiente lote.</summary>
+public sealed record ProblemaVistoDto(int A, Operador Operador, int B, Incognita Incognita)
+{
+    public HuellaProblema AHuella() => new(A, Operador, B, Incognita);
+}
 
 /// <param name="TiempoMs">Medido en la tablet con <c>performance.now()</c>.</param>
 public sealed record ResultadoDto(

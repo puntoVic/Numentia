@@ -1,0 +1,69 @@
+.menu {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 3vh;
+  padding: 4vh 4vw;
+}
+
+.titulo {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(32px, 7vh, 60px);
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 3.5vh 2.5vw;
+  min-height: 0;
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6vh;
+  border-radius: var(--radio);
+  border-top: 14px solid var(--color);
+  background: color-mix(in srgb, var(--color) 7%, white);
+  box-shadow: var(--sombra);
+  transition: transform 100ms ease, box-shadow 100ms ease;
+}
+
+.tarjeta:active {
+  transform: translateY(6px) scale(0.98);
+  box-shadow: 0 2px 0 rgb(35 38 74 / 0.08);
+}
+
+.ejemplo {
+  font-size: clamp(40px, 9vh, 84px);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color);
+  white-space: nowrap;
+}
+
+.nombre {
+  font-size: clamp(22px, 4.4vh, 38px);
+  font-weight: 700;
+}
+
+.nivel {
+  display: flex;
+  gap: 10px;
+}
+
+.punto,
+.puntoLleno {
+  width: clamp(14px, 2.4vh, 22px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid var(--color);
+}
+
+.puntoLleno {
+  background: var(--color);
+}

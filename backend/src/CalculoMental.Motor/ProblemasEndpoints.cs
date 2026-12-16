@@ -30,7 +30,8 @@ public static class ProblemasEndpoints
             .ToList();
 
         var nivel = politica.SiguienteNivel(nivelActual, recientes);
-        var problemas = motor.GenerarLote(solicitud.Reto, nivel, solicitud.Cantidad, azar);
+        var evitar = (solicitud.Evitar ?? []).Select(p => p.AHuella()).ToList();
+        var problemas = motor.GenerarLote(solicitud.Reto, nivel, solicitud.Cantidad, azar, evitar);
 
         var cambio = nivel.Valor.CompareTo(nivelActual.Valor) switch
         {
