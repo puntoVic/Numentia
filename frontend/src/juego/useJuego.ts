@@ -6,6 +6,7 @@ import {
   cantidadAPedir,
   estadoInicial,
   partidaTerminada,
+  pausaAntesDeSeguir,
   problemaActual,
   recientesParaMotor,
   reducir,
@@ -13,8 +14,6 @@ import {
 } from './juego';
 import { sonarAcierto, sonarFallo, sonarSubidaNivel } from './sonidos';
 
-const PAUSA_TRAS_ACIERTO_MS = 800;
-const PAUSA_TRAS_FALLO_MS = 1800; // da tiempo a ver la respuesta correcta
 const DURACION_CELEBRACION_MS = 2200;
 
 /** Conecta la lógica pura del juego con el motor, los temporizadores, el sonido y el progreso guardado. */
@@ -51,12 +50,12 @@ export function useJuego(reto: TipoReto) {
     }
   }, [actual, estado.feedback]);
 
-  // Tras el acierto o el fallo, una pausa breve y siguiente problema.
+  // Tras un acierto, una pausa breve y siguiente problema. Tras un fallo se espera a «Seguir».
   useEffect(() => {
-    if (estado.feedback === 'ninguno') {
+    const pausa = pausaAntesDeSeguir(estado.feedback);
+    if (pausa === null) {
       return;
     }
-    const pausa = estado.feedback === 'acierto' ? PAUSA_TRAS_ACIERTO_MS : PAUSA_TRAS_FALLO_MS;
     const temporizador = setTimeout(() => despachar({ tipo: 'siguiente' }), pausa);
     return () => clearTimeout(temporizador);
   }, [estado.feedback, estado.respuestas.length]);
@@ -79,6 +78,7 @@ export function useJuego(reto: TipoReto) {
   const teclear = useCallback((digito: number) => despachar({ tipo: 'teclear', digito }), []);
   const borrar = useCallback(() => despachar({ tipo: 'borrar' }), []);
   const reintentar = useCallback(() => despachar({ tipo: 'reintentar' }), []);
+  const siguiente = useCallback(() => despachar({ tipo: 'siguiente' }), []);
 
   const comprobar = useCallback(() => {
     if (!actual || estado.feedback !== 'ninguno' || estado.entrada === '') {
@@ -101,5 +101,6 @@ export function useJuego(reto: TipoReto) {
     borrar,
     comprobar,
     reintentar,
+    siguiente,
   };
 }

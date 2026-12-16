@@ -5,6 +5,7 @@ import {
   estadoInicial,
   type EstadoJuego,
   partidaTerminada,
+  pausaAntesDeSeguir,
   PROBLEMAS_POR_PARTIDA,
   recientesParaMotor,
   reducir,
@@ -102,6 +103,24 @@ describe('comprobar y avanzar', () => {
     }
     expect(partidaTerminada(e)).toBe(false);
     expect(partidaTerminada(responder(e, 2))).toBe(true);
+  });
+});
+
+describe('avance tras responder', () => {
+  it('tras un acierto sigue solo; tras un fallo espera a que el niño pulse «Seguir»', () => {
+    expect(pausaAntesDeSeguir('acierto')).toBeGreaterThan(0);
+    expect(pausaAntesDeSeguir('fallo')).toBeNull();
+    expect(pausaAntesDeSeguir('ninguno')).toBeNull();
+  });
+
+  it('tras un fallo, «Seguir» pasa al siguiente problema', () => {
+    let e = conProblemas(problema(2, 3), problema(4, 4));
+    e = reducir(e, { tipo: 'teclear', digito: 9 });
+    e = reducir(e, { tipo: 'comprobar', tiempoMs: 1500 });
+    e = reducir(e, { tipo: 'siguiente' });
+
+    expect(e.feedback).toBe('ninguno');
+    expect(e.cola[0]).toEqual(problema(4, 4));
   });
 });
 

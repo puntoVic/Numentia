@@ -1,0 +1,91 @@
+.marco {
+  /* Limitado también por el ancho: dos marcos tienen que caber en la tarjeta a 960×600. */
+  --celda: clamp(28px, min(7vh, 4.4vw), 64px);
+  display: grid;
+  grid-template-columns: repeat(5, var(--celda));
+  grid-auto-rows: var(--celda);
+  gap: 3px;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--tinta-suave); /* asoma entre los huecos y dibuja las líneas del marco */
+  overflow: hidden;
+}
+
+.hueco {
+  display: grid;
+  place-items: center;
+  background: var(--superficie);
+}
+
+.punto {
+  width: 76%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  animation: brotar 260ms cubic-bezier(0.2, 1.4, 0.4, 1) var(--retraso, 0ms) both;
+}
+
+.primero,
+.queda,
+.quitado {
+  background-color: var(--color);
+}
+
+/* El segundo sumando cambia de color y lleva borde: se distingue aunque no se vean bien los colores. */
+.segundo {
+  background-color: var(--oro);
+  box-shadow: inset 0 0 0 3px #d99a00;
+}
+
+/* Lo que se quita en una resta: se aclara y se tacha, empezando por el final. */
+.quitado {
+  position: relative;
+  animation:
+    brotar 260ms cubic-bezier(0.2, 1.4, 0.4, 1) var(--retraso, 0ms) both,
+    aclarar 400ms ease-out var(--retraso-quitar, 0ms) both;
+}
+
+.quitado::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -14%;
+  width: 128%;
+  height: 14%;
+  margin-top: -7%;
+  border-radius: 99px;
+  background: var(--tinta);
+  transform: rotate(-45deg) scaleX(0);
+  animation: tachar 300ms ease-out var(--retraso-quitar, 0ms) both;
+}
+
+/* La respuesta late dos veces al terminar, para invitar a contarla. */
+.resaltado {
+  animation:
+    brotar 260ms cubic-bezier(0.2, 1.4, 0.4, 1) var(--retraso, 0ms) both,
+    latido 650ms ease-in-out var(--retraso-latido, 0ms) 2;
+}
+
+.quitado.resaltado {
+  animation:
+    brotar 260ms cubic-bezier(0.2, 1.4, 0.4, 1) var(--retraso, 0ms) both,
+    aclarar 400ms ease-out var(--retraso-quitar, 0ms) both,
+    latido 650ms ease-in-out var(--retraso-latido, 0ms) 2;
+}
+
+@keyframes brotar {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+
+@keyframes aclarar {
+  to { background-color: color-mix(in srgb, var(--color) 30%, white); }
+}
+
+@keyframes tachar {
+  to { transform: rotate(-45deg) scaleX(1); }
+}
+
+@keyframes latido {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.3); }
+}

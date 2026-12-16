@@ -1,9 +1,11 @@
 import { type CSSProperties, useEffect } from 'react';
 import type { TipoReto } from '../../api/contratos';
+import { calcularAyuda } from '../../juego/ayudas';
 import { PROBLEMAS_POR_PARTIDA, type Resumen, resumir } from '../../juego/juego';
 import { useJuego } from '../../juego/useJuego';
 import { usePantallaEncendida } from '../../juego/usePantallaEncendida';
 import { infoReto } from '../../progreso/retos';
+import { AyudaVisual } from './AyudaVisual';
 import { Enunciado } from './Enunciado';
 import css from './PantallaJuego.module.css';
 import { Teclado } from './Teclado';
@@ -18,7 +20,7 @@ interface Props {
 
 export function PantallaJuego({ reto, onSalir, onTerminar }: Props) {
   const info = infoReto(reto);
-  const { estado, actual, terminada, teclear, borrar, comprobar, reintentar } = useJuego(reto);
+  const { estado, actual, terminada, teclear, borrar, comprobar, reintentar, siguiente } = useJuego(reto);
   usePantallaEncendida();
 
   useEffect(() => {
@@ -32,17 +34,20 @@ export function PantallaJuego({ reto, onSalir, onTerminar }: Props) {
     const alPulsar = (e: KeyboardEvent) => {
       if (/^[0-9]$/.test(e.key)) teclear(Number(e.key));
       else if (e.key === 'Backspace') borrar();
-      else if (e.key === 'Enter') comprobar();
+      else if (e.key === 'Enter') (estado.feedback === 'fallo' ? siguiente : comprobar)();
     };
     window.addEventListener('keydown', alPulsar);
     return () => window.removeEventListener('keydown', alPulsar);
-  }, [teclear, borrar, comprobar]);
+  }, [teclear, borrar, comprobar, siguiente, estado.feedback]);
+
+  // Tras un fallo, la estrategia dibujada (la respuesta correcta ya se ve en la casilla).
+  const ayuda = estado.feedback === 'fallo' && actual ? calcularAyuda(actual, reto) : null;
 
   const mensaje =
     estado.feedback === 'acierto'
       ? FELICITACIONES[estado.respuestas.length % FELICITACIONES.length]
-      : estado.feedback === 'fallo' && actual
-        ? `¡Casi! Era ${actual.respuestaCorrecta}`
+      : estado.feedback === 'fallo'
+        ? '¡Casi! Mira:'
         : '';
 
   return (
@@ -64,13 +69,14 @@ export function PantallaJuego({ reto, onSalir, onTerminar }: Props) {
       </header>
 
       <section className={css.cuerpo}>
-        <div className={css.zonaProblema}>
+        <div className={`${css.zonaProblema} ${ayuda ? css.conAyuda : ''}`}>
           {actual ? (
             <>
               <Enunciado problema={actual} entrada={estado.entrada} feedback={estado.feedback} />
               <p className={`${css.mensaje} ${estado.feedback === 'fallo' ? css.mensajeFallo : css.mensajeAcierto}`} aria-live="polite">
                 {mensaje}
               </p>
+              {ayuda && <AyudaVisual key={estado.respuestas.length} ayuda={ayuda} onSeguir={siguiente} />}
             </>
           ) : estado.errorConexion ? (
             <div className={css.aviso}>

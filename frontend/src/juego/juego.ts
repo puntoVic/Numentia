@@ -21,6 +21,15 @@ const PROBLEMAS_A_EVITAR = 20;
 
 export type Feedback = 'ninguno' | 'acierto' | 'fallo';
 
+export const PAUSA_TRAS_ACIERTO_MS = 800;
+
+/**
+ * Tras un acierto se sigue solo, tras una pausa breve. Tras un fallo no hay prisa: se espera
+ * a que el niño mire la ayuda visual y pulse «Seguir» (devuelve null).
+ */
+export const pausaAntesDeSeguir = (feedback: Feedback): number | null =>
+  feedback === 'acierto' ? PAUSA_TRAS_ACIERTO_MS : null;
+
 export interface Respuesta {
   problema: Problema;
   dada: number;

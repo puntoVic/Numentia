@@ -1,0 +1,76 @@
+.ayuda {
+  display: grid;
+  justify-items: center;
+  gap: 2vh;
+}
+
+.marcos {
+  display: flex;
+  gap: clamp(14px, 2.4vw, 36px);
+}
+
+/* 8 + 2 = 10 → 10 + 3 = 13 */
+.pasos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 1vh 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(20px, 4.2vh, 36px);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.paso,
+.pasoFinal {
+  position: relative;
+  padding: 0.12em 0.6em;
+  border-radius: 999px;
+  animation: entrar 300ms ease-out var(--retraso, 0ms) both;
+}
+
+.paso {
+  background: color-mix(in srgb, var(--color) 12%, white);
+}
+
+/* El último paso, el que cierra la cuenta, con el color del reto. */
+.pasoFinal {
+  color: #fff;
+  background: var(--color);
+}
+
+.pasos li + li {
+  margin-left: 1.5em;
+}
+
+.pasos li + li::before {
+  content: '→';
+  position: absolute;
+  left: -1.15em;
+  color: var(--tinta-suave);
+}
+
+/* Ocupa su sitio desde el principio (nada salta) pero no se ve hasta que termina la animación. */
+.seguir {
+  visibility: hidden;
+}
+
+/* Sin "fill-mode": al terminar, el efecto de pulsar de .boton:active vuelve a funcionar. */
+.visible {
+  visibility: visible;
+  animation: entrar 300ms ease-out;
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

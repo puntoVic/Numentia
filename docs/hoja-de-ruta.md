@@ -10,7 +10,7 @@ Documento vivo: se actualiza al cerrar cada iteración.
 
 ## Siguiente, por orden
 
-### 1. Ayudas visuales · *en curso*
+### 1. Ayudas visuales · ✅ *hecho*
 
 ### 2. Modo «Números fugaces» · *nueva propuesta*
 
