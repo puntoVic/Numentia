@@ -1,24 +1,26 @@
 import type { CSSProperties } from 'react';
-import type { TipoReto } from '../../api/contratos';
 import type { Resumen } from '../../juego/juego';
-import { infoReto } from '../../progreso/retos';
 import css from './PantallaResultado.module.css';
 
 const TITULOS = { 3: '¡Increíble!', 2: '¡Muy bien!', 1: '¡Buen trabajo!' } as const;
 
+/** El tercer dato depende del modo: tiempo por problema en los retos, números y velocidad en «Números fugaces». */
+export interface DatoResultado {
+  valor: string;
+  etiqueta: string;
+}
+
 interface Props {
-  reto: TipoReto;
+  color: string;
   resumen: Resumen;
+  tercerDato: DatoResultado;
   onOtraVez: () => void;
   onMenu: () => void;
 }
 
-export function PantallaResultado({ reto, resumen, onOtraVez, onMenu }: Props) {
-  const info = infoReto(reto);
-  const segundos = (resumen.tiempoMedioMs / 1000).toLocaleString('es', { maximumFractionDigits: 1 });
-
+export function PantallaResultado({ color, resumen, tercerDato, onOtraVez, onMenu }: Props) {
   return (
-    <main className={css.resultado} style={{ '--color': info.color } as CSSProperties}>
+    <main className={css.resultado} style={{ '--color': color } as CSSProperties}>
       <div className={css.estrellas} aria-label={`${resumen.estrellas} estrellas de 3`}>
         {[1, 2, 3].map((n) => (
           <Estrella key={n} llena={n <= resumen.estrellas} retraso={n * 180} />
@@ -39,8 +41,8 @@ export function PantallaResultado({ reto, resumen, onOtraVez, onMenu }: Props) {
           seguidos
         </li>
         <li>
-          <strong>{segundos} s</strong>
-          por problema
+          <strong>{tercerDato.valor}</strong>
+          {tercerDato.etiqueta}
         </li>
       </ul>
 

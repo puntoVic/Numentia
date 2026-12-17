@@ -24,3 +24,6 @@ export function infoReto(id: TipoReto): InfoReto {
   }
   return info;
 }
+
+/** Color del modo «Números fugaces»: distinto de los seis retos y con contraste ≥ 3:1 sobre blanco. */
+export const COLOR_FUGAZ = '#0A7C8C';

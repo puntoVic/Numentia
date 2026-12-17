@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using CalculoMental.Domain.Generacion;
+using CalculoMental.Domain.Generacion.Fugaces;
 using CalculoMental.Motor;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,6 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 var reglas = builder.Configuration.GetSection("Dificultad").Get<ReglasDificultad>() ?? new ReglasDificultad();
 builder.Services.AddSingleton(new PoliticaDificultad(reglas));
 builder.Services.AddSingleton(MotorProblemas.ConTodosLosRetos());
+builder.Services.AddSingleton<GeneradorSeriesFugaces>();
 builder.Services.AddSingleton(Random.Shared); // thread-safe; las pruebas usan una semilla fija
 
 // ── 2. Minimal APIs. Sin CORS: este servicio solo es accesible desde el gateway YARP. ──
@@ -35,5 +37,6 @@ if (app.Environment.IsDevelopment())
 
 app.MapHealthChecks("/health");
 app.MapProblemasEndpoints();
+app.MapFugacesEndpoints();
 
 app.Run();

@@ -180,9 +180,10 @@ export interface Resumen {
 
 /**
  * Mismas reglas que <c>Metrica</c> en el dominio .NET (estrellas incluidas).
+ * Sirve para cualquier modo: solo necesita si cada respuesta fue correcta y cuánto tardó.
  * Cuando la API de sesiones exista, este resumen vendrá del servidor.
  */
-export function resumir(respuestas: readonly Respuesta[]): Resumen {
+export function resumir(respuestas: readonly Pick<Respuesta, 'correcta' | 'tiempoMs'>[]): Resumen {
   let racha = 0;
   let rachaMaxima = 0;
   for (const r of respuestas) {

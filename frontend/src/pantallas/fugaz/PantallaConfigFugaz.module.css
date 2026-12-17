@@ -1,0 +1,110 @@
+.config {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  align-content: start;
+  gap: 3vh;
+  padding: 3vh 4vw 4vh;
+}
+
+.cabecera {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+}
+
+/* Hueco simétrico al botón de volver, para que el título quede centrado. */
+.cabecera::after {
+  content: '';
+  width: clamp(56px, 10vh, 80px);
+}
+
+.titulo {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(30px, 6.5vh, 56px);
+  color: var(--color);
+}
+
+.bloque {
+  display: grid;
+  justify-items: center;
+  gap: 1.6vh;
+}
+
+.pregunta {
+  margin: 0;
+  font-size: clamp(24px, 4.6vh, 40px);
+}
+
+/* ── Cuántos números: una ficha por cantidad, todas a la vista ── */
+
+.cantidades {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.2vw;
+}
+
+.cantidad,
+.elegida {
+  width: clamp(60px, 11vh, 92px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-size: clamp(28px, 5.4vh, 46px);
+  font-weight: 700;
+  background: var(--superficie);
+  box-shadow: 0 6px 0 var(--borde);
+  transition: transform 80ms ease;
+}
+
+.elegida {
+  color: #fff;
+  background: var(--color);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--color) 65%, black);
+  transform: scale(1.08);
+}
+
+/* ── Velocidad: tres tarjetas grandes ── */
+
+.velocidades {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.5vw;
+  width: min(100%, 1000px);
+}
+
+.velocidad,
+.velocidadElegida {
+  display: grid;
+  justify-items: center;
+  gap: 0.6vh;
+  padding: 1.8vh 1vw;
+  border-radius: var(--radio);
+  font-size: clamp(22px, 4.2vh, 36px);
+  background: var(--superficie);
+  box-shadow: 0 6px 0 var(--borde);
+  outline: 4px solid transparent;
+  transition: transform 80ms ease;
+}
+
+.velocidadElegida {
+  background: color-mix(in srgb, var(--color) 12%, white);
+  outline-color: var(--color);
+  transform: scale(1.04);
+}
+
+.emoji {
+  font-size: clamp(40px, 9vh, 76px);
+  line-height: 1.1;
+}
+
+.segundos {
+  font-size: 0.6em;
+  color: var(--tinta-suave);
+}
+
+.jugar {
+  justify-self: center;
+  min-width: 40vw;
+}

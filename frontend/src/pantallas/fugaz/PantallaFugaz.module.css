@@ -1,0 +1,176 @@
+.zona {
+  padding: 2vh 2vw;
+}
+
+/* ── Antes de la primera ronda ── */
+
+.intro {
+  display: grid;
+  justify-items: center;
+  gap: 3vh;
+  padding: 0 3vw;
+  text-align: center;
+}
+
+.ronda,
+.instruccion {
+  margin: 0;
+  font-weight: 700;
+}
+
+.ronda {
+  font-size: clamp(22px, 4vh, 34px);
+  color: var(--color);
+}
+
+.instruccion {
+  font-size: clamp(26px, 5.4vh, 46px);
+  line-height: 1.2;
+}
+
+/* ── Durante la ronda: el escenario donde aparecen los números ── */
+
+.escenario {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+.burbuja {
+  --tam: min(29vh, 18vw);
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--tam);
+  height: var(--tam);
+  margin: calc(var(--tam) / -2) 0 0 calc(var(--tam) / -2);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: calc(var(--tam) * 0.6);
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  background: var(--tono);
+  box-shadow: 0 calc(var(--tam) * 0.05) 0 color-mix(in srgb, var(--tono) 65%, black);
+  animation: fugaz var(--duracion) linear both;
+}
+
+/* Aparece de golpe y se apaga poco a poco: legible casi todo el tiempo, pero se nota que se va. */
+@keyframes fugaz {
+  0% { opacity: 0; transform: scale(0.4); }
+  8% { opacity: 1; transform: scale(1.08); }
+  14% { opacity: 1; transform: scale(1); }
+  55% { opacity: 0.85; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.9); }
+}
+
+/*
+ * Con «reducir movimiento» la regla global acorta todas las animaciones a 0,01 ms: el número
+ * acabaría invisible al instante. Aquí el desvanecimiento es el reloj del juego, así que se
+ * mantiene con su duración y solo se quita el movimiento (el cambio de tamaño).
+ */
+@media (prefers-reduced-motion: reduce) {
+  .burbuja {
+    animation: desvanecer var(--duracion) linear both !important;
+  }
+}
+
+@keyframes desvanecer {
+  0%, 55% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Aviso en el último número: cuando se apague, se acabó el tiempo. */
+.ultimo::before {
+  content: '¡Último!';
+  position: absolute;
+  top: -0.9em;
+  left: 50%;
+  padding: 0.15em 0.6em;
+  border-radius: 999px;
+  font-size: calc(var(--tam) * 0.13);
+  white-space: nowrap;
+  color: var(--tinta);
+  background: var(--oro);
+  transform: translateX(-50%);
+}
+
+.respuesta {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  font-size: clamp(34px, 8vh, 72px);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.etiqueta {
+  font-size: 0.6em;
+  color: var(--tinta-suave);
+}
+
+/* ── Al terminar la ronda: la serie entera y su suma ── */
+
+.final {
+  display: grid;
+  justify-items: center;
+  gap: 2.2vh;
+  text-align: center;
+}
+
+.serie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 1.2vh 0;
+  padding: 0 1vw;
+  font-size: clamp(22px, 5vh, 44px);
+  font-weight: 700;
+}
+
+.elemento {
+  display: flex;
+  align-items: center;
+}
+
+.signo {
+  padding: 0 0.25em;
+  color: var(--tinta-suave);
+}
+
+.cifra {
+  display: grid;
+  place-items: center;
+  width: 1.55em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--tono);
+}
+
+.suma {
+  padding: 0.05em 0.4em;
+  border-radius: 0.3em;
+  border: 0.07em solid;
+}
+
+.sumaAcierto {
+  border-color: var(--acierto);
+  color: var(--acierto);
+  background: var(--acierto-suave);
+}
+
+.sumaFallo {
+  border-color: var(--fallo);
+  color: var(--fallo);
+  background: var(--fallo-suave);
+}
+
+.tuya {
+  margin: 0;
+  font-size: clamp(20px, 3.6vh, 30px);
+  color: var(--tinta-suave);
+}

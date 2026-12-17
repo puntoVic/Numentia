@@ -47,3 +47,20 @@ export interface RespuestaLote {
   cambio: CambioNivel;
   problemas: Problema[];
 }
+
+// ── Números fugaces ──
+
+export interface SolicitudPartidaFugaz {
+  cantidad: number;
+  rondas: number;
+}
+
+/** Una ronda: los números que aparecen uno tras otro y su suma (para corregir sin ir a la red). */
+export interface SerieFugaz {
+  numeros: number[];
+  suma: number;
+}
+
+export interface PartidaFugaz {
+  rondas: SerieFugaz[];
+}

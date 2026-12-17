@@ -3,6 +3,8 @@ import css from './PantallaJuego.module.css';
 interface Props {
   entrada: string;
   bloqueado: boolean;
+  /** Desactiva solo ✓ (se puede seguir tecleando). */
+  comprobarDesactivado?: boolean;
   onDigito: (digito: number) => void;
   onBorrar: () => void;
   onComprobar: () => void;
@@ -11,7 +13,7 @@ interface Props {
 /** Distribución de teléfono (1-2-3 arriba): la que el niño ya conoce de móviles y tablets. */
 const DIGITOS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-export function Teclado({ entrada, bloqueado, onDigito, onBorrar, onComprobar }: Props) {
+export function Teclado({ entrada, bloqueado, comprobarDesactivado = false, onDigito, onBorrar, onComprobar }: Props) {
   return (
     <div className={css.teclado}>
       {DIGITOS.map((d) => (
@@ -25,7 +27,7 @@ export function Teclado({ entrada, bloqueado, onDigito, onBorrar, onComprobar }:
       <button className={css.tecla} disabled={bloqueado} onClick={() => onDigito(0)}>
         0
       </button>
-      <button className={`${css.tecla} ${css.teclaOk}`} disabled={bloqueado || entrada === ''} onClick={onComprobar} aria-label="Comprobar">
+      <button className={`${css.tecla} ${css.teclaOk}`} disabled={bloqueado || entrada === '' || comprobarDesactivado} onClick={onComprobar} aria-label="Comprobar">
         ✓
       </button>
     </div>

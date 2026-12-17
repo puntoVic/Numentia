@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using CalculoMental.Domain.Generacion;
+using CalculoMental.Domain.Generacion.Fugaces;
 using CalculoMental.Domain.Sesiones;
 
 namespace CalculoMental.Motor;
@@ -53,5 +54,27 @@ public sealed record ProblemaDto(
         ArgumentNullException.ThrowIfNull(problema);
         return new(problema.A, problema.Operador, problema.B, problema.Resultado, problema.Incognita,
             problema.Nivel.Valor, problema.Enunciado, problema.RespuestaCorrecta);
+    }
+}
+
+// ── Números fugaces ──
+
+public sealed record SolicitudPartidaFugaz(
+    [Range(SerieFugaz.MinimoNumeros, SerieFugaz.MaximoNumeros)] int Cantidad,
+    [Range(1, GeneradorSeriesFugaces.MaximoRondas)] int Rondas = 5);
+
+/// <summary>
+/// La partida entera de una vez: las rondas no dependen de las respuestas, así que la tablet
+/// no espera a la red entre una ronda y la siguiente.
+/// </summary>
+public sealed record PartidaFugazDto(IReadOnlyList<SerieFugazDto> Rondas);
+
+/// <param name="Suma">Incluida a propósito, como en <see cref="ProblemaDto"/>: la tablet corrige al instante.</param>
+public sealed record SerieFugazDto(IReadOnlyList<int> Numeros, int Suma)
+{
+    public static SerieFugazDto Desde(SerieFugaz serie)
+    {
+        ArgumentNullException.ThrowIfNull(serie);
+        return new([.. serie.Numeros], serie.Suma);
     }
 }
