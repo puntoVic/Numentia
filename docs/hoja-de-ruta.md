@@ -16,8 +16,13 @@ Documento vivo: se actualiza al cerrar cada iteración.
 
 ### 2. Modo «Números fugaces» · ✅ *hecho*
 
-### 3. Despliegue
+### 3. Despliegue · 🛠️ *preparado, falta el primer despliegue*
 Cosmos DB, los dos contenedores en Azure Container Apps y la PWA en Cloudflare Pages, para jugar instalada en la tablet.
+
+- Imágenes Docker de `api` y `motor`, infraestructura en Bicep y un pipeline de GitHub Actions que
+  prueba, construye y despliega en cada push a `main` ([ADR 0003](adr/0003-despliegue-coste-cero.md)).
+- Falta la preparación que solo se puede hacer con tus cuentas: Cloudflare, Azure y la configuración
+  de GitHub. Paso a paso en [despliegue.md](despliegue.md).
 
 ### 4. Perfil, sesiones y recompensas
 - Guardar perfil y sesiones en Cosmos DB.

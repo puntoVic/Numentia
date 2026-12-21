@@ -1,0 +1,200 @@
+# Integración continua en cada push y pull request; despliegue a producción solo desde main.
+#
+#   backend ─┐
+#   pwa ─────┼─► imagenes (ghcr.io) ─► azure (Container Apps + Cosmos DB) ─► cloudflare (PWA)
+#   infra ───┘
+#
+# Configuración necesaria en GitHub (entorno «produccion»): ver docs/despliegue.md.
+# Hasta que exista la variable de repositorio DESPLIEGUE_ACTIVO=true, el flujo solo prueba.
+
+name: Integración y despliegue
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un despliegue cada vez; en los pull requests, el push nuevo cancela la ejecución anterior.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # ── Integración ──────────────────────────────────────────────────────────────────────────
+
+  backend:
+    name: Backend .NET
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Compilar y probar
+        run: dotnet test --solution backend/CalculoMental.slnx --configuration Release
+
+  pwa:
+    name: PWA
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Probar
+        run: npm test
+      - name: Compilar
+        run: npm run build
+
+  infra:
+    name: Infraestructura
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compilar Bicep
+        run: |
+          az bicep install
+          az bicep build --file infra/main.bicep --stdout > /dev/null
+
+  # ── Despliegue (solo main) ───────────────────────────────────────────────────────────────
+
+  imagenes:
+    name: Imágenes Docker
+    needs: [backend, pwa, infra]
+    # Interruptor: no se publica nada hasta que Azure, Cloudflare y GitHub están configurados.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DESPLIEGUE_ACTIVO == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      api: ${{ steps.nombres.outputs.api }}
+      motor: ${{ steps.nombres.outputs.motor }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Nombrar las imágenes con el commit
+        id: nombres
+        # ghcr.io exige minúsculas en el nombre del propietario.
+        run: |
+          base="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/calculo-mental"
+          echo "api=${base}-api:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "motor=${base}-motor:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Motor
+        uses: docker/build-push-action@v7
+        with:
+          context: backend
+          target: motor
+          push: true
+          tags: ${{ steps.nombres.outputs.motor }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          # Sin atestaciones: solo la imagen, que es lo que Container Apps sabe descargar.
+          provenance: false
+          cache-from: type=gha,scope=motor
+          cache-to: type=gha,scope=motor,mode=max
+      - name: Gateway
+        uses: docker/build-push-action@v7
+        with:
+          context: backend
+          target: api
+          push: true
+          tags: ${{ steps.nombres.outputs.api }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          provenance: false
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+
+  azure:
+    name: Azure Container Apps
+    needs: imagenes
+    runs-on: ubuntu-latest
+    environment: produccion
+    permissions:
+      contents: read
+      id-token: write # OIDC: GitHub entra en Azure sin contraseñas guardadas
+    outputs:
+      url-api: ${{ steps.despliegue.outputs.url-api }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Desplegar infraestructura y contenedores
+        id: despliegue
+        env:
+          GRUPO_RECURSOS: ${{ vars.AZURE_GRUPO_RECURSOS }}
+          IMAGEN_API: ${{ needs.imagenes.outputs.api }}
+          IMAGEN_MOTOR: ${{ needs.imagenes.outputs.motor }}
+          ORIGEN_PWA: ${{ vars.URL_PWA }}
+          MODO_COSMOS: ${{ vars.COSMOS_MODO || 'gratis' }}
+          # Solo si las imágenes de ghcr.io son privadas (ver docs/despliegue.md).
+          TOKEN_GHCR: ${{ secrets.GHCR_TOKEN_LECTURA }}
+        run: |
+          url=$(az deployment group create \
+            --resource-group "$GRUPO_RECURSOS" \
+            --name "despliegue-${GITHUB_RUN_NUMBER}" \
+            --template-file infra/main.bicep \
+            --parameters \
+              imagenApi="$IMAGEN_API" \
+              imagenMotor="$IMAGEN_MOTOR" \
+              origenPwa="$ORIGEN_PWA" \
+              modoCosmos="$MODO_COSMOS" \
+              usuarioGhcr="$GITHUB_REPOSITORY_OWNER" \
+              tokenGhcr="$TOKEN_GHCR" \
+            --query properties.outputs.urlApi.value \
+            --output tsv)
+          echo "url-api=$url" >> "$GITHUB_OUTPUT"
+          echo "Gateway: $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Comprobar que el gateway y el motor responden
+        env:
+          URL_API: ${{ steps.despliegue.outputs.url-api }}
+        # La primera petición despierta los contenedores: hay que darles unos segundos.
+        run: |
+          curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors --max-time 60 "$URL_API/health"
+          curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors --max-time 60 "$URL_API/api/motor/health"
+
+  cloudflare:
+    name: PWA en Cloudflare Pages
+    needs: azure
+    runs-on: ubuntu-latest
+    environment:
+      name: produccion
+      url: ${{ vars.URL_PWA }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - name: Compilar con la URL del gateway
+        run: npm run build
+        working-directory: frontend
+        env:
+          VITE_API_URL: ${{ needs.azure.outputs.url-api }}
+      - name: Publicar
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4.176.1'
+          command: pages deploy frontend/dist --project-name=${{ vars.CLOUDFLARE_PROYECTO_PAGES }} --branch=main --commit-dirty=true

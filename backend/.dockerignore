@@ -1,0 +1,12 @@
+# Lo compilado en Windows no debe entrar en la imagen: obj/ trae rutas locales que rompen la restauración.
+**/bin/
+**/obj/
+**/.vs/
+**/*.user
+
+# Las pruebas se pasan en el pipeline, no dentro de la imagen.
+tests/
+
+# Configuración solo de desarrollo (localhost, puertos de launchSettings).
+**/appsettings.Development.json
+**/Properties/launchSettings.json
