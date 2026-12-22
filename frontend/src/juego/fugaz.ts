@@ -1,5 +1,5 @@
 import type { SerieFugaz } from '../api/contratos';
-import { MAX_CIFRAS, type Resumen, resumir } from './juego';
+import { type Resumen, resumir } from './juego';
 
 // «Números fugaces»: los números aparecen uno tras otro y se desvanecen; hay que teclear
 // la suma antes de que desaparezca el último. Cada número se solapa un momento con el siguiente.
@@ -13,7 +13,7 @@ export interface InfoVelocidad {
   nombre: string;
   /** Lo que tarda el planeta en dar una vuelta: la curiosidad que se cuenta al elegir. */
   vuelta: string;
-  /** Cuánto tiempo se ve cada número (el último, el doble: ver tiempoDeNumero). */
+  /** Cuánto tiempo se ve cada número (el último, algo más: ver tiempoDeNumero). */
   duracionMs: number;
   /** Cuánto tiempo se ven a la vez un número y el siguiente. */
   solapeMs: number;
@@ -34,7 +34,10 @@ export function infoVelocidad(id: Velocidad): InfoVelocidad {
 }
 
 /** El último número se queda más tiempo: es el que queda para terminar la suma y teclearla. */
-const FACTOR_ULTIMO = 2;
+const EXTRA_ULTIMO_MS = 2000;
+
+/** La suma más grande es 10 × 9 = 90. */
+const MAX_CIFRAS = 2;
 
 export interface TiempoNumero {
   /** Desde que aparece hasta que se apaga del todo. */
@@ -44,7 +47,7 @@ export interface TiempoNumero {
 }
 
 export function tiempoDeNumero({ duracionMs, solapeMs }: InfoVelocidad, esUltimo: boolean): TiempoNumero {
-  return esUltimo ? { duracionMs: duracionMs * FACTOR_ULTIMO, relevoMs: null } : { duracionMs, relevoMs: duracionMs - solapeMs };
+  return esUltimo ? { duracionMs: duracionMs + EXTRA_ULTIMO_MS, relevoMs: null } : { duracionMs, relevoMs: duracionMs - solapeMs };
 }
 
 /** Los mismos límites que valida el motor (SerieFugaz.MinimoNumeros / MaximoNumeros). */
