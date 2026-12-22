@@ -29,7 +29,7 @@ public static class ProblemasEndpoints
             .Select(r => new ResultadoReciente(new NivelDificultad(r.Nivel), r.Correcto, TimeSpan.FromMilliseconds(r.TiempoMs)))
             .ToList();
 
-        var nivel = politica.SiguienteNivel(nivelActual, recientes);
+        var nivel = politica.SiguienteNivel(nivelActual, recientes, motor.NumeroMayor(solicitud.Reto));
         var evitar = (solicitud.Evitar ?? []).Select(p => p.AHuella()).ToList();
         var problemas = motor.GenerarLote(solicitud.Reto, nivel, solicitud.Cantidad, azar, evitar);
 

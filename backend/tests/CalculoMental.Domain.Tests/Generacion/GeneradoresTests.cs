@@ -58,12 +58,39 @@ public sealed class GeneradoresTests
     [InlineData(TipoReto.SumasHasta20)]
     [InlineData(TipoReto.RestasHasta10)]
     [InlineData(TipoReto.RestasHasta20)]
+    [InlineData(TipoReto.SumasHasta30)]
+    [InlineData(TipoReto.SumasHasta1000)]
+    [InlineData(TipoReto.RestasHasta30)]
+    [InlineData(TipoReto.RestasHasta1000)]
     public void El_nivel_maximo_incluye_problemas_con_un_termino_desconocido(TipoReto reto)
     {
         var problemas = Generar(reto, new NivelDificultad(NivelDificultad.Maximo));
 
         Assert.Contains(problemas, p => p.Incognita != Incognita.Resultado);
     }
+
+    [Theory]
+    [InlineData("Sumas")]
+    [InlineData("Restas")]
+    public void Sumas_y_restas_ofrecen_los_mismos_rangos(string operacion)
+    {
+        var rangos = Enum.GetNames<TipoReto>()
+            .Where(nombre => nombre.StartsWith(operacion, StringComparison.Ordinal))
+            .Select(nombre => Rango(Enum.Parse<TipoReto>(nombre)));
+
+        Assert.Equal([10, 20, 30, 40, 50, 70, 100, 200, 500, 1000], rangos);
+    }
+
+    [Fact]
+    public void Hasta_1000_usa_numeros_de_tres_cifras_en_los_niveles_altos()
+    {
+        var problemas = Generar(TipoReto.SumasHasta1000, new NivelDificultad(NivelDificultad.Maximo));
+
+        Assert.All(problemas, p => Assert.True(p.A > 100 && p.B > 100, p.Enunciado));
+    }
+
+    private static int Rango(TipoReto reto) =>
+        int.Parse(reto.ToString().Split("Hasta")[1], System.Globalization.CultureInfo.InvariantCulture);
 
     private static List<Problema> Generar(TipoReto reto, NivelDificultad nivel)
     {
@@ -100,7 +127,29 @@ public sealed class GeneradoresTests
             TipoReto.RestasHasta20 => !esSuma && p.A is >= 11 and <= 19
                 && (n <= 2 ? p.Resultado >= 10 : p.Resultado < 10), // desde el nivel 3 cruza la decena
 
-            _ => false,
+            _ => CumpleReglasDeRango(reto, p),
         };
+    }
+
+    /// <summary>Rangos de 30 a 1000. «Llevar» se comprueba sumando las cifras, sin repetir la fórmula del generador.</summary>
+    private static bool CumpleReglasDeRango(TipoReto reto, Problema p)
+    {
+        var hasta = Rango(reto);
+        var esSuma = reto.ToString().StartsWith("Sumas", StringComparison.Ordinal);
+        var (total, uno, otro) = esSuma ? (p.Resultado, p.A, p.B) : (p.A, p.Resultado, p.B);
+        var decenas = hasta >= (p.Nivel.Valor == 3 ? 500 : 200); // en los tres primeros niveles, de diez en diez
+        var (x, y) = decenas ? (uno / 10, otro / 10) : (uno, otro);
+        var llevaUnidades = (uno % 10) + (otro % 10) >= 10;
+
+        return p.Operador == (esSuma ? Operador.Suma : Operador.Resta)
+            && total <= hasta && total * 2 >= hasta && uno >= 1 && otro >= 1
+            && p.Nivel.Valor switch
+            {
+                1 => y <= 9 && (x % 10) + y <= 9 && (!decenas || total % 10 == 0),
+                2 => y <= 9 && (x % 10) + y >= 10 && (!decenas || total % 10 == 0),
+                3 => y % 10 == 0 && (!decenas || total % 10 == 0),
+                4 => uno > 10 && otro > 10 && !llevaUnidades && (uno / 10 % 10) + (otro / 10 % 10) <= 9,
+                _ => llevaUnidades,
+            };
     }
 }

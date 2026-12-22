@@ -11,7 +11,7 @@ namespace CalculoMental.Domain.Sesiones;
 /// </summary>
 public sealed record Problema
 {
-    public const int ValorMaximo = 100;
+    public const int ValorMaximo = 1000;
 
     public Problema(int a, Operador operador, int b, Incognita incognita, NivelDificultad nivel)
     {

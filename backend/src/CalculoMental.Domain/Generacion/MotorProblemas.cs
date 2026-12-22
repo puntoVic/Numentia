@@ -36,9 +36,27 @@ public sealed class MotorProblemas
         new DoblesGenerador(),
         new SumasHasta10Generador(),
         new SumasHasta20Generador(),
+        new SumasHastaGenerador(TipoReto.SumasHasta30, 30),
+        new SumasHastaGenerador(TipoReto.SumasHasta40, 40),
+        new SumasHastaGenerador(TipoReto.SumasHasta50, 50),
+        new SumasHastaGenerador(TipoReto.SumasHasta70, 70),
+        new SumasHastaGenerador(TipoReto.SumasHasta100, 100),
+        new SumasHastaGenerador(TipoReto.SumasHasta200, 200),
+        new SumasHastaGenerador(TipoReto.SumasHasta500, 500),
+        new SumasHastaGenerador(TipoReto.SumasHasta1000, 1000),
         new RestasHasta10Generador(),
         new RestasHasta20Generador(),
+        new RestasHastaGenerador(TipoReto.RestasHasta30, 30),
+        new RestasHastaGenerador(TipoReto.RestasHasta40, 40),
+        new RestasHastaGenerador(TipoReto.RestasHasta50, 50),
+        new RestasHastaGenerador(TipoReto.RestasHasta70, 70),
+        new RestasHastaGenerador(TipoReto.RestasHasta100, 100),
+        new RestasHastaGenerador(TipoReto.RestasHasta200, 200),
+        new RestasHastaGenerador(TipoReto.RestasHasta500, 500),
+        new RestasHastaGenerador(TipoReto.RestasHasta1000, 1000),
     ]);
+
+    public int NumeroMayor(TipoReto reto) => Generador(reto).NumeroMayor;
 
     /// <param name="evitar">
     /// Problemas que el niño acaba de ver o tiene en cola, en orden cronológico: así no se repiten
@@ -59,11 +77,7 @@ public sealed class MotorProblemas
             throw new ExcepcionDeDominio($"Un lote tiene entre 1 y {MaximoPorLote} problemas.");
         }
 
-        if (!_generadores.TryGetValue(reto, out var generador))
-        {
-            throw new ExcepcionDeDominio($"El reto '{reto}' no existe.");
-        }
-
+        var generador = Generador(reto);
         var vistos = new HashSet<HuellaProblema>(evitar ?? []);
         HuellaProblema? anterior = evitar is { Count: > 0 } ? evitar[^1] : null;
 
@@ -78,6 +92,11 @@ public sealed class MotorProblemas
 
         return lote;
     }
+
+    private IGeneradorReto Generador(TipoReto reto) =>
+        _generadores.TryGetValue(reto, out var generador)
+            ? generador
+            : throw new ExcepcionDeDominio($"El reto '{reto}' no existe.");
 
     /// <summary>
     /// Evita lo ya visto, dentro del lote o antes. En niveles con pocos hechos posibles

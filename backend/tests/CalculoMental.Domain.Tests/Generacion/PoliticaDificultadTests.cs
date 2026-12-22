@@ -26,6 +26,21 @@ public sealed class PoliticaDificultadTests
         Assert.Equal(Nivel2, Politica.SiguienteNivel(Nivel2, recientes));
     }
 
+    [Theory]
+    [InlineData(20, 5)]
+    [InlineData(30, 8)]
+    [InlineData(100, 8)]
+    [InlineData(200, 12)]
+    [InlineData(1000, 12)]
+    public void Con_numeros_mayores_da_mas_tiempo_para_subir(int numeroMayor, int segundos)
+    {
+        var justoATiempo = Repetir(5, Acierto(Nivel2, segundos));
+        var tarde = Repetir(5, Acierto(Nivel2, segundos + 0.1));
+
+        Assert.Equal(new NivelDificultad(3), Politica.SiguienteNivel(Nivel2, justoATiempo, numeroMayor));
+        Assert.Equal(Nivel2, Politica.SiguienteNivel(Nivel2, tarde, numeroMayor));
+    }
+
     [Fact]
     public void No_sube_sin_suficientes_aciertos()
     {
