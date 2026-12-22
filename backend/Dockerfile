@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 #
 # Una sola receta para los dos contenedores del ADR 0001. Se elige cuál con --target:
-#   docker build --target api   -t calculo-mental-api   backend
-#   docker build --target motor -t calculo-mental-motor backend
+#   docker build --target api   -t numentia-api   backend
+#   docker build --target motor -t numentia-motor backend
 #
 # Las pruebas no se ejecutan aquí: las pasa el pipeline antes de construir las imágenes.
 

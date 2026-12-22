@@ -86,7 +86,7 @@ jobs:
         id: nombres
         # ghcr.io exige minúsculas en el nombre del propietario.
         run: |
-          base="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/calculo-mental"
+          base="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/numentia"
           echo "api=${base}-api:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
           echo "motor=${base}-motor:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v4

@@ -1,4 +1,4 @@
-# Deployment
+# Deployment of Numentia
 
 > English version of [docs/despliegue.md](../docs/despliegue.md). If the two are different, the Spanish one is correct.
 
@@ -25,12 +25,12 @@ This step is first because you need its address to configure CORS in the gateway
 1. Create the Cloudflare account with the **Free** plan.
 2. Create the project in *Workers & Pages* → *Create* → *Pages*. Choose the option to **upload the
    files directly** (*Direct Upload*), not the option to connect with Git. You can call it, for
-   example, `calculo-mental`. For the first upload, you can use a local build:
+   example, `numentia`. For the first upload, you can use a local build:
    ```powershell
    npm --prefix frontend run build
    ```
    Then upload the `frontend/dist` folder. The pipeline will replace it in the first deployment.
-3. Write down the address that you get. It looks like `https://calculo-mental.pages.dev`. If another
+3. Write down the address that you get. It looks like `https://numentia.pages.dev`. If another
    person already uses that name, Cloudflare adds some extra characters: use the exact address that you see.
 4. Write down your **Account ID**: it is on the *Workers & Pages* page, in the right column.
 5. Create a token in *My Profile* → *API Tokens* → *Create Token* → *Custom token*, with the permission
@@ -58,7 +58,7 @@ powershell -ExecutionPolicy Bypass -File infra/preparar-azure.ps1 -Ubicacion wes
 ```
 
 The script registers the providers for Container Apps and Cosmos DB. It creates the resource group
-`rg-calculo-mental` and an identity, so GitHub can deploy without passwords. At the end, it shows
+`rg-numentia` and an identity, so GitHub can deploy without passwords. At the end, it shows
 four values for step 3.
 
 - If the script says that **the free tier of Cosmos DB is already in use** in your subscription, create
@@ -77,10 +77,10 @@ In the repository: *Settings* → *Environments* → *New environment* → `prod
 | `AZURE_CLIENT_ID` | The script in step 2 shows it |
 | `AZURE_TENANT_ID` | The script in step 2 shows it |
 | `AZURE_SUBSCRIPTION_ID` | The script in step 2 shows it |
-| `AZURE_GRUPO_RECURSOS` | `rg-calculo-mental` |
+| `AZURE_GRUPO_RECURSOS` | `rg-numentia` |
 | `URL_PWA` | The Cloudflare Pages address, **with no slash at the end** |
 | `CLOUDFLARE_ACCOUNT_ID` | The Account ID from step 1 |
-| `CLOUDFLARE_PROYECTO_PAGES` | The name of the project, for example `calculo-mental` |
+| `CLOUDFLARE_PROYECTO_PAGES` | The name of the project, for example `numentia` |
 | `COSMOS_MODO` | Only if the script told you about the free tier: `serverless` |
 
 **Secrets** of the environment (*Environment secrets*):
@@ -102,7 +102,7 @@ your approval (two times: one for Azure and one for Cloudflare).
 Push to `main`, or start it by hand in *Actions* → *Integración y despliegue* → *Run workflow*.
 
 The first time, the job **Imágenes Docker** (Docker images) creates two packages in your GitHub profile
-(*Packages*): `calculo-mental-api` and `calculo-mental-motor`. GitHub creates them as **private**, and
+(*Packages*): `numentia-api` and `numentia-motor`. GitHub creates them as **private**, and
 Azure cannot download them, so the job **Azure Container Apps** will fail. Choose one of these two
 options, and then run the failed jobs again (*Re-run failed jobs*):
 
@@ -125,10 +125,10 @@ next time you open the app with an internet connection.
 - **Deploy:** push to `main`. If the tests fail, nothing is published.
 - **See the logs live:**
   ```powershell
-  az containerapp logs show --resource-group rg-calculo-mental --name api --follow
+  az containerapp logs show --resource-group rg-numentia --name api --follow
   ```
 - **Cold start:** if nobody uses the app for some time, the first load takes a few seconds. This is normal.
 - **Delete everything** (including the database):
   ```powershell
-  az group delete --name rg-calculo-mental
+  az group delete --name rg-numentia
   ```

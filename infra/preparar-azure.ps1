@@ -17,8 +17,8 @@
 #>
 param(
     [Parameter(Mandatory)] [string] $Ubicacion,
-    [string] $GrupoRecursos = 'rg-calculo-mental',
-    [string] $Repositorio = 'puntoVic/CalculoMental',
+    [string] $GrupoRecursos = 'rg-numentia',
+    [string] $Repositorio = 'puntoVic/Numentia',
     [string] $Entorno = 'produccion'
 )
 

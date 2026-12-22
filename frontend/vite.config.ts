@@ -13,8 +13,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'logo.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
-        name: 'Cálculo Mental',
-        short_name: 'Cálculo',
+        name: 'Numentia',
+        short_name: 'Numentia',
         description: 'Retos de cálculo mental para primaria',
         lang: 'es',
         start_url: '/',

@@ -23,7 +23,7 @@ public static class DependencyInjection
 
             var clientOptions = new CosmosClientOptions
             {
-                ApplicationName = "CalculoMental",
+                ApplicationName = "Numentia",
                 // Gateway (HTTPS 443): menos conexiones abiertas; encaja con un contenedor que escala a cero
                 // y es el modo que requiere el emulador en Docker.
                 ConnectionMode = ConnectionMode.Gateway,

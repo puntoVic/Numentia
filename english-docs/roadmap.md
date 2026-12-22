@@ -1,7 +1,8 @@
-# Roadmap
+# Numentia roadmap
 
 > English version of [docs/hoja-de-ruta.md](../docs/hoja-de-ruta.md). If the two are different, the Spanish one is correct.
 
+**Numentia** is a mental-math app for children.
 This is a living document: we update it at the end of each iteration.
 
 ## Done

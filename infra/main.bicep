@@ -2,20 +2,20 @@
 // con las concesiones gratuitas de Azure (decisiones en el ADR 0003).
 //
 // La despliega el pipeline en cada push a main. A mano:
-//   az deployment group create -g rg-calculo-mental -f infra/main.bicep -p imagenApi=... imagenMotor=... origenPwa=...
+//   az deployment group create -g rg-numentia -f infra/main.bicep -p imagenApi=... imagenMotor=... origenPwa=...
 
 targetScope = 'resourceGroup'
 
 @description('Región de todos los recursos. Por defecto, la del grupo de recursos.')
 param ubicacion string = resourceGroup().location
 
-@description('Imagen del gateway, por ejemplo ghcr.io/usuario/calculo-mental-api:<commit>.')
+@description('Imagen del gateway, por ejemplo ghcr.io/usuario/numentia-api:<commit>.')
 param imagenApi string
 
-@description('Imagen del motor, por ejemplo ghcr.io/usuario/calculo-mental-motor:<commit>.')
+@description('Imagen del motor, por ejemplo ghcr.io/usuario/numentia-motor:<commit>.')
 param imagenMotor string
 
-@description('Origen de la PWA que el gateway acepta por CORS, sin barra final. Por ejemplo https://calculo-mental.pages.dev.')
+@description('Origen de la PWA que el gateway acepta por CORS, sin barra final. Por ejemplo https://numentia.pages.dev.')
 param origenPwa string
 
 @description('gratis: nivel gratuito (solo una cuenta por suscripción, 1000 RU/s). serverless: pago por uso, para cuando el nivel gratuito ya está ocupado. No se puede cambiar después de crear la cuenta.')
@@ -33,7 +33,7 @@ param usuarioGhcr string = ''
 param tokenGhcr string = ''
 
 var sufijo = uniqueString(resourceGroup().id)
-var nombreBaseDeDatos = 'calculo-mental'
+var nombreBaseDeDatos = 'numentia'
 var cosmosGratis = modoCosmos == 'gratis'
 
 // Rol integrado de Cosmos DB «Data Contributor»: leer y escribir documentos, nada de administración.
@@ -75,7 +75,7 @@ var escala = {
 // ── Cosmos DB ──────────────────────────────────────────────────────────────────────────────
 
 resource cosmos 'Microsoft.DocumentDB/databaseAccounts@2024-11-15' = {
-  name: 'cosmos-calculo-mental-${sufijo}'
+  name: 'cosmos-numentia-${sufijo}'
   location: ubicacion
   kind: 'GlobalDocumentDB'
   properties: union(
@@ -134,7 +134,7 @@ resource baseDeDatos 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases@2024-11
 // Sin Log Analytics: no hay ingesta que pagar. Los registros se ven en directo con
 // «az containerapp logs show --follow».
 resource entorno 'Microsoft.App/managedEnvironments@2024-03-01' = {
-  name: 'cae-calculo-mental'
+  name: 'cae-numentia'
   location: ubicacion
   properties: {
     workloadProfiles: [

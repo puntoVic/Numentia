@@ -11,7 +11,7 @@ public sealed class CosmosDbOpciones
     /// <summary>Desarrollo: cadena del emulador, guardada en user-secrets (nunca en el repositorio).</summary>
     public string? ConnectionString { get; init; }
 
-    public string BaseDeDatos { get; init; } = "calculo-mental";
+    public string BaseDeDatos { get; init; } = "numentia";
 
     public string ContenedorSesiones { get; init; } = "sesiones";
 }

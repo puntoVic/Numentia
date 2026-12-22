@@ -1,5 +1,6 @@
-# Hoja de ruta
+# Hoja de ruta de Numentia
 
+**Numentia** es una aplicación de cálculo mental para niños.
 Documento vivo: se actualiza al cerrar cada iteración.
 
 ## Hecho
