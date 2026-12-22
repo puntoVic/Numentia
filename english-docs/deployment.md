@@ -15,6 +15,9 @@ each step gives you information that you need in the next one.
 ## What you need
 
 - An Azure subscription where you can create resources, and Azure CLI (it is already installed on this computer).
+  If you do not have one, create a [free account](https://azure.microsoft.com/pricing/purchase-options/azure-account).
+  It asks for a phone number and a card to check who you are. After 30 days you must change it to
+  *pay as you go*, or Azure turns off the services. You keep the free amounts that Numentia uses.
 - A Cloudflare account. The free plan is enough.
 - Administrator permissions in the GitHub repository.
 
@@ -23,26 +26,38 @@ each step gives you information that you need in the next one.
 This step is first because you need its address to configure CORS in the gateway.
 
 1. Create the Cloudflare account with the **Free** plan.
-2. Create the project in *Workers & Pages* → *Create* → *Pages*. Choose the option to **upload the
-   files directly** (*Direct Upload*), not the option to connect with Git. You can call it, for
-   example, `numentia`. For the first upload, you can use a local build:
+2. Create the project with Wrangler, the Cloudflare tool. The first command opens the browser, and you
+   allow the access there. The second command creates an empty project. The pipeline will fill it:
    ```powershell
-   npm --prefix frontend run build
+   npx --yes wrangler@4.176.1 login
    ```
-   Then upload the `frontend/dist` folder. The pipeline will replace it in the first deployment.
+   ```powershell
+   npx --yes wrangler@4.176.1 pages project create numentia --production-branch=main
+   ```
+   On the website it is easy to create a Worker by mistake, because Cloudflare recommends it for new
+   sites. The address must end in `.pages.dev`, not in `.workers.dev`.
 3. Write down the address that you get. It looks like `https://numentia.pages.dev`. If another
    person already uses that name, Cloudflare adds some extra characters: use the exact address that you see.
-4. Write down your **Account ID**: it is on the *Workers & Pages* page, in the right column.
-5. Create a token in *My Profile* → *API Tokens* → *Create Token* → *Custom token*, with the permission
-   **Account · Cloudflare Pages · Edit** and nothing else. Keep it for step 3: you can see it only once.
+4. Write down your **Account ID**: `npx --yes wrangler@4.176.1 whoami` shows it. Then close the session
+   with `npx --yes wrangler@4.176.1 logout`: the pipeline uses the token from the next point.
+5. Create a token in *Manage account* → *Account API tokens* → *Create Token*. Start from scratch, and
+   give it the permission **Pages · Edit** and nothing else. Keep it for step 3: you can see it only once.
 
 ## 2. Azure
 
 In PowerShell, from the main folder of the repository:
 
 ```powershell
+$env:AZURE_CONFIG_DIR = "$HOME\.azure-numentia"
+```
+
+```powershell
 az login
 ```
+
+The first line keeps the session in a separate folder. In this way, it does not mix with other Azure
+accounts on the computer, for example your work account. It only works in that window: run it again if
+you open a new one.
 
 If you have more than one subscription, choose the one you want to use:
 
@@ -50,14 +65,15 @@ If you have more than one subscription, choose the one you want to use:
 az account set --subscription "<subscription name or id>"
 ```
 
-Then run the preparation script. Choose the region that is nearest to you
-(`az account list-locations --output table` shows the list):
+Then run the preparation script with the name or the id of that subscription, and the region that is
+nearest to you (`az account list-locations --output table` shows the list). If a different
+subscription is active, the script stops and creates nothing:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File infra/preparar-azure.ps1 -Ubicacion westeurope
+powershell -ExecutionPolicy Bypass -File infra/preparar-azure.ps1 -Suscripcion "<name or id>" -Ubicacion mexicocentral
 ```
 
-The script registers the providers for Container Apps and Cosmos DB. It creates the resource group
+The script registers the providers for Container Apps, Cosmos DB and identities. It creates the resource group
 `rg-numentia` and an identity, so GitHub can deploy without passwords. At the end, it shows
 four values for step 3.
 
@@ -68,7 +84,7 @@ four values for step 3.
 
 ## 3. GitHub
 
-In the repository: *Settings* → *Environments* → *New environment* → `produccion`.
+In the repository: *Settings* → *Environments* → *New environment* → `PROD`.
 
 **Variables** of the environment (*Environment variables*):
 

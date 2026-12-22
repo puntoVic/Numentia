@@ -15,7 +15,7 @@
 | Images | One `backend/Dockerfile` with two targets (`api`, `motor`) on *chiseled* Ubuntu: no shell, and a user with no special permissions | One Dockerfile for each service (it repeats the package restore); publishing containers with the SDK (less visible) |
 | Registry | GitHub Container Registry (`ghcr.io`) | Azure Container Registry Basic: about 5 USD a month |
 | Pipeline | Only one GitHub Actions workflow: the images, the infrastructure and the PWA are published only if the tests pass | Cloudflare's Git integration: it would publish the PWA even if the tests failed |
-| Access to Azure | OIDC with a managed identity in the resource group. It has the Contributor role only for that group, and only from the `produccion` environment | Secrets with the password of a *service principal* |
+| Access to Azure | OIDC with a managed identity in the resource group. It has the Contributor role only for that group, and only from the `PROD` environment | Secrets with the password of a *service principal* |
 | Infrastructure | Bicep in `infra/main.bicep`, deployed on every push to `main` (we can run it many times with the same result) | Creating the resources by hand |
 | Container Apps | Consumption plan, from 0 to 1 replica, 0.25 vCPU and 0.5 GiB; `motor` is internal only, over HTTP at `http://motor` | A replica that is always on (it uses more than the free amount) |
 | Logs | No Log Analytics: we see them live with `az containerapp logs show --follow` | Log Analytics: we would pay for data over the free 5 GB |

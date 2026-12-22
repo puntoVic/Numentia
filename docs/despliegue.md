@@ -13,6 +13,9 @@ porque cada paso da un dato que necesita el siguiente.
 ## Qué necesitas
 
 - Una suscripción de Azure en la que puedas crear recursos, y Azure CLI (ya está instalado en este equipo).
+  Si no tienes ninguna, crea una [cuenta gratuita](https://azure.microsoft.com/pricing/purchase-options/azure-account):
+  pide teléfono y tarjeta para verificar la identidad. A los 30 días hay que pasarla a *pago por uso*, o
+  Azure desactiva los servicios; las cantidades gratuitas que usa Numentia se mantienen.
 - Una cuenta de Cloudflare. El plan gratuito basta.
 - Permisos de administración en el repositorio de GitHub.
 
@@ -21,26 +24,37 @@ porque cada paso da un dato que necesita el siguiente.
 Va primero porque su dirección hace falta para configurar CORS en el gateway.
 
 1. Crea la cuenta en Cloudflare con el plan **Free**.
-2. Crea el proyecto en *Workers & Pages* → *Create* → *Pages*, con la opción de **subir los
-   archivos directamente** (*Direct Upload*), no la de conectar con Git. Llámalo, por ejemplo,
-   `numentia`. Para la primera subida vale el resultado de compilar en local:
+2. Crea el proyecto con Wrangler, la herramienta de Cloudflare. El primer comando abre el navegador
+   para que autorices el acceso; el segundo crea el proyecto vacío, y el pipeline lo llenará:
    ```powershell
-   npm --prefix frontend run build
+   npx --yes wrangler@4.176.1 login
    ```
-   y sube la carpeta `frontend/dist`. El pipeline la reemplazará en el primer despliegue.
+   ```powershell
+   npx --yes wrangler@4.176.1 pages project create numentia --production-branch=main
+   ```
+   Desde la web es fácil crear un Worker por error, porque Cloudflare lo recomienda para sitios
+   nuevos: la dirección tiene que terminar en `.pages.dev`, no en `.workers.dev`.
 3. Apunta la dirección que te asigna, del tipo `https://numentia.pages.dev`. Si el nombre ya
    estaba cogido, Cloudflare añade un sufijo: usa la dirección exacta que te muestre.
-4. Apunta tu **Account ID**: aparece en la página de *Workers & Pages*, en la columna derecha.
-5. Crea un token en *My Profile* → *API Tokens* → *Create Token* → *Custom token*, con el permiso
-   **Account · Cloudflare Pages · Edit** y nada más. Guárdalo para el paso 3: solo se muestra una vez.
+4. Apunta tu **Account ID**: lo muestra `npx --yes wrangler@4.176.1 whoami`. Después cierra la
+   sesión con `npx --yes wrangler@4.176.1 logout`: el pipeline usa el token del punto siguiente.
+5. Crea un token en *Manage account* → *Account API tokens* → *Create Token*, empezando desde cero, con
+   el permiso **Pages · Edit** y nada más. Guárdalo para el paso 3: solo se muestra una vez.
 
 ## 2. Azure
 
 En PowerShell, desde la raíz del repositorio:
 
 ```powershell
+$env:AZURE_CONFIG_DIR = "$HOME\.azure-numentia"
+```
+
+```powershell
 az login
 ```
+
+La primera línea guarda la sesión en una carpeta aparte. Así no se mezcla con otras cuentas de Azure
+del equipo, por ejemplo la del trabajo. Vale solo para esa ventana: repítela si abres otra.
 
 Si tienes varias suscripciones, elige la que vas a usar:
 
@@ -48,14 +62,15 @@ Si tienes varias suscripciones, elige la que vas a usar:
 az account set --subscription "<nombre o id de la suscripción>"
 ```
 
-Después ejecuta el script de preparación, eligiendo la región más cercana a ti
-(`az account list-locations --output table` las lista):
+Después ejecuta el script de preparación con el nombre o el id de esa suscripción y la región más
+cercana a ti (`az account list-locations --output table` las lista). Si la suscripción activa es
+otra, el script se detiene sin crear nada:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File infra/preparar-azure.ps1 -Ubicacion westeurope
+powershell -ExecutionPolicy Bypass -File infra/preparar-azure.ps1 -Suscripcion "<nombre o id>" -Ubicacion mexicocentral
 ```
 
-El script registra los proveedores de Container Apps y Cosmos DB, crea el grupo de recursos
+El script registra los proveedores de Container Apps, Cosmos DB e identidades, crea el grupo de recursos
 `rg-numentia` y una identidad para que GitHub despliegue sin contraseñas, y al final muestra
 cuatro valores para el paso 3.
 
@@ -66,7 +81,7 @@ cuatro valores para el paso 3.
 
 ## 3. GitHub
 
-En el repositorio: *Settings* → *Environments* → *New environment* → `produccion`.
+En el repositorio: *Settings* → *Environments* → *New environment* → `PROD`.
 
 **Variables** del entorno (*Environment variables*):
 

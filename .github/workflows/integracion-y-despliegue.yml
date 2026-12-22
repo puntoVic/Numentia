@@ -4,7 +4,7 @@
 #   pwa ─────┼─► imagenes (ghcr.io) ─► azure (Container Apps + Cosmos DB) ─► cloudflare (PWA)
 #   infra ───┘
 #
-# Configuración necesaria en GitHub (entorno «produccion»): ver docs/despliegue.md.
+# Configuración necesaria en GitHub (entorno «PROD»): ver docs/despliegue.md.
 # Hasta que exista la variable de repositorio DESPLIEGUE_ACTIVO=true, el flujo solo prueba.
 
 name: Integración y despliegue
@@ -123,7 +123,7 @@ jobs:
     name: Azure Container Apps
     needs: imagenes
     runs-on: ubuntu-latest
-    environment: produccion
+    environment: PROD
     permissions:
       contents: read
       id-token: write # OIDC: GitHub entra en Azure sin contraseñas guardadas
@@ -175,7 +175,7 @@ jobs:
     needs: azure
     runs-on: ubuntu-latest
     environment:
-      name: produccion
+      name: PROD
       url: ${{ vars.URL_PWA }}
     steps:
       - uses: actions/checkout@v7

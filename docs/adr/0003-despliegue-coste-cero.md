@@ -13,7 +13,7 @@
 | Imágenes | Un `backend/Dockerfile` con dos objetivos (`api`, `motor`) y base Ubuntu *chiseled*: sin shell, usuario sin privilegios | Un Dockerfile por servicio (duplica la restauración); publicar contenedores con el SDK (menos visible) |
 | Registro | GitHub Container Registry (`ghcr.io`) | Azure Container Registry Basic: unos 5 USD al mes |
 | Pipeline | Un solo flujo de GitHub Actions: las pruebas condicionan la publicación de imágenes, la infraestructura y la PWA | Integración Git de Cloudflare: publicaría la PWA aunque fallaran las pruebas |
-| Acceso a Azure | OIDC con una identidad administrada del grupo de recursos, rol Contributor solo sobre ese grupo y solo desde el entorno `produccion` | Secretos con contraseña de un *service principal* |
+| Acceso a Azure | OIDC con una identidad administrada del grupo de recursos, rol Contributor solo sobre ese grupo y solo desde el entorno `PROD` | Secretos con contraseña de un *service principal* |
 | Infraestructura | Bicep en `infra/main.bicep`, desplegado en cada push a `main` (idempotente) | Crear los recursos a mano |
 | Container Apps | Plan Consumption, de 0 a 1 réplica, 0,25 vCPU y 0,5 GiB; `motor` solo interno, por HTTP en `http://motor` | Réplica siempre encendida (sale de la concesión gratuita) |
 | Registros | Sin Log Analytics: `az containerapp logs show --follow` en directo | Log Analytics: ingesta de pago fuera de los 5 GB gratuitos |
