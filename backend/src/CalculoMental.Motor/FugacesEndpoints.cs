@@ -6,7 +6,7 @@ namespace CalculoMental.Motor;
 
 /// <summary>
 /// «Números fugaces» tiene su propio recurso: sus series no se adaptan ronda a ronda
-/// como los problemas, así que no necesita lotes ni política de dificultad (ADR 0002).
+/// como los problemas, así que no necesita lotes ni dominio (ADR 0002).
 /// </summary>
 public static class FugacesEndpoints
 {

@@ -46,6 +46,10 @@ public sealed record SkillMastery
         return new(skillId, parametros, parametros.Inicial, respuestas: 0, practicadaEn: null);
     }
 
+    /// <summary>Rebaja el dominio hasta el tope, sin contar una respuesta; si ya estaba por debajo, no cambia.</summary>
+    public SkillMastery ConTope(double tope) =>
+        Dominio <= tope ? this : new(SkillId, Parametros, tope, Respuestas, PracticadaEn);
+
     public SkillMastery TrasRespuesta(double nuevoDominio, DateTimeOffset ahora) =>
         new(SkillId, Parametros, nuevoDominio, Respuestas + 1, ahora);
 }
