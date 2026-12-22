@@ -35,8 +35,10 @@
 - **Cold start:** if nobody plays for some time, the first request has taken up to 40 seconds. The PWA
   wakes up the two containers when it opens and when the child comes back to it, and waits for up to 90 seconds.
 - **The gateway is public and has no authentication yet.** CORS only stops browsers. Today the gateway
-  only creates problems. Before we save data (step 4), we must add authentication and, probably, a limit
-  on the number of requests.
+  only creates problems. Before we save data (step 4), we must add authentication.
+- **Request limit for each IP address** in the gateway: 120 requests at once, and 2 more per second. We can
+  change it in `LimitePeticiones`. It protects the only replica from someone who uses it too much, but it
+  does not protect the cost: rejected traffic also keeps the replica running. The budget alert is for that.
 - **We create the Cosmos containers in Bicep, not in the code:** without keys, the data role does not
   allow us to create containers. We will choose their partition key in step 4.
 - **We cannot change `modoCosmos`** after we create the account: we must decide before the first

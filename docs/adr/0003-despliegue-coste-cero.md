@@ -33,8 +33,10 @@
 - **Arranque en frío:** tras un rato sin jugar, la primera petición ha llegado a tardar 40 segundos.
   La PWA despierta los dos contenedores al abrirse y al volver a ella, y espera hasta 90 segundos.
 - **El gateway es público y aún no tiene autenticación.** CORS solo frena a los navegadores. Hoy solo
-  expone la generación de problemas; antes de guardar datos (paso 4) hay que añadir autenticación y,
-  probablemente, límite de peticiones.
+  expone la generación de problemas; antes de guardar datos (paso 4) hay que añadir autenticación.
+- **Límite de peticiones por dirección IP** en el gateway: 120 seguidas y 2 más por segundo, ajustables en
+  `LimitePeticiones`. Protege la única réplica de quien la acapare, pero no el gasto: el tráfico rechazado
+  también la mantiene encendida, y de eso avisa la alerta de presupuesto.
 - **Los contenedores de Cosmos se crean en Bicep, no desde el código:** sin claves, el rol de datos
   no permite crear contenedores. Su clave de partición se decidirá en el paso 4.
 - **`modoCosmos` no se puede cambiar** después de crear la cuenta: hay que decidirlo antes del primer

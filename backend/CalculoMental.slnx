@@ -7,6 +7,7 @@
     <Project Path="src/CalculoMental.Motor/CalculoMental.Motor.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/CalculoMental.Api.Tests/CalculoMental.Api.Tests.csproj" />
     <Project Path="tests/CalculoMental.Domain.Tests/CalculoMental.Domain.Tests.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">

@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using CalculoMental.Api;
 using CalculoMental.Application;
 using CalculoMental.Infrastructure;
 
@@ -26,15 +27,20 @@ builder.Services.AddCors(opciones => opciones.AddPolicy(PoliticaCorsPwa, politic
     .AllowAnyHeader()
     .AllowAnyMethod()));
 
-// ── 4. Gateway YARP: rutas y servicios internos se leen de la sección "ReverseProxy". ──
+// ── 4. Límite de peticiones por cliente: la API es pública y solo hay una réplica. ──
+builder.Services.AddLimitePeticiones(builder.Configuration);
+
+// ── 5. Gateway YARP: rutas y servicios internos se leen de la sección "ReverseProxy". ──
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
 
 var app = builder.Build();
 
+app.UseForwardedHeaders(); // primero: el límite necesita la dirección del cliente, no la del ingress
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseCors(PoliticaCorsPwa);
+app.UseRateLimiter(); // después de CORS: así la PWA puede leer también los rechazos
 
 if (app.Environment.IsDevelopment())
 {
@@ -48,6 +54,6 @@ app.MapHealthChecks("/health");
 // Los endpoints propios (/api/perfiles, /api/sesiones) se añaden en la Fase 2.4.
 
 // Lo que no atiende este host lo reenvía YARP: /api/motor/** → servicio interno Motor.
-app.MapReverseProxy();
+app.MapReverseProxy().RequireRateLimiting(LimitePeticiones.PorCliente);
 
 app.Run();
