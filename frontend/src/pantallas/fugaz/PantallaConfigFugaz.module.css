@@ -94,7 +94,7 @@
   transform: scale(1.04);
 }
 
-.emoji {
+.planeta {
   font-size: clamp(40px, 9vh, 76px);
   line-height: 1.1;
 }
@@ -102,6 +102,11 @@
 .segundos {
   font-size: 0.6em;
   color: var(--tinta-suave);
+}
+
+.curiosidad {
+  font-size: 0.5em;
+  color: var(--color);
 }
 
 .jugar {

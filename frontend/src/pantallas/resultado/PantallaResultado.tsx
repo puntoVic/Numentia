@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { Resumen } from '../../juego/juego';
 import css from './PantallaResultado.module.css';
 
@@ -6,7 +6,7 @@ const TITULOS = { 3: '¡Increíble!', 2: '¡Muy bien!', 1: '¡Buen trabajo!' } a
 
 /** El tercer dato depende del modo: tiempo por problema en los retos, números y velocidad en «Números fugaces». */
 export interface DatoResultado {
-  valor: string;
+  valor: ReactNode;
   etiqueta: string;
 }
 

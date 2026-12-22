@@ -59,8 +59,8 @@ describe('tiempos', () => {
   });
 
   it('el último número dura el doble y no tiene relevo', () => {
-    expect(tiempoDeNumero(infoVelocidad('tortuga'), true)).toEqual({ duracionMs: 8000, relevoMs: null });
-    expect(tiempoDeNumero(infoVelocidad('guepardo'), true)).toEqual({ duracionMs: 4000, relevoMs: null });
+    expect(tiempoDeNumero(infoVelocidad('venus'), true)).toEqual({ duracionMs: 8000, relevoMs: null });
+    expect(tiempoDeNumero(infoVelocidad('jupiter'), true)).toEqual({ duracionMs: 4000, relevoMs: null });
   });
 });
 

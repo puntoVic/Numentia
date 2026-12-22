@@ -18,6 +18,7 @@ import { Espera } from '../juego/Espera';
 import juego from '../juego/PantallaJuego.module.css';
 import { Teclado } from '../juego/Teclado';
 import css from './PantallaFugaz.module.css';
+import { Planeta } from './Planeta';
 
 /** Cada número de la ronda en un color distinto (los de los retos): así se nota que es otro. */
 const TONOS = ['#E0601B', '#6A4CF0', '#138A55', '#1273D4', '#D42F66', '#A86F00'];
@@ -94,7 +95,7 @@ export function PantallaFugaz({ config, onSalir, onTerminar }: Props) {
         </ol>
 
         <span className={juego.nivel}>
-          {velocidad.emoji} {config.cantidad} números
+          <Planeta planeta={velocidad.id} /> {config.cantidad} números
         </span>
       </header>
 

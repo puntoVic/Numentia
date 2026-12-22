@@ -5,12 +5,14 @@ import { MAX_CIFRAS, type Resumen, resumir } from './juego';
 // la suma antes de que desaparezca el último. Cada número se solapa un momento con el siguiente.
 // Lógica pura (sin React ni red): fugaz.test.ts.
 
-export type Velocidad = 'tortuga' | 'conejo' | 'guepardo';
+/** Planetas según lo que tardan en dar una vuelta sobre sí mismos: cuanto más larga, más despacio va el juego. */
+export type Velocidad = 'venus' | 'tierra' | 'jupiter';
 
 export interface InfoVelocidad {
   id: Velocidad;
   nombre: string;
-  emoji: string;
+  /** Lo que tarda el planeta en dar una vuelta: la curiosidad que se cuenta al elegir. */
+  vuelta: string;
   /** Cuánto tiempo se ve cada número (el último, el doble: ver tiempoDeNumero). */
   duracionMs: number;
   /** Cuánto tiempo se ven a la vez un número y el siguiente. */
@@ -18,9 +20,9 @@ export interface InfoVelocidad {
 }
 
 export const VELOCIDADES: readonly InfoVelocidad[] = [
-  { id: 'tortuga', nombre: 'Tortuga', emoji: '🐢', duracionMs: 4000, solapeMs: 1000 },
-  { id: 'conejo', nombre: 'Conejo', emoji: '🐇', duracionMs: 3000, solapeMs: 1000 },
-  { id: 'guepardo', nombre: 'Guepardo', emoji: '🐆', duracionMs: 2000, solapeMs: 500 },
+  { id: 'venus', nombre: 'Venus', vuelta: '243 días', duracionMs: 4000, solapeMs: 1000 },
+  { id: 'tierra', nombre: 'Tierra', vuelta: '24 horas', duracionMs: 3000, solapeMs: 1000 },
+  { id: 'jupiter', nombre: 'Júpiter', vuelta: '10 horas', duracionMs: 2000, solapeMs: 500 },
 ];
 
 export function infoVelocidad(id: Velocidad): InfoVelocidad {
@@ -59,7 +61,7 @@ export interface ConfigFugaz {
   velocidad: Velocidad;
 }
 
-export const CONFIG_INICIAL: ConfigFugaz = { cantidad: 3, velocidad: 'tortuga' };
+export const CONFIG_INICIAL: ConfigFugaz = { cantidad: 3, velocidad: 'venus' };
 
 /**
  * cargando → preparada → mostrando → resuelta → mostrando (siguiente ronda) → … → resuelta (última).

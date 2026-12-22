@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { TipoReto } from './api/contratos';
 import { mantenerServidorDespierto } from './api/cliente';
-import { type ConfigFugaz, infoVelocidad } from './juego/fugaz';
+import type { ConfigFugaz } from './juego/fugaz';
 import type { Resumen } from './juego/juego';
 import { guardarConfigFugaz, leerConfigFugaz } from './progreso/progresoLocal';
 import { COLOR_FUGAZ, infoReto } from './progreso/retos';
 import { PantallaConfigFugaz } from './pantallas/fugaz/PantallaConfigFugaz';
 import { PantallaFugaz } from './pantallas/fugaz/PantallaFugaz';
+import { Planeta } from './pantallas/fugaz/Planeta';
 import { PantallaJuego } from './pantallas/juego/PantallaJuego';
 import { PantallaMenu } from './pantallas/menu/PantallaMenu';
 import { type DatoResultado, PantallaResultado } from './pantallas/resultado/PantallaResultado';
@@ -85,6 +86,11 @@ function presentacion(origen: Origen, resumen: Resumen): { color: string; tercer
     const segundos = (resumen.tiempoMedioMs / 1000).toLocaleString('es', { maximumFractionDigits: 1 });
     return { color: infoReto(origen.reto).color, tercerDato: { valor: `${segundos} s`, etiqueta: 'por problema' } };
   }
-  const velocidad = infoVelocidad(origen.config.velocidad);
-  return { color: COLOR_FUGAZ, tercerDato: { valor: `${velocidad.emoji} ${origen.config.cantidad}`, etiqueta: 'números' } };
+  const { velocidad, cantidad } = origen.config;
+  const valor = (
+    <>
+      <Planeta planeta={velocidad} /> {cantidad}
+    </>
+  );
+  return { color: COLOR_FUGAZ, tercerDato: { valor, etiqueta: 'números' } };
 }

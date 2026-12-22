@@ -1,5 +1,5 @@
 import type { ResultadoReciente, TipoReto } from '../api/contratos';
-import { CANTIDAD_MAXIMA, CANTIDAD_MINIMA, CONFIG_INICIAL, type ConfigFugaz, VELOCIDADES } from '../juego/fugaz';
+import { CANTIDAD_MAXIMA, CANTIDAD_MINIMA, CONFIG_INICIAL, type ConfigFugaz, type Velocidad, VELOCIDADES } from '../juego/fugaz';
 
 /**
  * Nivel y últimas respuestas de cada reto, guardados en la tablet.
@@ -39,16 +39,19 @@ export function guardarProgreso(reto: TipoReto, progreso: ProgresoReto): void {
 
 const CLAVE_CONFIG_FUGAZ = 'calculo-mental:fugaz:config';
 
+/** Las velocidades se llamaron así hasta el 22/12/2026: lo que ya guardó la tablet sigue valiendo. */
+const NOMBRES_ANTIGUOS: Record<string, Velocidad> = { tortuga: 'venus', conejo: 'tierra', guepardo: 'jupiter' };
+
 /** La última configuración de «Números fugaces»: así no hay que elegirla cada vez. */
 export function leerConfigFugaz(): ConfigFugaz {
   try {
-    const guardada = JSON.parse(localStorage.getItem(CLAVE_CONFIG_FUGAZ) ?? 'null') as Partial<ConfigFugaz> | null;
+    const guardada = JSON.parse(localStorage.getItem(CLAVE_CONFIG_FUGAZ) ?? 'null') as { cantidad?: number; velocidad?: string } | null;
     const cantidad = guardada?.cantidad;
-    const velocidad = guardada?.velocidad;
+    const velocidad = NOMBRES_ANTIGUOS[guardada?.velocidad ?? ''] ?? guardada?.velocidad;
     return {
       cantidad:
         Number.isInteger(cantidad) && cantidad! >= CANTIDAD_MINIMA && cantidad! <= CANTIDAD_MAXIMA ? cantidad! : CONFIG_INICIAL.cantidad,
-      velocidad: VELOCIDADES.some((v) => v.id === velocidad) ? velocidad! : CONFIG_INICIAL.velocidad,
+      velocidad: VELOCIDADES.find((v) => v.id === velocidad)?.id ?? CONFIG_INICIAL.velocidad,
     };
   } catch {
     return CONFIG_INICIAL;

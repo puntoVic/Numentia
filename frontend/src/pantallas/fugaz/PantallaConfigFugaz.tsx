@@ -3,6 +3,7 @@ import { CANTIDAD_MAXIMA, CANTIDAD_MINIMA, type ConfigFugaz, VELOCIDADES } from 
 import { COLOR_FUGAZ } from '../../progreso/retos';
 import juego from '../juego/PantallaJuego.module.css';
 import css from './PantallaConfigFugaz.module.css';
+import { Planeta } from './Planeta';
 
 const CANTIDADES = Array.from({ length: CANTIDAD_MAXIMA - CANTIDAD_MINIMA + 1 }, (_, i) => CANTIDAD_MINIMA + i);
 
@@ -52,11 +53,12 @@ export function PantallaConfigFugaz({ inicial, onJugar, onSalir }: Props) {
               aria-pressed={v.id === velocidad}
               onClick={() => setVelocidad(v.id)}
             >
-              <span className={css.emoji} aria-hidden="true">
-                {v.emoji}
+              <span className={css.planeta}>
+                <Planeta planeta={v.id} />
               </span>
               <strong>{v.nombre}</strong>
               <span className={css.segundos}>{v.duracionMs / 1000} s cada número</span>
+              <span className={css.curiosidad}>Da una vuelta en {v.vuelta}</span>
             </button>
           ))}
         </div>
