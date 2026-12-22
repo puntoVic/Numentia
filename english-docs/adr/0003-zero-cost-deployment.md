@@ -32,8 +32,8 @@
 - **The images should be public** in `ghcr.io`: they have no secrets (the configuration comes from
   environment variables, and Cosmos uses no keys). If we want them to be private, Azure needs a GitHub
   token to read them (`GHCR_TOKEN_LECTURA`), with the GitHub Packages limits of the plan.
-- **Cold start:** if nobody plays for some time, the first request takes a few seconds. The menu already
-  wakes up the two containers before the child chooses a game.
+- **Cold start:** if nobody plays for some time, the first request has taken up to 40 seconds. The PWA
+  wakes up the two containers when it opens and when the child comes back to it, and waits for up to 90 seconds.
 - **The gateway is public and has no authentication yet.** CORS only stops browsers. Today the gateway
   only creates problems. Before we save data (step 4), we must add authentication and, probably, a limit
   on the number of requests.

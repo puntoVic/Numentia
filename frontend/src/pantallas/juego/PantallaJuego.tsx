@@ -7,6 +7,7 @@ import { usePantallaEncendida } from '../../juego/usePantallaEncendida';
 import { infoReto } from '../../progreso/retos';
 import { AyudaVisual } from './AyudaVisual';
 import { Enunciado } from './Enunciado';
+import { Espera } from './Espera';
 import css from './PantallaJuego.module.css';
 import { Teclado } from './Teclado';
 
@@ -86,9 +87,7 @@ export function PantallaJuego({ reto, onSalir, onTerminar }: Props) {
               </button>
             </div>
           ) : (
-            <p className={css.aviso}>
-              Preparando retos<span className={css.puntos} />
-            </p>
+            <Espera texto="Preparando retos" />
           )}
 
           {estado.celebrarNivel !== null && (

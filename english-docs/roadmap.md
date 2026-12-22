@@ -19,13 +19,12 @@ This is a living document: we update it at the end of each iteration.
 
 ### 2. "Números fugaces" mode · ✅ *done*
 
-### 3. Deployment · 🛠️ *ready, first deployment still to do*
+### 3. Deployment · ✅ *done*
 Cosmos DB, the two containers in Azure Container Apps, and the PWA in Cloudflare Pages, so the child can play with the app installed on the tablet.
 
 - Docker images for `api` and `motor`, infrastructure in Bicep, and a GitHub Actions pipeline that
   tests, builds and deploys on every push to `main` ([ADR 0003](adr/0003-zero-cost-deployment.md)).
-- Some steps are still to do, and only you can do them with your accounts: Cloudflare, Azure and the
-  GitHub settings. See the step-by-step guide in [deployment.md](deployment.md).
+- The app is live at [numentia.pages.dev](https://numentia.pages.dev). See the step-by-step guide in [deployment.md](deployment.md).
 
 ### 4. Profile, sessions and rewards
 - Save the profile and the sessions in Cosmos DB.

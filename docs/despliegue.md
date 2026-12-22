@@ -135,12 +135,15 @@ llegan solas la siguiente vez que se abre con conexión.
 
 ## Día a día
 
-- **Desplegar:** push a `main`. Si fallan las pruebas, no se publica nada.
+- **Trabajar con ramas:** cada cambio se hace en su rama y llega a `main` con un pull request, que pasa las
+  pruebas sin publicar nada.
+- **Desplegar:** al fusionar en `main` se publica en producción. Si fallan las pruebas, no se publica nada.
 - **Ver registros en directo:**
   ```powershell
   az containerapp logs show --resource-group rg-numentia --name api --follow
   ```
-- **Arranque en frío:** tras un rato sin uso, la primera carga tarda unos segundos; es lo esperado.
+- **Arranque en frío:** tras 5 minutos sin uso los contenedores se apagan, y la primera partida puede tardar
+  cerca de un minuto. La app los despierta al abrirse, espera hasta 90 segundos y lo explica en pantalla.
 - **Borrarlo todo** (incluida la base de datos):
   ```powershell
   az group delete --name rg-numentia

@@ -30,8 +30,8 @@
 - **Las imágenes deberían ser públicas** en `ghcr.io`: no contienen secretos (la configuración llega
   por variables de entorno y Cosmos no usa claves). Si se quieren privadas, Azure necesita un token
   de lectura de GitHub (`GHCR_TOKEN_LECTURA`), sujeto a los límites de GitHub Packages del plan.
-- **Arranque en frío:** tras un rato sin jugar, la primera petición tarda unos segundos. El menú ya
-  despierta los dos contenedores antes de que el niño elija.
+- **Arranque en frío:** tras un rato sin jugar, la primera petición ha llegado a tardar 40 segundos.
+  La PWA despierta los dos contenedores al abrirse y al volver a ella, y espera hasta 90 segundos.
 - **El gateway es público y aún no tiene autenticación.** CORS solo frena a los navegadores. Hoy solo
   expone la generación de problemas; antes de guardar datos (paso 4) hay que añadir autenticación y,
   probablemente, límite de peticiones.

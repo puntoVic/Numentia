@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { TipoReto } from './api/contratos';
-import { calentarServidor } from './api/cliente';
+import { mantenerServidorDespierto } from './api/cliente';
 import { type ConfigFugaz, infoVelocidad } from './juego/fugaz';
 import type { Resumen } from './juego/juego';
 import { guardarConfigFugaz, leerConfigFugaz } from './progreso/progresoLocal';
@@ -25,7 +25,7 @@ type Pantalla =
 export function App() {
   const [pantalla, setPantalla] = useState<Pantalla>({ tipo: 'menu' });
 
-  useEffect(calentarServidor, []);
+  useEffect(mantenerServidorDespierto, []);
 
   const jugar = (reto: TipoReto) => setPantalla({ tipo: 'juego', reto, partida: Date.now() });
   const jugarFugaz = (config: ConfigFugaz) => {

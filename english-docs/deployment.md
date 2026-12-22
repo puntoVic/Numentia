@@ -138,12 +138,15 @@ next time you open the app with an internet connection.
 
 ## Every day
 
-- **Deploy:** push to `main`. If the tests fail, nothing is published.
+- **Work with branches:** make each change in its own branch. It goes to `main` with a pull request, which
+  runs the tests and publishes nothing.
+- **Deploy:** when you merge into `main`, the app goes to production. If the tests fail, nothing is published.
 - **See the logs live:**
   ```powershell
   az containerapp logs show --resource-group rg-numentia --name api --follow
   ```
-- **Cold start:** if nobody uses the app for some time, the first load takes a few seconds. This is normal.
+- **Cold start:** after 5 minutes without use, the containers stop, and the first game can take about one
+  minute. The app wakes them up when it opens, waits for up to 90 seconds, and explains it on the screen.
 - **Delete everything** (including the database):
   ```powershell
   az group delete --name rg-numentia
