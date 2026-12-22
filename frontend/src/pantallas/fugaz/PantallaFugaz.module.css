@@ -35,10 +35,12 @@
   flex: 1;
   width: 100%;
   min-height: 0;
+  container-type: size;
 }
 
 .burbuja {
-  --tam: min(29vh, 18vw);
+  /* Menor que la distancia entre huecos (32 % del ancho y 46 % del alto): nunca se tapan. */
+  --tam: min(38cqh, 29cqw);
   position: absolute;
   left: var(--x);
   top: var(--y);
@@ -66,14 +68,30 @@
   100% { opacity: 0; transform: scale(0.9); }
 }
 
+/* No se ve: su animación solo marca cuándo sale el siguiente número. */
+.relevo {
+  position: absolute;
+  width: 0;
+  height: 0;
+  animation: relevo var(--relevo) linear both;
+}
+
+@keyframes relevo {
+  from, to { opacity: 0; }
+}
+
 /*
  * Con «reducir movimiento» la regla global acorta todas las animaciones a 0,01 ms: el número
- * acabaría invisible al instante. Aquí el desvanecimiento es el reloj del juego, así que se
- * mantiene con su duración y solo se quita el movimiento (el cambio de tamaño).
+ * acabaría invisible al instante. Aquí las animaciones son el reloj del juego, así que se
+ * mantienen con su duración y solo se quita el movimiento (el cambio de tamaño).
  */
 @media (prefers-reduced-motion: reduce) {
   .burbuja {
     animation: desvanecer var(--duracion) linear both !important;
+  }
+
+  .relevo {
+    animation-duration: var(--relevo) !important;
   }
 }
 

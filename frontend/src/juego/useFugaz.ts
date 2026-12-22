@@ -9,7 +9,7 @@ import {
   puedeComprobar,
   reducirFugaz,
   RONDAS_POR_PARTIDA,
-  ultimoVisible,
+  tiempoDeNumero,
 } from './fugaz';
 import { desbloquearAudio, sonarAcierto, sonarFallo, sonarNumero } from './sonidos';
 
@@ -22,7 +22,7 @@ import { desbloquearAudio, sonarAcierto, sonarFallo, sonarNumero } from './sonid
  */
 export function useFugaz(config: ConfigFugaz) {
   const [estado, despachar] = useReducer(reducirFugaz, undefined, estadoInicialFugaz);
-  const { duracionMs } = infoVelocidad(config.velocidad);
+  const velocidad = infoVelocidad(config.velocidad);
   const peticionEnCurso = useRef(false);
   const ultimaAparicion = useRef(0);
 
@@ -46,8 +46,14 @@ export function useFugaz(config: ConfigFugaz) {
     ultimaAparicion.current = performance.now();
   }, []);
 
-  /** Un número terminó de desvanecerse: sale el siguiente o, si era el último, se acabó el tiempo. */
-  const numeroApagado = useCallback(() => despachar({ tipo: 'numeroApagado', tiempoMs: duracionMs }), [duracionMs]);
+  /** A un número le queda solo el solape: sale el siguiente. */
+  const relevo = useCallback((indice: number) => despachar({ tipo: 'relevo', indice }), []);
+
+  /** Un número terminó de desvanecerse. Si era el último, se acabó el tiempo. */
+  const numeroApagado = useCallback(
+    (indice: number) => despachar({ tipo: 'numeroApagado', indice, tiempoMs: tiempoDeNumero(velocidad, true).duracionMs }),
+    [velocidad],
+  );
 
   // Un sonido al cerrar cada ronda, tanto si se comprueba como si se acaba el tiempo.
   const ultimaJugada = estado.jugadas[estado.jugadas.length - 1];
@@ -73,8 +79,7 @@ export function useFugaz(config: ConfigFugaz) {
 
   return {
     estado,
-    duracionMs,
-    esUltimo: ultimoVisible(estado),
+    velocidad,
     terminada: partidaTerminadaFugaz(estado),
     puedeComprobar: puedeComprobar(estado),
     empezar,
@@ -83,6 +88,7 @@ export function useFugaz(config: ConfigFugaz) {
     comprobar,
     reintentar,
     numeroAparecido,
+    relevo,
     numeroApagado,
   };
 }

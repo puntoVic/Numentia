@@ -3,15 +3,18 @@ import type { SerieFugaz } from '../../api/contratos';
 import {
   type ConfigFugaz,
   type Desenlace,
-  infoVelocidad,
+  numerosEnPantalla,
   resumirFugaz,
   RONDAS_POR_PARTIDA,
   serieActual,
+  tiempoDeNumero,
+  type TiempoNumero,
 } from '../../juego/fugaz';
 import type { Resumen } from '../../juego/juego';
 import { useFugaz } from '../../juego/useFugaz';
 import { usePantallaEncendida } from '../../juego/usePantallaEncendida';
 import { COLOR_FUGAZ } from '../../progreso/retos';
+import { Espera } from '../juego/Espera';
 import juego from '../juego/PantallaJuego.module.css';
 import { Teclado } from '../juego/Teclado';
 import css from './PantallaFugaz.module.css';
@@ -19,9 +22,12 @@ import css from './PantallaFugaz.module.css';
 /** Cada número de la ronda en un color distinto (los de los retos): así se nota que es otro. */
 const TONOS = ['#E0601B', '#6A4CF0', '#138A55', '#1273D4', '#D42F66', '#A86F00'];
 
-/** Centro de cada hueco, en % del escenario: 3 columnas × 2 filas. */
-const COLUMNAS = [20, 50, 80];
-const FILAS = [30, 70];
+/**
+ * Centro de cada hueco, en % del escenario: 3 columnas × 2 filas. Dos números vecinos coinciden en
+ * pantalla durante el solape, así que la separación tiene que ser mayor que --tam (ver el CSS).
+ */
+const COLUMNAS = [18, 50, 82];
+const FILAS = [27, 73];
 
 const tono = (indice: number) => TONOS[indice % TONOS.length];
 
@@ -40,8 +46,7 @@ interface Props {
 export function PantallaFugaz({ config, onSalir, onTerminar }: Props) {
   const {
     estado,
-    duracionMs,
-    esUltimo,
+    velocidad,
     terminada,
     puedeComprobar,
     empezar,
@@ -50,9 +55,9 @@ export function PantallaFugaz({ config, onSalir, onTerminar }: Props) {
     comprobar,
     reintentar,
     numeroAparecido,
+    relevo,
     numeroApagado,
   } = useFugaz(config);
-  const velocidad = infoVelocidad(config.velocidad);
   const serie = serieActual(estado);
   const jugada = estado.fase === 'resuelta' ? estado.jugadas[estado.jugadas.length - 1] : undefined;
   usePantallaEncendida();
@@ -95,11 +100,7 @@ export function PantallaFugaz({ config, onSalir, onTerminar }: Props) {
 
       <section className={juego.cuerpo}>
         <div className={`${juego.zonaProblema} ${css.zona}`}>
-          {estado.fase === 'cargando' && (
-            <p className={juego.aviso}>
-              Preparando números<span className={juego.puntos} />
-            </p>
-          )}
+          {estado.fase === 'cargando' && <Espera texto="Preparando números" />}
 
           {estado.fase === 'error' && (
             <div className={juego.aviso}>
@@ -125,17 +126,23 @@ export function PantallaFugaz({ config, onSalir, onTerminar }: Props) {
           {estado.fase === 'mostrando' && serie && (
             <>
               <div className={css.escenario}>
-                {/* La key nueva en cada número reinicia la animación de aparecer y desvanecerse. */}
-                <Burbuja
-                  key={`${estado.ronda}-${estado.visible}`}
-                  numero={serie.numeros[estado.visible] ?? 0}
-                  hueco={estado.huecos[estado.visible] ?? 0}
-                  indice={estado.visible}
-                  ultimo={esUltimo}
-                  duracionMs={duracionMs}
-                  onAparece={numeroAparecido}
-                  onApagado={numeroApagado}
-                />
+                {/* Cada número tiene su propia key: el que se apaga sigue su animación cuando sale el siguiente. */}
+                {numerosEnPantalla(estado).map((indice) => {
+                  const ultimo = indice === serie.numeros.length - 1;
+                  return (
+                    <Burbuja
+                      key={`${estado.ronda}-${indice}`}
+                      numero={serie.numeros[indice] ?? 0}
+                      hueco={estado.huecos[indice] ?? 0}
+                      indice={indice}
+                      ultimo={ultimo}
+                      tiempo={tiempoDeNumero(velocidad, ultimo)}
+                      onAparece={numeroAparecido}
+                      onRelevo={relevo}
+                      onApagado={numeroApagado}
+                    />
+                  );
+                })}
               </div>
               <div className={css.respuesta}>
                 <span className={css.etiqueta}>Suma =</span>
@@ -178,21 +185,23 @@ interface PropsBurbuja {
   hueco: number;
   indice: number;
   ultimo: boolean;
-  duracionMs: number;
+  tiempo: TiempoNumero;
   onAparece: () => void;
-  onApagado: () => void;
+  onRelevo: (indice: number) => void;
+  onApagado: (indice: number) => void;
 }
 
 /**
- * Aparece de golpe y se va desvaneciendo durante `duracionMs`.
+ * Aparece de golpe y se va desvaneciendo durante `tiempo.duracionMs`.
  * Su animación es el reloj de la ronda: al empezar avisa con `onAparece`, al acabar con `onApagado`.
+ * Dentro lleva otra animación, invisible, que avisa con `onRelevo` cuando toca que salga el siguiente.
  */
-function Burbuja({ numero, hueco, indice, ultimo, duracionMs, onAparece, onApagado }: PropsBurbuja) {
+function Burbuja({ numero, hueco, indice, ultimo, tiempo, onAparece, onRelevo, onApagado }: PropsBurbuja) {
   const estilo = {
     '--x': `${COLUMNAS[hueco % COLUMNAS.length]}%`,
     '--y': `${FILAS[Math.floor(hueco / COLUMNAS.length) % FILAS.length]}%`,
     '--tono': tono(indice),
-    '--duracion': `${duracionMs}ms`,
+    '--duracion': `${tiempo.duracionMs}ms`,
   } as CSSProperties;
 
   return (
@@ -200,9 +209,16 @@ function Burbuja({ numero, hueco, indice, ultimo, duracionMs, onAparece, onApaga
       className={`${css.burbuja} ${ultimo ? css.ultimo : ''}`}
       style={estilo}
       onAnimationStart={(e) => e.target === e.currentTarget && onAparece()}
-      onAnimationEnd={(e) => e.target === e.currentTarget && onApagado()}
+      onAnimationEnd={(e) => e.target === e.currentTarget && onApagado(indice)}
     >
       {numero}
+      {tiempo.relevoMs !== null && (
+        <span
+          className={css.relevo}
+          style={{ '--relevo': `${tiempo.relevoMs}ms` } as CSSProperties}
+          onAnimationEnd={() => onRelevo(indice)}
+        />
+      )}
     </span>
   );
 }

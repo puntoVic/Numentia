@@ -2,7 +2,8 @@ import type { SerieFugaz } from '../api/contratos';
 import { MAX_CIFRAS, type Resumen, resumir } from './juego';
 
 // «Números fugaces»: los números aparecen uno tras otro y se desvanecen; hay que teclear
-// la suma antes de que desaparezca el último. Lógica pura (sin React ni red): fugaz.test.ts.
+// la suma antes de que desaparezca el último. Cada número se solapa un momento con el siguiente.
+// Lógica pura (sin React ni red): fugaz.test.ts.
 
 export type Velocidad = 'tortuga' | 'conejo' | 'guepardo';
 
@@ -10,14 +11,16 @@ export interface InfoVelocidad {
   id: Velocidad;
   nombre: string;
   emoji: string;
-  /** Cuánto tiempo se ve cada número. */
+  /** Cuánto tiempo se ve cada número (el último, el doble: ver tiempoDeNumero). */
   duracionMs: number;
+  /** Cuánto tiempo se ven a la vez un número y el siguiente. */
+  solapeMs: number;
 }
 
 export const VELOCIDADES: readonly InfoVelocidad[] = [
-  { id: 'tortuga', nombre: 'Tortuga', emoji: '🐢', duracionMs: 3000 },
-  { id: 'conejo', nombre: 'Conejo', emoji: '🐇', duracionMs: 2000 },
-  { id: 'guepardo', nombre: 'Guepardo', emoji: '🐆', duracionMs: 1000 },
+  { id: 'tortuga', nombre: 'Tortuga', emoji: '🐢', duracionMs: 4000, solapeMs: 1000 },
+  { id: 'conejo', nombre: 'Conejo', emoji: '🐇', duracionMs: 3000, solapeMs: 1000 },
+  { id: 'guepardo', nombre: 'Guepardo', emoji: '🐆', duracionMs: 2000, solapeMs: 500 },
 ];
 
 export function infoVelocidad(id: Velocidad): InfoVelocidad {
@@ -26,6 +29,20 @@ export function infoVelocidad(id: Velocidad): InfoVelocidad {
     throw new Error(`Velocidad desconocida: ${id}`);
   }
   return info;
+}
+
+/** El último número se queda más tiempo: es el que queda para terminar la suma y teclearla. */
+const FACTOR_ULTIMO = 2;
+
+export interface TiempoNumero {
+  /** Desde que aparece hasta que se apaga del todo. */
+  duracionMs: number;
+  /** Desde que aparece hasta que sale el siguiente. El último no tiene siguiente. */
+  relevoMs: number | null;
+}
+
+export function tiempoDeNumero({ duracionMs, solapeMs }: InfoVelocidad, esUltimo: boolean): TiempoNumero {
+  return esUltimo ? { duracionMs: duracionMs * FACTOR_ULTIMO, relevoMs: null } : { duracionMs, relevoMs: duracionMs - solapeMs };
 }
 
 /** Los mismos límites que valida el motor (SerieFugaz.MinimoNumeros / MaximoNumeros). */
@@ -65,8 +82,10 @@ export interface EstadoFugaz {
   series: SerieFugaz[];
   ronda: number;
   fase: FaseFugaz;
-  /** Índice del número que se ve ahora (en la fase «mostrando»). */
+  /** Índice del último número que ha aparecido (en la fase «mostrando»). */
   visible: number;
+  /** Cuántos números se han apagado ya: los que hay en pantalla van de aquí a `visible`. */
+  apagados: number;
   /** Hueco de pantalla de cada número de la ronda. */
   huecos: number[];
   entrada: string;
@@ -78,8 +97,10 @@ export type AccionFugaz =
   | { tipo: 'errorPartida' }
   | { tipo: 'reintentar' }
   | { tipo: 'empezar'; huecos: number[] }
-  /** Se apagó el número visible: sale el siguiente o, si era el último, se acabó el tiempo. */
-  | { tipo: 'numeroApagado'; tiempoMs: number }
+  /** Al número `indice` le queda solo el solape: sale el siguiente. */
+  | { tipo: 'relevo'; indice: number }
+  /** El número `indice` se apagó del todo. Si era el último, se acabó el tiempo. */
+  | { tipo: 'numeroApagado'; indice: number; tiempoMs: number }
   | { tipo: 'teclear'; digito: number }
   | { tipo: 'borrar' }
   | { tipo: 'comprobar'; tiempoMs: number };
@@ -89,12 +110,20 @@ export const estadoInicialFugaz = (): EstadoFugaz => ({
   ronda: 0,
   fase: 'cargando',
   visible: -1,
+  apagados: 0,
   huecos: [],
   entrada: '',
   jugadas: [],
 });
 
 export const serieActual = (estado: EstadoFugaz): SerieFugaz | undefined => estado.series[estado.ronda];
+
+/** Índices de los números que se ven ahora: uno, o dos durante el solape. */
+export function numerosEnPantalla(estado: EstadoFugaz): number[] {
+  return estado.fase === 'mostrando'
+    ? Array.from({ length: estado.visible - estado.apagados + 1 }, (_, i) => estado.apagados + i)
+    : [];
+}
 
 /** ¿Está en pantalla el último número de la ronda? Desde ese momento corre el tiempo para responder. */
 export function ultimoVisible(estado: EstadoFugaz): boolean {
@@ -127,16 +156,23 @@ export function reducirFugaz(estado: EstadoFugaz, accion: AccionFugaz): EstadoFu
         estado.fase === 'preparada' ? estado.ronda : estado.fase === 'resuelta' && quedanRondas(estado) ? estado.ronda + 1 : null;
       return ronda === null
         ? estado
-        : { ...estado, ronda, fase: 'mostrando', visible: 0, huecos: accion.huecos, entrada: '' };
+        : { ...estado, ronda, fase: 'mostrando', visible: 0, apagados: 0, huecos: accion.huecos, entrada: '' };
     }
 
+    case 'relevo':
+      return estado.fase === 'mostrando' && accion.indice === estado.visible && !ultimoVisible(estado)
+        ? { ...estado, visible: estado.visible + 1 }
+        : estado;
+
     case 'numeroApagado': {
-      if (estado.fase !== 'mostrando') {
+      const serie = serieActual(estado);
+      if (estado.fase !== 'mostrando' || !serie || accion.indice < estado.apagados) {
         return estado;
       }
-      const serie = serieActual(estado);
-      if (!ultimoVisible(estado) || !serie) {
-        return { ...estado, visible: estado.visible + 1 };
+      if (accion.indice < serie.numeros.length - 1) {
+        // Siempre queda un número en pantalla, aunque el aviso de relevo no hubiera llegado.
+        const apagados = accion.indice + 1;
+        return { ...estado, apagados, visible: Math.max(estado.visible, apagados) };
       }
       // Lo que cuenta es teclear la suma a tiempo: si ya estaba escrita, es un acierto aunque no pulsara ✓.
       const dada = estado.entrada === '' ? null : Number(estado.entrada);
@@ -170,6 +206,7 @@ function resolver(estado: EstadoFugaz, serie: SerieFugaz, dada: number | null, d
     ...estado,
     fase: 'resuelta',
     visible: -1,
+    apagados: 0,
     jugadas: [...estado.jugadas, { serie, dada, desenlace, tiempoMs: Math.round(tiempoMs) }],
   };
 }

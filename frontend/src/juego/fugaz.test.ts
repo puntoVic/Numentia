@@ -5,11 +5,15 @@ import {
   estadoInicialFugaz,
   HUECOS,
   huecosAlAzar,
+  infoVelocidad,
+  numerosEnPantalla,
   partidaTerminadaFugaz,
   puedeComprobar,
   reducirFugaz,
   resumirFugaz,
+  tiempoDeNumero,
   ultimoVisible,
+  VELOCIDADES,
 } from './fugaz';
 
 const serie = (...numeros: number[]): SerieFugaz => ({ numeros, suma: numeros.reduce((a, b) => a + b, 0) });
@@ -21,13 +25,15 @@ const conPartida = (...series: SerieFugaz[]): EstadoFugaz =>
 
 const empezar = (estado: EstadoFugaz) => reducirFugaz(estado, { tipo: 'empezar', huecos: HUECOS_FIJOS });
 
-const apagar = (estado: EstadoFugaz, tiempoMs = 2000) => reducirFugaz(estado, { tipo: 'numeroApagado', tiempoMs });
+const relevar = (estado: EstadoFugaz, indice = estado.visible) => reducirFugaz(estado, { tipo: 'relevo', indice });
 
-/** Avanza hasta que se ve el último número de la ronda. */
+const apagar = (estado: EstadoFugaz, indice = estado.visible) => reducirFugaz(estado, { tipo: 'numeroApagado', indice, tiempoMs: 4000 });
+
+/** Avanza hasta que en pantalla solo queda el último número de la ronda. */
 const hastaElUltimo = (estado: EstadoFugaz): EstadoFugaz => {
   let e = estado;
   while (!ultimoVisible(e)) {
-    e = apagar(e);
+    e = apagar(relevar(e), e.visible);
   }
   return e;
 };
@@ -35,20 +41,65 @@ const hastaElUltimo = (estado: EstadoFugaz): EstadoFugaz => {
 const teclear = (estado: EstadoFugaz, valor: number): EstadoFugaz =>
   [...String(valor)].reduce((e, c) => reducirFugaz(e, { tipo: 'teclear', digito: Number(c) }), estado);
 
+describe('tiempos', () => {
+  it('ofrece 4, 3 y 2 segundos, con 1 segundo de solape salvo en la opción de 2, que tiene medio', () => {
+    expect(VELOCIDADES.map((v) => [v.duracionMs, v.solapeMs])).toEqual([
+      [4000, 1000],
+      [3000, 1000],
+      [2000, 500],
+    ]);
+  });
+
+  it('el siguiente número sale cuando al actual le queda solo el solape', () => {
+    expect(VELOCIDADES.map((v) => tiempoDeNumero(v, false))).toEqual([
+      { duracionMs: 4000, relevoMs: 3000 },
+      { duracionMs: 3000, relevoMs: 2000 },
+      { duracionMs: 2000, relevoMs: 1500 },
+    ]);
+  });
+
+  it('el último número dura el doble y no tiene relevo', () => {
+    expect(tiempoDeNumero(infoVelocidad('tortuga'), true)).toEqual({ duracionMs: 8000, relevoMs: null });
+    expect(tiempoDeNumero(infoVelocidad('guepardo'), true)).toEqual({ duracionMs: 4000, relevoMs: null });
+  });
+});
+
 describe('una ronda', () => {
-  it('espera a «¡Empezar!» y después muestra los números de uno en uno: al apagarse uno, sale el siguiente', () => {
+  it('espera a «¡Empezar!» y después cada número se ve un momento junto al siguiente', () => {
     let e = conPartida(serie(3, 5, 2));
     expect(e.fase).toBe('preparada');
-    expect(apagar(e)).toBe(e);
+    expect(numerosEnPantalla(e)).toEqual([]);
+    expect(relevar(e, 0)).toBe(e);
+    expect(apagar(e, 0)).toBe(e);
 
     e = empezar(e);
-    expect(e.fase).toBe('mostrando');
-    expect(e.visible).toBe(0);
+    expect(numerosEnPantalla(e)).toEqual([0]);
 
-    e = apagar(apagar(e));
-    expect(e.visible).toBe(2);
+    e = relevar(e);
+    expect(numerosEnPantalla(e)).toEqual([0, 1]);
+    e = apagar(e, 0);
+    expect(numerosEnPantalla(e)).toEqual([1]);
+
+    e = relevar(e);
+    expect(numerosEnPantalla(e)).toEqual([1, 2]);
     expect(ultimoVisible(e)).toBe(true);
+    e = apagar(e, 1);
+    expect(numerosEnPantalla(e)).toEqual([2]);
     expect(e.fase).toBe('mostrando');
+  });
+
+  it('ignora los avisos repetidos o atrasados: ningún número se salta ni vuelve', () => {
+    const e = apagar(relevar(empezar(conPartida(serie(3, 5, 2, 4)))), 0);
+
+    expect(relevar(e, 0)).toBe(e);
+    expect(apagar(e, 0)).toBe(e);
+    expect(numerosEnPantalla(e)).toEqual([1]);
+  });
+
+  it('si un número se apaga sin haber dado el relevo, sale el siguiente igualmente', () => {
+    const e = apagar(empezar(conPartida(serie(3, 5, 2))), 0);
+
+    expect(numerosEnPantalla(e)).toEqual([1]);
   });
 
   it('deja teclear desde el primer número, pero solo comprobar cuando ya ha salido el último', () => {
@@ -91,7 +142,7 @@ describe('una ronda', () => {
   it('ignora que se apague el número si ya había respondido', () => {
     const respondida = reducirFugaz(teclear(hastaElUltimo(empezar(conPartida(serie(4, 7)))), 11), { tipo: 'comprobar', tiempoMs: 700 });
 
-    const despues = apagar(respondida);
+    const despues = apagar(respondida, 1);
 
     expect(despues).toBe(respondida);
   });
