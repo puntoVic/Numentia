@@ -1,3 +1,4 @@
+using CalculoMental.Domain.Aprendizaje;
 using CalculoMental.Domain.Comun;
 using CalculoMental.Domain.Sesiones;
 
@@ -7,6 +8,11 @@ public sealed class SesionCalculoTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 12, 15, 17, 0, 0, TimeSpan.Zero);
     private static readonly NivelDificultad Nivel = NivelDificultad.Inicial;
+
+    private static readonly SkillMastery SinPractica =
+        SkillMastery.Iniciar(new SkillId("complementos-10"), new ParametrosBkt(0.2, 0.15, 0.1, 0.05));
+
+    private static readonly SkillMastery Practicada = SinPractica.TrasRespuesta(0.4, T0);
 
     [Fact]
     public void Finalizar_calcula_la_metrica_de_la_sesion()
@@ -36,7 +42,46 @@ public sealed class SesionCalculoTests
         sesion.Finalizar(T0.AddMinutes(1));
 
         Assert.Throws<ExcepcionDeDominio>(() =>
-            sesion.RegistrarIntento(Problema.Suma(3, 7, Nivel), 10, TimeSpan.FromSeconds(1), T0.AddMinutes(2)));
+            Registrar(sesion, new Respuesta(10, TimeSpan.FromSeconds(1)), T0.AddMinutes(2)));
+    }
+
+    [Fact]
+    public void El_intento_guarda_la_telemetria_completa()
+    {
+        var sesion = SesionCon(true);
+
+        var intento = sesion.RegistrarIntento(
+            Problema.Suma(8, 5, Nivel),
+            Estrategia.PasarPorLaDecena,
+            NivelApoyoVisual.Semitransparente,
+            new Respuesta(13, TimeSpan.FromMilliseconds(4200), veces: 2),
+            Practicada.TrasRespuesta(0.7, T0.AddSeconds(9)),
+            T0.AddSeconds(9));
+
+        Assert.Equal(2, intento.Orden);
+        Assert.Equal("complementos-10", intento.SkillId.Valor);
+        Assert.Equal(Estrategia.PasarPorLaDecena, intento.EstrategiaEsperada);
+        Assert.Equal(NivelApoyoVisual.Semitransparente, intento.ApoyoVisual);
+        Assert.Equal(4200, intento.Respuesta.Tiempo.TotalMilliseconds);
+        Assert.Equal(0.7, intento.DominioDespues);
+        Assert.Equal(T0.AddSeconds(9), intento.RespondidoEn);
+        Assert.True(intento.EsCorrecto);
+        Assert.False(intento.EsCorrectoALaPrimera);
+    }
+
+    [Fact]
+    public void No_admite_un_dominio_que_aun_no_cuenta_la_respuesta()
+    {
+        Assert.Throws<ExcepcionDeDominio>(() =>
+            Registrar(SesionCon(), new Respuesta(7, TimeSpan.FromSeconds(1)), T0, SinPractica));
+    }
+
+    [Theory]
+    [InlineData(-1, 1)]
+    [InlineData(1, 0)]
+    public void Una_respuesta_no_tiene_tiempo_negativo_ni_cero_veces(int segundos, int veces)
+    {
+        Assert.Throws<ExcepcionDeDominio>(() => new Respuesta(7, TimeSpan.FromSeconds(segundos), veces));
     }
 
     [Fact]
@@ -105,9 +150,19 @@ public sealed class SesionCalculoTests
         {
             var problema = Problema.Suma(3, 7, Nivel, Incognita.SegundoTermino);
             var respuesta = aciertos[i] ? problema.RespuestaCorrecta : problema.RespuestaCorrecta + 1;
-            sesion.RegistrarIntento(problema, respuesta, TimeSpan.FromSeconds(3), T0.AddSeconds(5 * (i + 1)));
+            Registrar(sesion, new Respuesta(respuesta, TimeSpan.FromSeconds(3)), T0.AddSeconds(5 * (i + 1)));
         }
 
         return sesion;
     }
+
+    private static IntentoCalculo Registrar(
+        SesionCalculo sesion, Respuesta respuesta, DateTimeOffset ahora, SkillMastery? dominio = null) =>
+        sesion.RegistrarIntento(
+            Problema.Suma(3, 7, Nivel, Incognita.SegundoTermino),
+            Estrategia.ComplementosDel10,
+            NivelApoyoVisual.Completo,
+            respuesta,
+            dominio ?? Practicada,
+            ahora);
 }

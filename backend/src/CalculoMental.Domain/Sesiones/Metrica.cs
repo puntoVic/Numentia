@@ -32,7 +32,7 @@ public sealed record Metrica(
         _ => 1,
     };
 
-    public static Metrica Calcular(IReadOnlyCollection<IntentoProblema> intentos, TimeSpan duracion)
+    public static Metrica Calcular(IReadOnlyCollection<IntentoCalculo> intentos, TimeSpan duracion)
     {
         ArgumentNullException.ThrowIfNull(intentos);
 
@@ -46,7 +46,7 @@ public sealed record Metrica(
 
         foreach (var intento in intentos)
         {
-            ticksRespuesta += intento.TiempoRespuesta.Ticks;
+            ticksRespuesta += intento.Respuesta.Tiempo.Ticks;
 
             if (intento.EsCorrecto)
             {

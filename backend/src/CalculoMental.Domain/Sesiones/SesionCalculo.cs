@@ -1,3 +1,4 @@
+using CalculoMental.Domain.Aprendizaje;
 using CalculoMental.Domain.Comun;
 
 namespace CalculoMental.Domain.Sesiones;
@@ -12,7 +13,7 @@ public sealed class SesionCalculo
     /// <summary>Tope defensivo: una sesión real tiene 10-20 problemas; evita documentos enormes.</summary>
     public const int MaximoIntentos = 100;
 
-    private readonly List<IntentoProblema> _intentos = [];
+    private readonly List<IntentoCalculo> _intentos = [];
 
     private SesionCalculo(Guid id, Guid perfilId, TipoReto reto, NivelDificultad nivelInicial, DateTimeOffset iniciadaEn)
     {
@@ -41,7 +42,7 @@ public sealed class SesionCalculo
     /// <summary>Solo existe cuando la sesión se ha cerrado con al menos una respuesta.</summary>
     public Metrica? Metrica { get; private set; }
 
-    public IReadOnlyList<IntentoProblema> Intentos => _intentos.AsReadOnly();
+    public IReadOnlyList<IntentoCalculo> Intentos => _intentos.AsReadOnly();
 
     /// <summary>Aciertos seguidos más recientes; el motor adaptativo la usará para subir de nivel.</summary>
     public int RachaActual
@@ -76,14 +77,33 @@ public sealed class SesionCalculo
         return new SesionCalculo(Guid.CreateVersion7(ahora), perfilId, reto, nivelInicial, ahora);
     }
 
-    public IntentoProblema RegistrarIntento(Problema problema, int respuestaDada, TimeSpan tiempoRespuesta, DateTimeOffset ahora)
+    /// <param name="problema">Problema que se le planteó.</param>
+    /// <param name="estrategia">Camino mental para el que se generó.</param>
+    /// <param name="apoyo">Ayuda dibujada que tenía delante.</param>
+    /// <param name="respuesta">Lo que hizo el niño.</param>
+    /// <param name="dominio">Estado de la habilidad con esta respuesta ya contada por el motor BKT.</param>
+    /// <param name="ahora">Momento en que se registra.</param>
+    public IntentoCalculo RegistrarIntento(
+        Problema problema,
+        Estrategia estrategia,
+        NivelApoyoVisual apoyo,
+        Respuesta respuesta,
+        SkillMastery dominio,
+        DateTimeOffset ahora)
     {
         ArgumentNullException.ThrowIfNull(problema);
+        ArgumentNullException.ThrowIfNull(respuesta);
+        ArgumentNullException.ThrowIfNull(dominio);
         AsegurarEnCurso();
 
-        if (tiempoRespuesta < TimeSpan.Zero)
+        if (!Enum.IsDefined(estrategia) || !Enum.IsDefined(apoyo))
         {
-            throw new ExcepcionDeDominio("El tiempo de respuesta no puede ser negativo.");
+            throw new ExcepcionDeDominio("Estrategia o apoyo visual no válidos.");
+        }
+
+        if (dominio.Respuestas == 0)
+        {
+            throw new ExcepcionDeDominio("El dominio debe incluir ya esta respuesta.");
         }
 
         if (_intentos.Count >= MaximoIntentos)
@@ -91,7 +111,8 @@ public sealed class SesionCalculo
             throw new ExcepcionDeDominio($"Una sesión admite como máximo {MaximoIntentos} respuestas.");
         }
 
-        var intento = new IntentoProblema(_intentos.Count + 1, problema, respuestaDada, tiempoRespuesta, ahora);
+        var intento = new IntentoCalculo(
+            _intentos.Count + 1, problema, dominio.SkillId, estrategia, apoyo, respuesta, dominio.Dominio, ahora);
         _intentos.Add(intento);
         return intento;
     }
