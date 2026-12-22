@@ -481,5 +481,5 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
-# Documentos privados de trabajo: se quedan en este equipo y nunca se suben al repositorio.
-/docs/ignored_docs/
+# Documentación, diseño, arquitectura y decisiones: se quedan en este equipo y nunca se suben al repositorio.
+/docs/
