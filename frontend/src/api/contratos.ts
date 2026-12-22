@@ -1,12 +1,15 @@
 // Espejo de backend/src/CalculoMental.Motor/Contratos.cs. Si cambia uno, cambia el otro.
 
+/** Hasta qué número llegan las sumas y las restas. */
+export const RANGOS = [10, 20, 30, 40, 50, 70, 100, 200, 500, 1000] as const;
+
+export type Rango = (typeof RANGOS)[number];
+
 export type TipoReto =
   | 'AmigosDel10'
   | 'Dobles'
-  | 'SumasHasta10'
-  | 'SumasHasta20'
-  | 'RestasHasta10'
-  | 'RestasHasta20';
+  | `SumasHasta${Rango}`
+  | `RestasHasta${Rango}`;
 
 export type Operador = 'Suma' | 'Resta';
 

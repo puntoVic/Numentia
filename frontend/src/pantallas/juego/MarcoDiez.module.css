@@ -1,6 +1,6 @@
 .marco {
-  /* Limitado también por el ancho: dos marcos tienen que caber en la tarjeta a 960×600. */
-  --celda: clamp(28px, min(7vh, 4.4vw), 64px);
+  /* Limitado también por el ancho de la tarjeta: dos marcos tienen que caber uno junto al otro. */
+  --celda: clamp(18px, min(7dvh, 7.6cqw), 64px);
   display: grid;
   grid-template-columns: repeat(5, var(--celda));
   grid-auto-rows: var(--celda);

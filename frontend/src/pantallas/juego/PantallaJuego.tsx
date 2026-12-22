@@ -4,7 +4,7 @@ import { calcularAyuda } from '../../juego/ayudas';
 import { PROBLEMAS_POR_PARTIDA, type Resumen, resumir } from '../../juego/juego';
 import { useJuego } from '../../juego/useJuego';
 import { usePantallaEncendida } from '../../juego/usePantallaEncendida';
-import { infoReto } from '../../progreso/retos';
+import { juegoDe, JUEGOS } from '../../progreso/retos';
 import { AyudaVisual } from './AyudaVisual';
 import { Enunciado } from './Enunciado';
 import { Espera } from './Espera';
@@ -20,7 +20,7 @@ interface Props {
 }
 
 export function PantallaJuego({ reto, onSalir, onTerminar }: Props) {
-  const info = infoReto(reto);
+  const { color } = JUEGOS[juegoDe(reto)];
   const { estado, actual, terminada, teclear, borrar, comprobar, reintentar, siguiente } = useJuego(reto);
   usePantallaEncendida();
 
@@ -52,7 +52,7 @@ export function PantallaJuego({ reto, onSalir, onTerminar }: Props) {
         : '';
 
   return (
-    <main className={css.pantalla} style={{ '--color': info.color } as CSSProperties}>
+    <main className={css.pantalla} style={{ '--color': color } as CSSProperties}>
       <header className={css.barra}>
         <button className={css.salir} onClick={onSalir} aria-label="Volver al menú">
           ←

@@ -169,6 +169,45 @@ describe('invariantes para todos los problemas hasta 20', () => {
     const ayuda = calcularAyuda(suma(15, 9), 'SumasHasta20');
 
     expect(ayuda.marcos).toEqual([]);
-    expect(ayuda.pasos).toEqual(['15 + 9 = 24']);
+    expect(ayuda.pasos).toEqual(['15 + 5 = 20', '20 + 4 = 24']);
+  });
+});
+
+describe('ayuda con números grandes', () => {
+  const pasos = (problema: Problema, reto: TipoReto) => calcularAyuda(problema, reto).pasos;
+
+  it('suma y resta por partes, de mayor a menor', () => {
+    expect(pasos(suma(67, 25), 'SumasHasta100')).toEqual(['67 + 20 = 87', '87 + 5 = 92']);
+    expect(pasos(suma(667, 258), 'SumasHasta1000')).toEqual(['667 + 200 = 867', '867 + 50 = 917', '917 + 8 = 925']);
+    expect(pasos(resta(92, 25), 'RestasHasta100')).toEqual(['92 − 20 = 72', '72 − 5 = 67']);
+  });
+
+  it('para en la decena o la centena cuando la cruza', () => {
+    expect(pasos(suma(67, 5), 'SumasHasta100')).toEqual(['67 + 3 = 70', '70 + 2 = 72']);
+    expect(pasos(suma(670, 50), 'SumasHasta1000')).toEqual(['670 + 30 = 700', '700 + 20 = 720']);
+    expect(pasos(resta(72, 5), 'RestasHasta100')).toEqual(['72 − 2 = 70', '70 − 3 = 67']);
+    expect(pasos(resta(720, 50), 'RestasHasta1000')).toEqual(['720 − 20 = 700', '700 − 30 = 670']);
+  });
+
+  it('si no cruza nada, basta un paso', () => {
+    expect(pasos(suma(62, 5), 'SumasHasta100')).toEqual(['62 + 5 = 67']);
+    expect(pasos(suma(620, 200), 'SumasHasta1000')).toEqual(['620 + 200 = 820']);
+    expect(pasos(resta(70, 5), 'RestasHasta70')).toEqual(['70 − 5 = 65']);
+  });
+
+  it('si falta el segundo número, junta los saltos', () => {
+    expect(pasos(suma(67, 25, 'SegundoTermino'), 'SumasHasta100')).toEqual(['67 + 20 = 87', '87 + 5 = 92', '20 + 5 = 25']);
+  });
+
+  it('todos los pasos son ciertos y acaban en el resultado', () => {
+    for (let a = 21; a <= 1000; a += 7) {
+      for (let b = 1; b < a; b += 13) {
+        const deSuma = pasos(suma(a, b), 'SumasHasta1000');
+        const deResta = pasos(resta(a, b), 'RestasHasta1000');
+        expect([...deSuma, ...deResta].filter((p) => !esCierto(p))).toEqual([]);
+        expect(deSuma.at(-1)?.endsWith(`= ${a + b}`)).toBe(true);
+        expect(deResta.at(-1)?.endsWith(`= ${a - b}`)).toBe(true);
+      }
+    }
   });
 });

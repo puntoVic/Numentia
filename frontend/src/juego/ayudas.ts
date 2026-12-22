@@ -8,7 +8,7 @@ export type Punto = 'vacio' | 'primero' | 'segundo' | 'queda' | 'quitado';
 
 export const HUECOS_POR_MARCO = 10;
 
-/** Dos marcos: todos los retos actuales llegan como mucho a 20. */
+/** Dos marcos. Con números mayores no se dibujan puntos: se cuentan los pasos. */
 const MAXIMO_DIBUJABLE = 2 * HUECOS_POR_MARCO;
 
 export interface Ayuda {
@@ -59,6 +59,9 @@ function ayudaSuma(a: number, b: number, resultado: number, incognita: Incognita
 
 /** Pasar por la decena: 8 + 5 = 8 + 2 + 3. Si falta el segundo sumando, se juntan los dos saltos (2 + 3 = 5). */
 function pasosSuma(a: number, b: number, resultado: number, incognita: Incognita): string[] {
+  if (resultado > MAXIMO_DIBUJABLE) {
+    return pasosPorPartes(a, '+', b, incognita);
+  }
   if (a < 10 && resultado > 10) {
     const hastaDiez = 10 - a;
     const resto = b - hastaDiez;
@@ -97,6 +100,9 @@ function pasosResta(a: number, b: number, resultado: number, incognita: Incognit
   if (incognita === 'PrimerTermino') {
     return [`${resultado} + ${b} = ${a}`];
   }
+  if (a > MAXIMO_DIBUJABLE) {
+    return pasosPorPartes(a, '−', b, incognita);
+  }
   if (a > 10 && resultado < 10) {
     const hastaDiez = a - 10;
     const resto = b - hastaDiez;
@@ -104,6 +110,34 @@ function pasosResta(a: number, b: number, resultado: number, incognita: Incognit
     return incognita === 'SegundoTermino' ? [...pasos, `${hastaDiez} + ${resto} = ${b}`] : pasos;
   }
   return [`${a} − ${b} = ${resultado}`];
+}
+
+/**
+ * Con números grandes se avanza por partes, de mayor a menor: 67 + 25 → 67 + 20 = 87 → 87 + 5 = 92.
+ * Si falta el segundo número, al final se juntan los saltos: 20 + 5 = 25.
+ */
+function pasosPorPartes(desde: number, signo: '+' | '−', cuanto: number, incognita: Incognita): string[] {
+  const saltos = enSaltos(desde, signo, cuanto);
+  let actual = desde;
+  const pasos = saltos.map((salto) => {
+    const antes = actual;
+    actual = signo === '+' ? actual + salto : actual - salto;
+    return `${antes} ${signo} ${salto} = ${actual}`;
+  });
+  return incognita === 'SegundoTermino' && saltos.length > 1 ? [...pasos, `${saltos.join(' + ')} = ${cuanto}`] : pasos;
+}
+
+/** 258 → 200, 50 y 8. Si solo hay una parte y se cruza una decena o centena, se para en ella: 67 + 5 → 3 y 2. */
+function enSaltos(desde: number, signo: '+' | '−', cuanto: number): number[] {
+  const cifras = [...String(cuanto)];
+  const partes = cifras.map((c, i) => Number(c) * 10 ** (cifras.length - 1 - i)).filter((p) => p > 0);
+  if (partes.length > 1) {
+    return partes;
+  }
+  const redondo = 10 ** cifras.length;
+  const sobra = desde % redondo;
+  const hastaRedondo = signo === '−' || sobra === 0 ? sobra : redondo - sobra;
+  return hastaRedondo > 0 && cuanto > hastaRedondo ? [hastaRedondo, cuanto - hastaRedondo] : partes;
 }
 
 const repetir = (punto: Punto, veces: number): Punto[] => Array.from({ length: veces }, () => punto);

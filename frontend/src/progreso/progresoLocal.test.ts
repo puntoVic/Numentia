@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONFIG_INICIAL } from '../juego/fugaz';
-import { guardarConfigFugaz, leerConfigFugaz } from './progresoLocal';
+import { guardarConfigFugaz, guardarRango, leerConfigFugaz, leerRango } from './progresoLocal';
 
 const CLAVE = 'calculo-mental:fugaz:config';
 
@@ -15,6 +15,21 @@ beforeEach(() => {
 });
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe('rango de sumas y restas', () => {
+  it('empieza en 10 y recuerda el último de cada juego por separado', () => {
+    guardarRango('SumasHasta', 200);
+
+    expect(leerRango('SumasHasta')).toBe(200);
+    expect(leerRango('RestasHasta')).toBe(10);
+  });
+
+  it('ignora un rango que no existe', () => {
+    guardado.set('calculo-mental:rango:SumasHasta', '60');
+
+    expect(leerRango('SumasHasta')).toBe(10);
+  });
+});
 
 describe('configuración de «Números fugaces»', () => {
   it('recuerda la última elección', () => {

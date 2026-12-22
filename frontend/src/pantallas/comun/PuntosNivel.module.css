@@ -1,0 +1,16 @@
+.nivel {
+  display: flex;
+  gap: 0.4em;
+}
+
+.punto,
+.puntoLleno {
+  width: 0.8em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 0.14em solid var(--color);
+}
+
+.puntoLleno {
+  background: var(--color);
+}

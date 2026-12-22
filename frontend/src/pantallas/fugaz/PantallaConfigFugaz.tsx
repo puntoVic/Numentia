@@ -1,7 +1,7 @@
 import { type CSSProperties, useState } from 'react';
 import { CANTIDAD_MAXIMA, CANTIDAD_MINIMA, type ConfigFugaz, VELOCIDADES } from '../../juego/fugaz';
-import { COLOR_FUGAZ } from '../../progreso/retos';
-import juego from '../juego/PantallaJuego.module.css';
+import { JUEGO_FUGAZ } from '../../progreso/retos';
+import { Cabecera } from '../comun/Cabecera';
 import css from './PantallaConfigFugaz.module.css';
 import { Planeta } from './Planeta';
 
@@ -19,13 +19,8 @@ export function PantallaConfigFugaz({ inicial, onJugar, onSalir }: Props) {
   const [velocidad, setVelocidad] = useState(inicial.velocidad);
 
   return (
-    <main className={css.config} style={{ '--color': COLOR_FUGAZ } as CSSProperties}>
-      <header className={css.cabecera}>
-        <button className={juego.salir} onClick={onSalir} aria-label="Volver al menú">
-          ←
-        </button>
-        <h1 className={css.titulo}>⚡ Números fugaces</h1>
-      </header>
+    <main className={css.config} style={{ '--color': JUEGO_FUGAZ.color } as CSSProperties}>
+      <Cabecera onSalir={onSalir}>⚡ {JUEGO_FUGAZ.titulo}</Cabecera>
 
       <section className={css.bloque}>
         <h2 className={css.pregunta}>¿Cuántos números?</h2>
@@ -64,9 +59,11 @@ export function PantallaConfigFugaz({ inicial, onJugar, onSalir }: Props) {
         </div>
       </section>
 
-      <button className={`boton boton-principal ${css.jugar}`} onClick={() => onJugar({ cantidad, velocidad })}>
-        ¡A jugar!
-      </button>
+      <div className={css.pie}>
+        <button className={`boton boton-principal ${css.jugar}`} onClick={() => onJugar({ cantidad, velocidad })}>
+          ¡A jugar!
+        </button>
+      </div>
     </main>
   );
 }

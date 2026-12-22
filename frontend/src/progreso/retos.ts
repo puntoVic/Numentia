@@ -1,29 +1,78 @@
-import type { TipoReto } from '../api/contratos';
+import type { Rango, TipoReto } from '../api/contratos';
 
-export interface InfoReto {
-  id: TipoReto;
+/** Los juegos con rango: al entrar se elige hasta qué número. Cada rango es un reto distinto para el motor. */
+export type JuegoConRango = 'SumasHasta' | 'RestasHasta';
+
+export type Juego = 'AmigosDel10' | 'Dobles' | JuegoConRango;
+
+export interface InfoJuego {
   titulo: string;
-  ejemplo: string;
+  /** Qué hay que hacer, en pocas palabras: el título solo no siempre lo dice. */
+  frase: string;
   /** Con contraste ≥ 3:1 sobre blanco, para poder usarlo también en texto grande. */
   color: string;
 }
 
-export const RETOS: readonly InfoReto[] = [
-  { id: 'AmigosDel10', titulo: 'Amigos del 10', ejemplo: '7 + ? = 10', color: '#E0601B' },
-  { id: 'Dobles', titulo: 'Dobles', ejemplo: '6 + 6', color: '#6A4CF0' },
-  { id: 'SumasHasta10', titulo: 'Sumas hasta 10', ejemplo: '4 + 3', color: '#138A55' },
-  { id: 'SumasHasta20', titulo: 'Sumas hasta 20', ejemplo: '8 + 5', color: '#1273D4' },
-  { id: 'RestasHasta10', titulo: 'Restas hasta 10', ejemplo: '9 − 4', color: '#D42F66' },
-  { id: 'RestasHasta20', titulo: 'Restas hasta 20', ejemplo: '14 − 6', color: '#A86F00' },
-];
+export const JUEGOS: Record<Juego, InfoJuego> = {
+  AmigosDel10: { titulo: 'Completa 10', frase: '¿Cuánto falta para llegar a 10?', color: '#E0601B' },
+  Dobles: { titulo: 'Dobles y casi dobles', frase: 'Suma dos números iguales o vecinos', color: '#6A4CF0' },
+  SumasHasta: { titulo: 'Sumas hasta …', frase: 'Elige el número y suma', color: '#138A55' },
+  RestasHasta: { titulo: 'Restas hasta …', frase: 'Elige el número y resta', color: '#D42F66' },
+};
 
-export function infoReto(id: TipoReto): InfoReto {
-  const info = RETOS.find((r) => r.id === id);
-  if (!info) {
-    throw new Error(`Reto desconocido: ${id}`);
-  }
-  return info;
+export const JUEGO_FUGAZ: InfoJuego = {
+  titulo: 'Números fugaces',
+  frase: 'Súmalos antes de que se apaguen',
+  color: '#0A7C8C',
+};
+
+export const juegoDe = (reto: TipoReto): Juego =>
+  reto === 'AmigosDel10' || reto === 'Dobles' ? reto : reto.startsWith('Sumas') ? 'SumasHasta' : 'RestasHasta';
+
+export const retoCon = (juego: JuegoConRango, rango: Rango): TipoReto => `${juego}${rango}`;
+
+/** Hasta qué número llega el reto. Los que no tienen rango no pasan de 20. */
+export function numeroMayor(reto: TipoReto): number {
+  const juego = juegoDe(reto);
+  return juego === 'SumasHasta' || juego === 'RestasHasta' ? Number(reto.slice(juego.length)) : 20;
 }
 
-/** Color del modo «Números fugaces»: distinto de los seis retos y con contraste ≥ 3:1 sobre blanco. */
-export const COLOR_FUGAZ = '#0A7C8C';
+/** Cuántas cifras se pueden teclear: las del número más grande del reto. */
+export const cifrasMaximas = (reto: TipoReto): number => String(numeroMayor(reto)).length;
+
+/** Un ejemplo de cada nivel, del 1 al 5: el mismo tipo de problema que genera el motor en ese nivel. */
+type Ejemplos = readonly [string, string, string, string, string];
+
+const EJEMPLOS: Partial<Record<TipoReto, Ejemplos>> = {
+  AmigosDel10: ['8 + ? = 10', '7 + ? = 10', '? + 3 = 10', '10 − 3', '10 − ? = 7'],
+  Dobles: ['4 + 4', '8 + 8', '6 + 7', '7 + 6', '6 + ? = 12'],
+  SumasHasta10: ['6 + 2', '5 + 3', '4 + 5', '4 + ? = 9', '? + 5 = 9'],
+  SumasHasta20: ['10 + 4', '9 + 6', '8 + 5', '7 + 6', '5 + ? = 13'],
+  RestasHasta10: ['7 − 2', '10 − 4', '9 − 5', '9 − ? = 4', '? − 5 = 4'],
+  RestasHasta20: ['14 − 4', '15 − 3', '13 − 4', '14 − 6', '13 − ? = 7'],
+};
+
+type Pareja = readonly [number, number];
+
+/** Desde 30, la misma pareja da la suma (67 + 25) y su resta (92 − 25). */
+const PAREJAS: Partial<Record<number, readonly [Pareja, Pareja, Pareja, Pareja, Pareja]>> = {
+  30: [[12, 5], [17, 5], [12, 10], [12, 15], [17, 8]],
+  40: [[22, 5], [27, 5], [12, 20], [22, 15], [17, 15]],
+  50: [[32, 5], [37, 5], [22, 20], [22, 25], [17, 25]],
+  70: [[42, 5], [47, 5], [42, 20], [42, 25], [37, 25]],
+  100: [[62, 5], [67, 5], [62, 20], [62, 25], [67, 25]],
+  200: [[120, 50], [80, 50], [124, 30], [124, 35], [127, 35]],
+  500: [[320, 50], [370, 50], [220, 200], [224, 135], [267, 158]],
+  1000: [[620, 50], [670, 50], [620, 200], [624, 135], [667, 258]],
+};
+
+/** Lo que el niño se va a encontrar en su nivel actual. */
+export function ejemploDe(reto: TipoReto, nivel: number): string {
+  const indice = Math.min(Math.max(nivel, 1), 5) - 1;
+  const pareja = PAREJAS[numeroMayor(reto)]?.[indice];
+  if (pareja) {
+    const [a, b] = pareja;
+    return juegoDe(reto) === 'SumasHasta' ? `${a} + ${b}` : `${a + b} − ${b}`;
+  }
+  return EJEMPLOS[reto]?.[indice] ?? '';
+}

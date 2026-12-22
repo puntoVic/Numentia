@@ -4,8 +4,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3.5vh;
-  padding: 4vh 4vw;
+  gap: 3.5dvh;
+  padding: 4dvh 4vw;
 }
 
 .estrellas {
@@ -15,14 +15,14 @@
 }
 
 .estrellas svg {
-  width: clamp(90px, 20vh, 170px);
+  width: min(clamp(56px, 20dvh, 170px), 24vw);
   stroke-width: 1.6;
   animation: aparecer 500ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
 }
 
 /* La del centro, un poco más grande. */
 .estrellas svg:nth-child(2) {
-  width: clamp(110px, 25vh, 210px);
+  width: min(clamp(68px, 25dvh, 210px), 30vw);
 }
 
 .estrellaLlena {
@@ -37,7 +37,8 @@
 
 .titulo {
   margin: 0;
-  font-size: clamp(40px, 9vh, 76px);
+  font-size: min(clamp(30px, 9dvh, 76px), 10vw);
+  line-height: 1.1;
   color: var(--color);
 }
 
@@ -53,22 +54,52 @@
   display: grid;
   justify-items: center;
   min-width: 18vw;
-  padding: 2vh 2vw;
+  padding: 2dvh 2vw;
   border-radius: var(--radio);
-  font-size: clamp(18px, 3.2vh, 26px);
+  font-size: clamp(18px, 3.2dvh, 26px);
   color: var(--tinta-suave);
   background: var(--superficie);
   box-shadow: var(--sombra);
 }
 
 .datos strong {
-  font-size: clamp(32px, 7vh, 56px);
+  font-size: clamp(32px, 7dvh, 56px);
   color: var(--tinta);
 }
 
 .botones {
   display: flex;
   gap: 2.5vw;
+}
+
+@media (max-height: 480px) {
+  .resultado {
+    gap: 10px;
+    padding: 8px 14px 12px;
+  }
+
+  .datos li {
+    padding: 6px 16px;
+    font-size: 16px;
+    line-height: 1.2;
+  }
+
+  .datos strong {
+    font-size: 28px;
+  }
+}
+
+@media (max-width: 480px) {
+  .datos li {
+    min-width: 26vw;
+    padding: 12px 8px;
+    font-size: 16px;
+  }
+
+  .datos strong {
+    font-size: 28px;
+    white-space: nowrap;
+  }
 }
 
 @keyframes aparecer {

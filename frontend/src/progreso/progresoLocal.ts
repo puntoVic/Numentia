@@ -1,5 +1,6 @@
-import type { ResultadoReciente, TipoReto } from '../api/contratos';
+import { type Rango, RANGOS, type ResultadoReciente, type TipoReto } from '../api/contratos';
 import { CANTIDAD_MAXIMA, CANTIDAD_MINIMA, CONFIG_INICIAL, type ConfigFugaz, type Velocidad, VELOCIDADES } from '../juego/fugaz';
+import type { JuegoConRango } from './retos';
 
 /**
  * Nivel y últimas respuestas de cada reto, guardados en la tablet.
@@ -34,6 +35,26 @@ export function guardarProgreso(reto: TipoReto, progreso: ProgresoReto): void {
     localStorage.setItem(clave(reto), JSON.stringify(progreso));
   } catch {
     // Almacenamiento lleno o bloqueado: el juego sigue, solo se pierde la memoria del nivel.
+  }
+}
+
+const claveRango = (juego: JuegoConRango) => `calculo-mental:rango:${juego}`;
+
+/** El último rango elegido en sumas o en restas: es el que se propone y el del ejemplo del menú. */
+export function leerRango(juego: JuegoConRango): Rango {
+  try {
+    const guardado = Number(localStorage.getItem(claveRango(juego)));
+    return RANGOS.find((r) => r === guardado) ?? RANGOS[0];
+  } catch {
+    return RANGOS[0];
+  }
+}
+
+export function guardarRango(juego: JuegoConRango, rango: Rango): void {
+  try {
+    localStorage.setItem(claveRango(juego), String(rango));
+  } catch {
+    // Sin almacenamiento: la próxima vez se vuelve a elegir.
   }
 }
 

@@ -133,8 +133,8 @@ the gateway and the engine answer.
 ## 5. On the tablet
 
 Open the Cloudflare Pages address in Chrome and, in the ⋮ menu, choose *Install app* (or
-*Add to Home screen*). It opens in full screen and in landscape. The updates arrive automatically the
-next time you open the app with an internet connection.
+*Add to Home screen*). It opens in full screen and works in landscape and in portrait, also on a phone.
+The updates arrive automatically the next time you open the app with an internet connection.
 
 ## Every day
 

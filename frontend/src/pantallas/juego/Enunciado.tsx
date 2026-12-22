@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { Incognita, Problema } from '../../api/contratos';
 import type { Feedback } from '../../juego/juego';
 import css from './PantallaJuego.module.css';
@@ -17,8 +18,11 @@ export function Enunciado({ problema, entrada, feedback }: Props) {
       <span>{valor}</span>
     );
 
+  // Con más cifras, letra más pequeña: «667 + 258 = 925» tiene que caber en una línea.
+  const cifras = `${problema.a}${problema.b}${problema.resultado}`.length;
+
   return (
-    <div className={css.enunciado}>
+    <div className={css.enunciado} style={{ '--cifras': cifras } as CSSProperties}>
       {termino(problema.a, 'PrimerTermino')}
       <span className={css.signo}>{problema.operador === 'Suma' ? '+' : '−'}</span>
       {termino(problema.b, 'SegundoTermino')}

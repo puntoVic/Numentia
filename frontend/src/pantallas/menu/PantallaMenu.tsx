@@ -1,56 +1,67 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { TipoReto } from '../../api/contratos';
-import { leerProgreso } from '../../progreso/progresoLocal';
-import { COLOR_FUGAZ, RETOS } from '../../progreso/retos';
+import { leerConfigFugaz, leerProgreso, leerRango } from '../../progreso/progresoLocal';
+import { ejemploDe, type InfoJuego, JUEGO_FUGAZ, JUEGOS, type JuegoConRango, retoCon } from '../../progreso/retos';
+import { PuntosNivel } from '../comun/PuntosNivel';
+import { Planeta } from '../fugaz/Planeta';
 import css from './PantallaMenu.module.css';
 
 interface Props {
   onElegir: (reto: TipoReto) => void;
+  onElegirRango: (juego: JuegoConRango) => void;
   onFugaz: () => void;
 }
 
-export function PantallaMenu({ onElegir, onFugaz }: Props) {
+export function PantallaMenu({ onElegir, onElegirRango, onFugaz }: Props) {
+  const sumas = retoCon('SumasHasta', leerRango('SumasHasta'));
+  const restas = retoCon('RestasHasta', leerRango('RestasHasta'));
+  const fugaz = leerConfigFugaz();
+
   return (
     <main className={css.menu}>
       <h1 className={css.titulo}>¿Qué practicamos hoy?</h1>
 
       <div className={css.rejilla}>
-        {RETOS.map((reto) => {
-          const { nivel } = leerProgreso(reto.id);
-          return (
-            <button
-              key={reto.id}
-              className={css.tarjeta}
-              style={{ '--color': reto.color } as CSSProperties}
-              onClick={() => onElegir(reto.id)}
-            >
-              <span className={css.ejemplo}>{reto.ejemplo}</span>
-              <span className={css.nombre}>{reto.titulo}</span>
-              <span className={css.nivel} aria-label={`Nivel ${nivel} de 5`}>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <span key={n} className={n <= nivel ? css.puntoLleno : css.punto} />
-                ))}
-              </span>
-            </button>
-          );
-        })}
+        <TarjetaReto info={JUEGOS.AmigosDel10} reto="AmigosDel10" onClick={() => onElegir('AmigosDel10')} />
+        <TarjetaReto info={JUEGOS.Dobles} reto="Dobles" onClick={() => onElegir('Dobles')} />
+        <TarjetaReto info={JUEGOS.SumasHasta} reto={sumas} onClick={() => onElegirRango('SumasHasta')} />
+        <TarjetaReto info={JUEGOS.RestasHasta} reto={restas} onClick={() => onElegirRango('RestasHasta')} />
+        <Tarjeta
+          info={JUEGO_FUGAZ}
+          ejemplo="3 … 7 … 5"
+          pie={
+            <>
+              <Planeta planeta={fugaz.velocidad} /> {fugaz.cantidad} números
+            </>
+          }
+          onClick={onFugaz}
+        />
       </div>
-
-      <button className={css.fugaz} style={{ '--color': COLOR_FUGAZ } as CSSProperties} onClick={onFugaz}>
-        <span className={css.fugazIcono} aria-hidden="true">
-          ⚡
-        </span>
-        <span className={css.fugazTexto}>
-          <strong>Números fugaces</strong>
-          <span>Suma los números antes de que se escapen</span>
-        </span>
-        {/* Tres números cada vez más tenues: la idea del juego de un vistazo. */}
-        <span className={css.fugazBurbujas} aria-hidden="true">
-          <span>3</span>
-          <span>7</span>
-          <span>5</span>
-        </span>
-      </button>
     </main>
+  );
+}
+
+/** El ejemplo y los puntos son los del nivel actual del niño: lo que se ve es lo que se va a encontrar. */
+function TarjetaReto({ info, reto, onClick }: { info: InfoJuego; reto: TipoReto; onClick: () => void }) {
+  const { nivel } = leerProgreso(reto);
+  return <Tarjeta info={info} ejemplo={ejemploDe(reto, nivel)} pie={<PuntosNivel nivel={nivel} />} onClick={onClick} />;
+}
+
+interface PropsTarjeta {
+  info: InfoJuego;
+  ejemplo: string;
+  pie: ReactNode;
+  onClick: () => void;
+}
+
+/** Todos los juegos se presentan igual: un ejemplo, el nombre, qué hay que hacer y por dónde va el niño. */
+function Tarjeta({ info, ejemplo, pie, onClick }: PropsTarjeta) {
+  return (
+    <button className={css.tarjeta} style={{ '--color': info.color } as CSSProperties} onClick={onClick}>
+      <span className={css.ejemplo}>{ejemplo}</span>
+      <span className={css.nombre}>{info.titulo}</span>
+      <span className={css.frase}>{info.frase}</span>
+      <span className={css.pie}>{pie}</span>
+    </button>
   );
 }

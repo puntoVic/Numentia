@@ -1,5 +1,5 @@
 .dormido {
-  font-size: clamp(56px, 13vh, 104px);
+  font-size: clamp(56px, 13dvh, 104px);
   line-height: 1;
   animation: respirar 2.4s ease-in-out infinite;
 }

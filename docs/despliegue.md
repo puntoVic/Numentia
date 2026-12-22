@@ -130,8 +130,8 @@ gateway y el motor responden.
 ## 5. En la tablet
 
 Abre la dirección de Cloudflare Pages en Chrome y, en el menú ⋮, elige *Instalar aplicación* (o
-*Añadir a pantalla de inicio*). Se abre a pantalla completa y en horizontal. Las actualizaciones
-llegan solas la siguiente vez que se abre con conexión.
+*Añadir a pantalla de inicio*). Se abre a pantalla completa y funciona en horizontal y en vertical, también
+en el móvil. Las actualizaciones llegan solas la siguiente vez que se abre con conexión.
 
 ## Día a día
 

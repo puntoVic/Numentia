@@ -44,12 +44,20 @@ const responder = (estado: EstadoJuego, valor: number, tiempoMs = 2000): EstadoJ
 };
 
 describe('teclado', () => {
-  it('acumula cifras hasta un máximo de dos', () => {
+  it('hasta 10 acumula dos cifras como máximo', () => {
     let e = conProblemas(problema(7, 5));
     for (const d of [1, 2, 3]) {
       e = reducir(e, { tipo: 'teclear', digito: d });
     }
     expect(e.entrada).toBe('12');
+  });
+
+  it('hasta 1000 deja teclear cuatro cifras', () => {
+    let e = reducir(estadoInicial('SumasHasta1000', 1), { tipo: 'loteRecibido', lote: lote([problema(950, 50)]) });
+    for (const d of [1, 0, 0, 0, 5]) {
+      e = reducir(e, { tipo: 'teclear', digito: d });
+    }
+    expect(e.entrada).toBe('1000');
   });
 
   it('sustituye un cero inicial', () => {

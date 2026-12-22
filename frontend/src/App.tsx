@@ -3,13 +3,14 @@ import type { TipoReto } from './api/contratos';
 import { mantenerServidorDespierto } from './api/cliente';
 import type { ConfigFugaz } from './juego/fugaz';
 import type { Resumen } from './juego/juego';
-import { guardarConfigFugaz, leerConfigFugaz } from './progreso/progresoLocal';
-import { COLOR_FUGAZ, infoReto } from './progreso/retos';
+import { guardarConfigFugaz, guardarRango, leerConfigFugaz } from './progreso/progresoLocal';
+import { JUEGO_FUGAZ, type JuegoConRango, juegoDe, JUEGOS, retoCon } from './progreso/retos';
 import { PantallaConfigFugaz } from './pantallas/fugaz/PantallaConfigFugaz';
 import { PantallaFugaz } from './pantallas/fugaz/PantallaFugaz';
 import { Planeta } from './pantallas/fugaz/Planeta';
 import { PantallaJuego } from './pantallas/juego/PantallaJuego';
 import { PantallaMenu } from './pantallas/menu/PantallaMenu';
+import { PantallaElegirRango } from './pantallas/rango/PantallaElegirRango';
 import { type DatoResultado, PantallaResultado } from './pantallas/resultado/PantallaResultado';
 
 /** De dónde viene un resultado: para «¡Otra vez!» y para su color. */
@@ -18,6 +19,7 @@ type Origen = { modo: 'reto'; reto: TipoReto } | { modo: 'fugaz'; config: Config
 // Pocas pantallas: no hace falta un router. `partida` fuerza una partida nueva al pulsar «¡Otra vez!».
 type Pantalla =
   | { tipo: 'menu' }
+  | { tipo: 'rango'; juego: JuegoConRango }
   | { tipo: 'juego'; reto: TipoReto; partida: number }
   | { tipo: 'configFugaz' }
   | { tipo: 'fugaz'; config: ConfigFugaz; partida: number }
@@ -37,7 +39,24 @@ export function App() {
 
   return (
     <>
-      {pantalla.tipo === 'menu' && <PantallaMenu onElegir={jugar} onFugaz={() => setPantalla({ tipo: 'configFugaz' })} />}
+      {pantalla.tipo === 'menu' && (
+        <PantallaMenu
+          onElegir={jugar}
+          onElegirRango={(juego) => setPantalla({ tipo: 'rango', juego })}
+          onFugaz={() => setPantalla({ tipo: 'configFugaz' })}
+        />
+      )}
+
+      {pantalla.tipo === 'rango' && (
+        <PantallaElegirRango
+          juego={pantalla.juego}
+          onElegir={(rango) => {
+            guardarRango(pantalla.juego, rango);
+            jugar(retoCon(pantalla.juego, rango));
+          }}
+          onSalir={irAlMenu}
+        />
+      )}
 
       {pantalla.tipo === 'juego' && (
         <PantallaJuego
@@ -71,11 +90,6 @@ export function App() {
           onMenu={irAlMenu}
         />
       )}
-
-      <div className="girar" role="alert">
-        <span style={{ fontSize: 96 }}>↻</span>
-        Gira la tablet para jugar
-      </div>
     </>
   );
 }
@@ -84,7 +98,7 @@ export function App() {
 function presentacion(origen: Origen, resumen: Resumen): { color: string; tercerDato: DatoResultado } {
   if (origen.modo === 'reto') {
     const segundos = (resumen.tiempoMedioMs / 1000).toLocaleString('es', { maximumFractionDigits: 1 });
-    return { color: infoReto(origen.reto).color, tercerDato: { valor: `${segundos} s`, etiqueta: 'por problema' } };
+    return { color: JUEGOS[juegoDe(origen.reto)].color, tercerDato: { valor: `${segundos} s`, etiqueta: 'por problema' } };
   }
   const { velocidad, cantidad } = origen.config;
   const valor = (
@@ -92,5 +106,5 @@ function presentacion(origen: Origen, resumen: Resumen): { color: string; tercer
       <Planeta planeta={velocidad} /> {cantidad}
     </>
   );
-  return { color: COLOR_FUGAZ, tercerDato: { valor, etiqueta: 'números' } };
+  return { color: JUEGO_FUGAZ.color, tercerDato: { valor, etiqueta: 'números' } };
 }

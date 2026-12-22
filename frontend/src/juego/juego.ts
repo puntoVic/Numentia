@@ -1,4 +1,5 @@
 import type { Problema, ProblemaVisto, RespuestaLote, ResultadoReciente, TipoReto } from '../api/contratos';
+import { cifrasMaximas } from '../progreso/retos';
 
 // Lógica pura del juego (sin React ni red): se prueba con Vitest en juego.test.ts.
 
@@ -10,8 +11,6 @@ export const TAMANO_LOTE = 4;
 
 /** Cuando quedan tan pocos problemas sin responder se pide el siguiente lote: nunca se espera a la red. */
 export const PEDIR_CUANDO_QUEDEN = 2;
-
-export const MAX_CIFRAS = 2;
 
 /** Respuestas recientes que se envían al motor (cubren las ventanas de subida y bajada). */
 const RECIENTES_A_ENVIAR = 10;
@@ -101,7 +100,7 @@ export function reducir(estado: EstadoJuego, accion: Accion): EstadoJuego {
       return { ...estado, errorConexion: false };
 
     case 'teclear': {
-      if (estado.feedback !== 'ninguno' || !estado.cola[0] || estado.entrada.length >= MAX_CIFRAS) {
+      if (estado.feedback !== 'ninguno' || !estado.cola[0] || estado.entrada.length >= cifrasMaximas(estado.reto)) {
         return estado;
       }
       const digito = String(accion.digito);

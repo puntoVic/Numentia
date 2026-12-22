@@ -1,0 +1,19 @@
+.cabecera {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+}
+
+/* Hueco simétrico al botón de volver, para que el título quede centrado. */
+.cabecera::after {
+  content: '';
+  width: clamp(44px, min(10dvh, 13vw), 80px);
+}
+
+.titulo {
+  margin: 0;
+  text-align: center;
+  font-size: min(clamp(24px, 6.5dvh, 56px), 6.6vw);
+  line-height: 1.1;
+  color: var(--color);
+}

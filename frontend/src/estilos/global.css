@@ -32,8 +32,13 @@ body,
   margin: 0;
 }
 
+/* Solo lo que se ve: en el móvil, la barra del navegador también ocupa sitio. */
+#raiz {
+  height: 100dvh;
+}
+
 body {
-  overflow: hidden;
+  overflow: hidden; /* se desplazan solo las pantallas de elegir, nunca la del juego */
   overscroll-behavior: none; /* sin "tirar para recargar" a mitad de partida */
   user-select: none; /* un toque largo no selecciona texto */
   -webkit-user-select: none;
@@ -60,7 +65,7 @@ button:focus-visible {
   min-height: 72px;
   padding: 0 40px;
   border-radius: 999px;
-  font-size: clamp(22px, 4vh, 34px);
+  font-size: clamp(22px, 4dvh, 34px);
   font-weight: 700;
   background: var(--superficie);
   box-shadow: 0 6px 0 var(--borde);
@@ -82,24 +87,16 @@ button:focus-visible {
   box-shadow: 0 2px 0 #0c5c38;
 }
 
-/* La app está pensada en horizontal: en vertical se pide girar la tablet. */
-.girar {
-  display: none;
-}
+/* Móvil tumbado (poco alto) o de pie (poco ancho): botones más compactos, pero fáciles de tocar. */
+@media (max-height: 480px), (max-width: 480px) {
+  :root {
+    --radio: 20px;
+  }
 
-@media (orientation: portrait) and (max-width: 1100px) {
-  .girar {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    display: grid;
-    place-content: center;
-    gap: 24px;
-    padding: 32px;
-    text-align: center;
-    font-size: 36px;
-    font-weight: 700;
-    background: var(--fondo);
+  .boton {
+    min-height: 48px;
+    padding: 0 24px;
+    font-size: 20px;
   }
 }
 

@@ -13,7 +13,7 @@ import {
 import type { Resumen } from '../../juego/juego';
 import { useFugaz } from '../../juego/useFugaz';
 import { usePantallaEncendida } from '../../juego/usePantallaEncendida';
-import { COLOR_FUGAZ } from '../../progreso/retos';
+import { JUEGO_FUGAZ } from '../../progreso/retos';
 import { Espera } from '../juego/Espera';
 import juego from '../juego/PantallaJuego.module.css';
 import { Teclado } from '../juego/Teclado';
@@ -80,7 +80,7 @@ export function PantallaFugaz({ config, onSalir, onTerminar }: Props) {
   }, [teclear, borrar, comprobar, continuar, estado.fase]);
 
   return (
-    <main className={juego.pantalla} style={{ '--color': COLOR_FUGAZ } as CSSProperties}>
+    <main className={juego.pantalla} style={{ '--color': JUEGO_FUGAZ.color } as CSSProperties}>
       <header className={juego.barra}>
         <button className={juego.salir} onClick={onSalir} aria-label="Volver al menú">
           ←
