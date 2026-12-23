@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Prepara Azure, una sola vez, para que GitHub Actions pueda desplegar. Ver docs/despliegue.md.
+    Prepara Azure, una sola vez, para que GitHub Actions pueda desplegar. Ver docs/arquitectura/despliegue.md.
 
 .DESCRIPTION
     0. Comprueba que la suscripción activa es la que indicas, para no crear nada en otra por error.

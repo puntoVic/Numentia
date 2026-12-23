@@ -172,12 +172,14 @@
 }
 
 /* Con la ayuda visual tras un fallo: todo más compacto para que quepan los marcos. */
-.conAyuda {
+.conAyuda,
+.conApoyo {
   gap: 1.6dvh;
   padding: 2dvh 2vw;
 }
 
-.conAyuda .enunciado {
+.conAyuda .enunciado,
+.conApoyo .enunciado {
   font-size: min(clamp(34px, 9.5dvh, 92px), var(--ancho-maximo));
 }
 
@@ -250,20 +252,20 @@
   box-shadow: 0 2px 0 #0c5c38;
 }
 
-/* ── Subida de nivel: dentro de la tarjeta del problema, sin tapar el teclado ── */
+/* ── Subida de nivel: sobre la barra. El siguiente problema ya está en pantalla y su tiempo corre: no se tapa ── */
 
 .celebracion {
   position: absolute;
-  top: 4dvh;
+  top: 1dvh;
   left: 50%;
-  padding: 2.2dvh 3vw;
+  padding: 1.4dvh 3vw;
   border-radius: var(--radio);
-  font-size: min(clamp(22px, 6dvh, 52px), 7cqw);
+  font-size: min(clamp(20px, 5dvh, 44px), 5.6vw);
   font-weight: 700;
   white-space: nowrap;
   color: var(--tinta);
   background: var(--oro);
-  box-shadow: 0 10px 0 #d99a00;
+  box-shadow: 0 6px 0 #d99a00;
   transform: translateX(-50%);
   animation: aparecer 450ms cubic-bezier(0.2, 1.4, 0.4, 1);
   pointer-events: none;
@@ -282,12 +284,14 @@
     gap: 1.2dvh 2.5vw;
   }
 
-  .conAyuda {
+  .conAyuda,
+  .conApoyo {
     gap: 1.2dvh;
     padding: 1dvh 2vw;
   }
 
-  .conAyuda .enunciado {
+  .conAyuda .enunciado,
+  .conApoyo .enunciado {
     font-size: min(clamp(30px, 6.2dvh, 92px), var(--ancho-maximo));
   }
 
@@ -321,12 +325,14 @@
     gap: 9px;
   }
 
-  .conAyuda {
+  .conAyuda,
+  .conApoyo {
     gap: 5px;
     padding: 4px 8px;
   }
 
-  .conAyuda .enunciado {
+  .conAyuda .enunciado,
+  .conApoyo .enunciado {
     font-size: min(clamp(28px, 10dvh, 40px), var(--ancho-maximo));
   }
 

@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using CalculoMental.Domain.Aprendizaje;
 using CalculoMental.Domain.Generacion;
 using CalculoMental.Domain.Generacion.Fugaces;
 using CalculoMental.Domain.Sesiones;
@@ -7,12 +8,36 @@ namespace CalculoMental.Motor;
 
 // Contratos HTTP del motor. Están separados del dominio para poder cambiar uno sin romper el otro.
 
+/// <param name="Reto">Reto que se practica.</param>
+/// <param name="Nivel">Nivel actual, o nulo la primera vez que juega a este reto.</param>
+/// <param name="Cantidad">Cuántos problemas generar.</param>
+/// <param name="Recientes">
+/// Respuestas que <paramref name="Dominio"/> todavía no incluye. Una versión de la app que no mande dominio
+/// repite aquí sus últimas respuestas: el dominio se calcula entonces solo con ellas.
+/// </param>
+/// <param name="Evitar">Problemas que no se deben repetir.</param>
+/// <param name="Dominio">Lo que la tablet tiene guardado de cada habilidad: el servidor no guarda nada.</param>
 public sealed record SolicitudLote(
     TipoReto Reto,
-    [Range(NivelDificultad.Minimo, NivelDificultad.Maximo)] int Nivel,
+    [Range(NivelDificultad.Minimo, NivelDificultad.Maximo)] int? Nivel = null,
     [Range(1, MotorProblemas.MaximoPorLote)] int Cantidad = 5,
     [MaxLength(50)] IReadOnlyList<ResultadoDto>? Recientes = null,
-    [MaxLength(MotorProblemas.MaximoPorLote * 2)] IReadOnlyList<ProblemaVistoDto>? Evitar = null);
+    [MaxLength(MotorProblemas.MaximoPorLote * 2)] IReadOnlyList<ProblemaVistoDto>? Evitar = null,
+    [MaxLength(200)] IReadOnlyList<DominioDto>? Dominio = null);
+
+/// <summary>Cuánto domina el niño una habilidad. La tablet lo guarda tal cual y lo devuelve en la siguiente solicitud.</summary>
+public sealed record DominioDto(
+    string Habilidad,
+    [Range(0.0, 1.0)] double Probabilidad,
+    [Range(1, int.MaxValue)] int Respuestas,
+    DateTimeOffset PracticadaEn)
+{
+    public static DominioDto Desde(SkillMastery estado)
+    {
+        ArgumentNullException.ThrowIfNull(estado);
+        return new(estado.SkillId.Valor, estado.Dominio, estado.Respuestas, estado.PracticadaEn!.Value);
+    }
+}
 
 /// <summary>Problema que el niño acaba de ver o tiene en cola: el motor no lo repite en el siguiente lote.</summary>
 public sealed record ProblemaVistoDto(int A, Operador Operador, int B, Incognita Incognita)
@@ -20,14 +45,28 @@ public sealed record ProblemaVistoDto(int A, Operador Operador, int B, Incognita
     public HuellaProblema AHuella() => new(A, Operador, B, Incognita);
 }
 
-/// <param name="TiempoMs">Medido en la tablet con <c>performance.now()</c>.</param>
+/// <param name="Nivel">Nivel del problema respondido.</param>
+/// <param name="Correcto">Si acertó a la primera.</param>
+/// <param name="TiempoMs">
+/// Medido en la tablet con <c>performance.now()</c>. Sin máximo: si el niño deja un ejercicio a medias media hora,
+/// rechazarlo bloquearía el reto, porque la tablet vuelve a mandar esa respuesta en cada solicitud.
+/// </param>
 public sealed record ResultadoDto(
     [Range(NivelDificultad.Minimo, NivelDificultad.Maximo)] int Nivel,
     bool Correcto,
-    [Range(0, 600_000)] int TiempoMs);
+    [Range(0, int.MaxValue)] int TiempoMs);
 
+/// <param name="Nivel">Nivel de estos problemas.</param>
 /// <param name="Cambio">Permite a la PWA celebrar una subida de nivel ("¡Nivel 3!").</param>
-public sealed record RespuestaLote(int Nivel, CambioNivel Cambio, IReadOnlyList<ProblemaDto> Problemas);
+/// <param name="Problemas">Los problemas del lote.</param>
+/// <param name="Apoyo">Cuánto dibujo acompaña a estos problemas antes de responder.</param>
+/// <param name="Dominio">Solo las habilidades que han cambiado: sustituyen a las que la tablet tenía guardadas.</param>
+public sealed record RespuestaLote(
+    int Nivel,
+    CambioNivel Cambio,
+    IReadOnlyList<ProblemaDto> Problemas,
+    NivelApoyoVisual Apoyo,
+    IReadOnlyList<DominioDto> Dominio);
 
 public enum CambioNivel
 {

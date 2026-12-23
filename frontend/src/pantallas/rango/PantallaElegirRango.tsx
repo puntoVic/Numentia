@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { type Rango, RANGOS } from '../../api/contratos';
-import { leerProgreso, leerRango } from '../../progreso/progresoLocal';
+import { leerNivel, leerRango } from '../../progreso/progresoLocal';
 import { JUEGOS, type JuegoConRango, retoCon } from '../../progreso/retos';
 import { Cabecera } from '../comun/Cabecera';
 import { PuntosNivel } from '../comun/PuntosNivel';
@@ -31,7 +31,7 @@ export function PantallaElegirRango({ juego, onElegir, onSalir }: Props) {
             onClick={() => onElegir(rango)}
           >
             <span className={css.numero}>{rango}</span>
-            <PuntosNivel nivel={leerProgreso(retoCon(juego, rango)).nivel} />
+            <PuntosNivel nivel={leerNivel(retoCon(juego, rango))} />
           </button>
         ))}
       </div>

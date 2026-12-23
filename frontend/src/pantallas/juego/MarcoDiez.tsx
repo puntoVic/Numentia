@@ -11,7 +11,7 @@ export interface Hueco {
 }
 
 /**
- * Marco de 10 (2 filas de 5), como los de clase. Se reutilizará en la dinámica «Puntos relámpago».
+ * Marco de 10 (2 filas de 5), como los de clase.
  * Solo dibuja: qué punto va en cada hueco lo decide quien lo usa.
  */
 export function MarcoDiez({ huecos }: { huecos: readonly Hueco[] }) {

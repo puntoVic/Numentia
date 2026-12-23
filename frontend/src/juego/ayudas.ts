@@ -1,10 +1,10 @@
 import type { Incognita, Problema, TipoReto } from '../api/contratos';
 
-// Ayuda visual tras un fallo: la estrategia dibujada con marcos de 10 y contada paso a paso.
+// Marcos de 10: el apoyo que se ve antes de responder y la estrategia que se dibuja tras un fallo.
 // Lógica pura (sin React): se prueba en ayudas.test.ts.
 
-/** Contenido de cada hueco de un marco de 10. */
-export type Punto = 'vacio' | 'primero' | 'segundo' | 'queda' | 'quitado';
+/** Contenido de cada hueco de un marco de 10. «falta» es un círculo sin rellenar: lo que hay que averiguar. */
+export type Punto = 'vacio' | 'falta' | 'primero' | 'segundo' | 'queda' | 'quitado';
 
 export const HUECOS_POR_MARCO = 10;
 
@@ -20,7 +20,7 @@ export interface Ayuda {
   /** La estrategia, p. ej. ["8 + 2 = 10", "10 + 3 = 13"]. */
   pasos: string[];
   /** Los puntos que forman la respuesta, para que el niño pueda contarlos. */
-  resaltar: Exclude<Punto, 'vacio'> | null;
+  resaltar: Exclude<Punto, 'vacio' | 'falta'> | null;
   /** Lo que dibujan los marcos, para lectores de pantalla. */
   descripcion: string;
 }
@@ -30,6 +30,17 @@ export function calcularAyuda(problema: Problema, reto: TipoReto): Ayuda {
   return problema.operador === 'Suma'
     ? ayudaSuma(a, b, resultado, incognita, reto === 'Dobles')
     : ayudaResta(a, b, resultado, incognita);
+}
+
+/**
+ * El mismo dibujo, pero antes de responder: el número que se pregunta sale como círculos sin rellenar.
+ * En 8 + ? = 10 se ven 8 puntos y 2 círculos. Vacío si los números no caben en dos marcos.
+ */
+export function marcosDeApoyo(problema: Problema, reto: TipoReto): Punto[][] {
+  const { marcos, resaltar } = calcularAyuda(problema, reto);
+  return problema.incognita === 'Resultado' || resaltar === null
+    ? marcos
+    : marcos.map((marco) => marco.map((punto) => (punto === resaltar ? 'falta' : punto)));
 }
 
 /**

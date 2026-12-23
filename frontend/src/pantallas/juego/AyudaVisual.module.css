@@ -9,6 +9,11 @@
   gap: clamp(14px, 2.4vw, 36px);
 }
 
+/* Ya casi lo domina: el dibujo queda como una pista, no como algo que contar. */
+.tenue {
+  opacity: 0.35;
+}
+
 /* 8 + 2 = 10 → 10 + 3 = 13 */
 .pasos {
   display: flex;

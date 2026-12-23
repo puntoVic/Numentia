@@ -1,14 +1,19 @@
-import { type Rango, RANGOS, type ResultadoReciente, type TipoReto } from '../api/contratos';
+import { type DominioHabilidad, type Rango, RANGOS, type ResultadoReciente, type TipoReto } from '../api/contratos';
 import { CANTIDAD_MAXIMA, CANTIDAD_MINIMA, CONFIG_INICIAL, type ConfigFugaz, type Velocidad, VELOCIDADES } from '../juego/fugaz';
+import { TIEMPO_MAXIMO_RESPUESTA_MS } from '../juego/juego';
 import type { JuegoConRango } from './retos';
 
 /**
- * Nivel y últimas respuestas de cada reto, guardados en la tablet.
- * Se envían al motor al empezar el siguiente reto, para que la dificultad siga donde se quedó.
- * Cuando exista la API de perfiles y sesiones (Cosmos DB), este progreso vivirá en el servidor.
+ * Lo que la tablet guarda de cada reto. Cuando exista la API de perfiles y sesiones (Cosmos DB),
+ * este progreso vivirá en el servidor.
  */
 export interface ProgresoReto {
-  nivel: number;
+  /** Nulo si nunca ha jugado a este reto. */
+  nivel: number | null;
+  /**
+   * Respuestas que el motor aún no ha contado en el dominio. Hasta el 22/12/2026 eran las diez últimas:
+   * lo que ya había guardado se cuenta la primera vez y sirve de punto de partida.
+   */
   recientes: ResultadoReciente[];
 }
 
@@ -20,15 +25,60 @@ const clave = (reto: TipoReto) => `calculo-mental:progreso:${reto}`;
 export function leerProgreso(reto: TipoReto): ProgresoReto {
   try {
     const guardado = JSON.parse(localStorage.getItem(clave(reto)) ?? 'null') as Partial<ProgresoReto> | null;
-    const nivel = guardado?.nivel;
     return {
-      nivel: Number.isInteger(nivel) && nivel! >= NIVEL_MINIMO && nivel! <= NIVEL_MAXIMO ? nivel! : NIVEL_MINIMO,
-      recientes: Array.isArray(guardado?.recientes) ? guardado.recientes : [],
+      nivel: esNivel(guardado?.nivel) ? guardado.nivel : null,
+      recientes: Array.isArray(guardado?.recientes) ? guardado.recientes.filter(esResultado).map(conTiempoAdmitido) : [],
     };
   } catch {
-    return { nivel: NIVEL_MINIMO, recientes: [] };
+    return { nivel: null, recientes: [] };
   }
 }
+
+/** El nivel que se enseña en el menú: quien no ha jugado ve el primero. */
+export const leerNivel = (reto: TipoReto): number => leerProgreso(reto).nivel ?? NIVEL_MINIMO;
+
+// Un dato estropeado se descarta aquí: el motor rechazaría toda la solicitud y el reto quedaría bloqueado.
+
+const esNivel = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= NIVEL_MINIMO && (n as number) <= NIVEL_MAXIMO;
+
+const esResultado = (r: Partial<ResultadoReciente> | null): r is ResultadoReciente =>
+  esNivel(r?.nivel) && typeof r?.correcto === 'boolean' && Number.isInteger(r.tiempoMs) && r.tiempoMs! >= 0;
+
+/** Las versiones anteriores guardaban el tiempo sin límite, y el motor no admitía más de diez minutos. */
+const conTiempoAdmitido = (r: ResultadoReciente): ResultadoReciente => ({
+  ...r,
+  tiempoMs: Math.min(r.tiempoMs, TIEMPO_MAXIMO_RESPUESTA_MS),
+});
+
+const CLAVE_DOMINIO = 'calculo-mental:dominio';
+
+/** Todas las habilidades juntas, y no por reto: «hasta 50» y «hasta 100» comparten las suyas. */
+export function leerDominio(): DominioHabilidad[] {
+  try {
+    const guardado = JSON.parse(localStorage.getItem(CLAVE_DOMINIO) ?? '[]') as unknown;
+    return Array.isArray(guardado) ? guardado.filter(esDominio) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function guardarDominio(dominio: DominioHabilidad[]): void {
+  try {
+    localStorage.setItem(CLAVE_DOMINIO, JSON.stringify(dominio));
+  } catch {
+    // Almacenamiento lleno o bloqueado: el motor empieza a conocerlo de nuevo la próxima vez.
+  }
+}
+
+const esDominio = (d: Partial<DominioHabilidad> | null): d is DominioHabilidad =>
+  /^[a-z0-9]+(-[a-z0-9]+)*$/.test(d?.habilidad ?? '') &&
+  d!.habilidad!.length <= 60 &&
+  Number.isFinite(d?.probabilidad) &&
+  d!.probabilidad! >= 0 &&
+  d!.probabilidad! <= 1 &&
+  Number.isInteger(d?.respuestas) &&
+  d!.respuestas! >= 1 &&
+  !Number.isNaN(Date.parse(d?.practicadaEn ?? ''));
 
 export function guardarProgreso(reto: TipoReto, progreso: ProgresoReto): void {
   try {

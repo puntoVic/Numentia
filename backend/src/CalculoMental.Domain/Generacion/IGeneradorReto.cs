@@ -8,10 +8,13 @@ namespace CalculoMental.Domain.Generacion;
 /// </summary>
 public interface IGeneradorReto
 {
+    /// <summary>Hasta aquí llegan los retos sin rango, y es lo que cabe en dos marcos de 10.</summary>
+    const int NumeroMayorBase = 20;
+
     TipoReto Reto { get; }
 
     /// <summary>El número más grande que puede salir: con números grandes se da más tiempo para subir de nivel.</summary>
-    int NumeroMayor => ReglasDificultad.NumeroMayorBase;
+    int NumeroMayor => NumeroMayorBase;
 
     /// <param name="azar">Inyectado para que las pruebas sean reproducibles con una semilla fija.</param>
     Problema Generar(NivelDificultad nivel, Random azar);

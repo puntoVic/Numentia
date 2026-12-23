@@ -17,6 +17,18 @@ export type Incognita = 'Resultado' | 'PrimerTermino' | 'SegundoTermino';
 
 export type CambioNivel = 'SeMantiene' | 'Sube' | 'Baja';
 
+/** Cuánto dibujo acompaña a un problema antes de responder. Se retira según crece el dominio. */
+export type NivelApoyo = 'Completo' | 'Semitransparente' | 'Abstracto';
+
+/** Cuánto domina el niño una habilidad. Lo calcula el motor; la tablet solo lo guarda y lo devuelve. */
+export interface DominioHabilidad {
+  habilidad: string;
+  /** De 0 a 1. */
+  probabilidad: number;
+  respuestas: number;
+  practicadaEn: string;
+}
+
 export interface Problema {
   a: number;
   operador: Operador;
@@ -36,9 +48,12 @@ export interface ResultadoReciente {
 
 export interface SolicitudLote {
   reto: TipoReto;
-  nivel: number;
+  /** Nulo la primera vez que juega a este reto: el motor elige por dónde empezar. */
+  nivel: number | null;
   cantidad: number;
+  /** Respuestas que `dominio` todavía no incluye. */
   recientes: ResultadoReciente[];
+  dominio: DominioHabilidad[];
   /** Problemas vistos o en cola: el motor no los repite en el siguiente lote. */
   evitar: ProblemaVisto[];
 }
@@ -49,6 +64,9 @@ export interface RespuestaLote {
   nivel: number;
   cambio: CambioNivel;
   problemas: Problema[];
+  apoyo: NivelApoyo;
+  /** Solo las habilidades que han cambiado. */
+  dominio: DominioHabilidad[];
 }
 
 // ── Números fugaces ──

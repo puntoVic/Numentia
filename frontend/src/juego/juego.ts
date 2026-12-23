@@ -1,4 +1,13 @@
-import type { Problema, ProblemaVisto, RespuestaLote, ResultadoReciente, TipoReto } from '../api/contratos';
+import type {
+  DominioHabilidad,
+  NivelApoyo,
+  Problema,
+  ProblemaVisto,
+  RespuestaLote,
+  ResultadoReciente,
+  SolicitudLote,
+  TipoReto,
+} from '../api/contratos';
 import { cifrasMaximas } from '../progreso/retos';
 
 // Lógica pura del juego (sin React ni red): se prueba con Vitest en juego.test.ts.
@@ -12,8 +21,11 @@ export const TAMANO_LOTE = 4;
 /** Cuando quedan tan pocos problemas sin responder se pide el siguiente lote: nunca se espera a la red. */
 export const PEDIR_CUANDO_QUEDEN = 2;
 
-/** Respuestas recientes que se envían al motor (cubren las ventanas de subida y bajada). */
-const RECIENTES_A_ENVIAR = 10;
+/** Respuestas que el motor admite por solicitud. Si algún día hubiera más, irían en la siguiente. */
+const MAXIMO_SIN_CONTAR = 50;
+
+/** Más tiempo no dice nada nuevo: el niño dejó el ejercicio a medias. */
+export const TIEMPO_MAXIMO_RESPUESTA_MS = 600_000;
 
 /** Problemas que el motor no debe repetir: toda la partida cabe de sobra. */
 const PROBLEMAS_A_EVITAR = 20;
@@ -36,14 +48,19 @@ export interface Respuesta {
   tiempoMs: number;
 }
 
+/** Un problema con el dibujo que le toca: en la cola conviven problemas de lotes distintos. */
+export type ProblemaEnCola = Problema & { apoyo: NivelApoyo };
+
 export interface EstadoJuego {
   reto: TipoReto;
-  /** Nivel del último lote recibido. */
-  nivel: number;
-  /** Respuestas de partidas anteriores, para que la dificultad continúe donde se quedó. */
-  historialPrevio: ResultadoReciente[];
+  /** Nivel del último lote recibido, o nulo si nunca ha jugado a este reto. */
+  nivel: number | null;
+  /** Lo que se sabe de cada habilidad, también de las de otros retos: algunas se comparten. */
+  dominio: DominioHabilidad[];
+  /** Respuestas que el motor aún no ha contado, incluidas las que quedaron de otra partida. */
+  sinContar: ResultadoReciente[];
   /** Problemas pendientes; el primero es el que se ve en pantalla. */
-  cola: Problema[];
+  cola: ProblemaEnCola[];
   entrada: string;
   respuestas: Respuesta[];
   feedback: Feedback;
@@ -55,7 +72,8 @@ export interface EstadoJuego {
 
 export type Accion =
   | { tipo: 'pedirLote' }
-  | { tipo: 'loteRecibido'; lote: RespuestaLote }
+  /** `contadas`: cuántas respuestas iban en la solicitud. Las que diera después siguen sin contar. */
+  | { tipo: 'loteRecibido'; lote: RespuestaLote; contadas: number }
   | { tipo: 'errorLote' }
   | { tipo: 'reintentar' }
   | { tipo: 'teclear'; digito: number }
@@ -64,11 +82,17 @@ export type Accion =
   | { tipo: 'siguiente' }
   | { tipo: 'ocultarCelebracion' };
 
-export function estadoInicial(reto: TipoReto, nivel: number, historialPrevio: ResultadoReciente[] = []): EstadoJuego {
+export function estadoInicial(
+  reto: TipoReto,
+  nivel: number | null,
+  sinContar: ResultadoReciente[] = [],
+  dominio: DominioHabilidad[] = [],
+): EstadoJuego {
   return {
     reto,
     nivel,
-    historialPrevio,
+    dominio,
+    sinContar,
     cola: [],
     entrada: '',
     respuestas: [],
@@ -89,7 +113,9 @@ export function reducir(estado: EstadoJuego, accion: Accion): EstadoJuego {
         ...estado,
         pidiendoLote: false,
         nivel: accion.lote.nivel,
-        cola: [...estado.cola, ...accion.lote.problemas],
+        dominio: conCambios(estado.dominio, accion.lote.dominio),
+        sinContar: estado.sinContar.slice(accion.contadas),
+        cola: [...estado.cola, ...accion.lote.problemas.map((p) => ({ ...p, apoyo: accion.lote.apoyo }))],
         celebrarNivel: accion.lote.cambio === 'Sube' ? accion.lote.nivel : estado.celebrarNivel,
       };
 
@@ -117,10 +143,12 @@ export function reducir(estado: EstadoJuego, accion: Accion): EstadoJuego {
       }
       const dada = Number(estado.entrada);
       const correcta = dada === actual.respuestaCorrecta;
+      const tiempoMs = Math.min(Math.round(accion.tiempoMs), TIEMPO_MAXIMO_RESPUESTA_MS);
       return {
         ...estado,
         feedback: correcta ? 'acierto' : 'fallo',
-        respuestas: [...estado.respuestas, { problema: actual, dada, correcta, tiempoMs: Math.round(accion.tiempoMs) }],
+        respuestas: [...estado.respuestas, { problema: actual, dada, correcta, tiempoMs }],
+        sinContar: [...estado.sinContar, { nivel: actual.nivel, correcto: correcta, tiempoMs }],
       };
     }
 
@@ -134,7 +162,13 @@ export function reducir(estado: EstadoJuego, accion: Accion): EstadoJuego {
   }
 }
 
-export const problemaActual = (estado: EstadoJuego): Problema | undefined => estado.cola[0];
+/** Las habilidades que devuelve el motor sustituyen a las guardadas; las demás se quedan como estaban. */
+function conCambios(guardadas: DominioHabilidad[], cambiadas: DominioHabilidad[]): DominioHabilidad[] {
+  const nombres = new Set(cambiadas.map((d) => d.habilidad));
+  return [...guardadas.filter((d) => !nombres.has(d.habilidad)), ...cambiadas];
+}
+
+export const problemaActual = (estado: EstadoJuego): ProblemaEnCola | undefined => estado.cola[0];
 
 export const partidaTerminada = (estado: EstadoJuego): boolean =>
   estado.respuestas.length >= PROBLEMAS_POR_PARTIDA && estado.feedback === 'ninguno';
@@ -151,13 +185,19 @@ export function cantidadAPedir(estado: EstadoJuego): number {
   return faltan > 0 && sinResponder <= PEDIR_CUANDO_QUEDEN ? Math.min(TAMANO_LOTE, faltan) : 0;
 }
 
-export function recientesParaMotor(estado: EstadoJuego): ResultadoReciente[] {
-  const deEstaPartida = estado.respuestas.map((r) => ({
-    nivel: r.problema.nivel,
-    correcto: r.correcta,
-    tiempoMs: r.tiempoMs,
-  }));
-  return [...estado.historialPrevio, ...deEstaPartida].slice(-RECIENTES_A_ENVIAR);
+/**
+ * Lo que se le pide al motor. Una respuesta sale de `sinContar` cuando llega el lote que la incluye: si la
+ * solicitud se pierde, la siguiente la vuelve a llevar, y así cada respuesta cuenta una sola vez.
+ */
+export function solicitudParaMotor(estado: EstadoJuego): SolicitudLote {
+  return {
+    reto: estado.reto,
+    nivel: estado.nivel,
+    cantidad: cantidadAPedir(estado),
+    recientes: estado.sinContar.slice(0, MAXIMO_SIN_CONTAR),
+    dominio: estado.dominio,
+    evitar: vistosParaMotor(estado),
+  };
 }
 
 /** Lo ya respondido y lo que espera en cola, en orden: el último es el que el motor no debe repetir justo después. */

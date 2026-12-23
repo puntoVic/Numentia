@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using CalculoMental.Domain.Aprendizaje;
 using CalculoMental.Domain.Generacion;
 using CalculoMental.Domain.Generacion.Fugaces;
 using CalculoMental.Motor;
@@ -6,11 +7,13 @@ using CalculoMental.Motor;
 var builder = WebApplication.CreateBuilder(args);
 
 // ── 1. Dominio: reglas puras y sin estado → singletons. ──
-var reglas = builder.Configuration.GetSection("Dificultad").Get<ReglasDificultad>() ?? new ReglasDificultad();
-builder.Services.AddSingleton(new PoliticaDificultad(reglas));
+var reglas = builder.Configuration.GetSection("Bkt").Get<ReglasBkt>() ?? new ReglasBkt();
+builder.Services.AddSingleton(new MotorBkt(reglas)); // unas reglas incoherentes impiden arrancar, no fallan jugando
+builder.Services.AddSingleton<MotorAdaptativo>();
 builder.Services.AddSingleton(MotorProblemas.ConTodosLosRetos());
 builder.Services.AddSingleton<GeneradorSeriesFugaces>();
 builder.Services.AddSingleton(Random.Shared); // thread-safe; las pruebas usan una semilla fija
+builder.Services.AddSingleton(TimeProvider.System);
 
 // ── 2. Minimal APIs. Sin CORS: este servicio solo es accesible desde el gateway YARP. ──
 builder.Services.AddOpenApi();

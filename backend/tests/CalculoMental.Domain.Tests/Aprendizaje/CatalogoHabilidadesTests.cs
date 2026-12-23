@@ -1,0 +1,53 @@
+using CalculoMental.Domain.Aprendizaje;
+using CalculoMental.Domain.Sesiones;
+
+namespace CalculoMental.Domain.Tests.Aprendizaje;
+
+public sealed class CatalogoHabilidadesTests
+{
+    [Fact]
+    public void Cada_nivel_de_cada_reto_tiene_su_propia_habilidad()
+    {
+        foreach (var reto in Enum.GetValues<TipoReto>())
+        {
+            var habilidades = Enumerable.Range(1, 5).Select(n => CatalogoHabilidades.De(reto, new NivelDificultad(n))).ToList();
+
+            Assert.Equal(5, habilidades.Distinct().Count());
+        }
+    }
+
+    [Theory]
+    [InlineData(TipoReto.SumasHasta50, TipoReto.SumasHasta100, true)]
+    [InlineData(TipoReto.RestasHasta500, TipoReto.RestasHasta1000, true)]
+    [InlineData(TipoReto.SumasHasta100, TipoReto.SumasHasta200, false)]
+    [InlineData(TipoReto.SumasHasta20, TipoReto.SumasHasta30, false)]
+    [InlineData(TipoReto.SumasHasta100, TipoReto.RestasHasta100, false)]
+    public void Solo_los_rangos_parecidos_comparten_habilidad(TipoReto uno, TipoReto otro, bool comparten)
+    {
+        var nivel = new NivelDificultad(3);
+
+        Assert.Equal(comparten, CatalogoHabilidades.De(uno, nivel) == CatalogoHabilidades.De(otro, nivel));
+    }
+
+    [Theory]
+    [InlineData(TipoReto.AmigosDel10, 7, Operador.Suma, 3, Estrategia.ComplementosDel10)]
+    [InlineData(TipoReto.Dobles, 6, Operador.Suma, 6, Estrategia.Dobles)]
+    [InlineData(TipoReto.Dobles, 7, Operador.Suma, 6, Estrategia.CasiDobles)]
+    [InlineData(TipoReto.SumasHasta10, 5, Operador.Suma, 3, Estrategia.CalculoDirecto)]
+    [InlineData(TipoReto.SumasHasta20, 10, Operador.Suma, 4, Estrategia.CalculoDirecto)]
+    [InlineData(TipoReto.SumasHasta20, 8, Operador.Suma, 5, Estrategia.PasarPorLaDecena)]
+    [InlineData(TipoReto.RestasHasta20, 14, Operador.Resta, 4, Estrategia.CalculoDirecto)]
+    [InlineData(TipoReto.RestasHasta20, 14, Operador.Resta, 6, Estrategia.PasarPorLaDecena)]
+    [InlineData(TipoReto.SumasHasta100, 67, Operador.Suma, 5, Estrategia.PasarPorLaDecena)]
+    [InlineData(TipoReto.SumasHasta100, 62, Operador.Suma, 20, Estrategia.CalculoDirecto)]
+    [InlineData(TipoReto.SumasHasta100, 67, Operador.Suma, 25, Estrategia.DescomponerPorPartes)]
+    [InlineData(TipoReto.SumasHasta1000, 670, Operador.Suma, 50, Estrategia.PasarPorLaDecena)]
+    [InlineData(TipoReto.SumasHasta1000, 624, Operador.Suma, 105, Estrategia.DescomponerPorPartes)]
+    [InlineData(TipoReto.RestasHasta1000, 720, Operador.Resta, 50, Estrategia.PasarPorLaDecena)]
+    public void La_estrategia_sale_de_los_numeros(TipoReto reto, int a, Operador operador, int b, Estrategia esperada)
+    {
+        var problema = new Problema(a, operador, b, Incognita.Resultado, NivelDificultad.Inicial);
+
+        Assert.Equal(esperada, EstrategiaEsperada.Para(reto, problema));
+    }
+}

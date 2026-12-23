@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Problema, RespuestaLote } from '../api/contratos';
+import type { DominioHabilidad, Problema, RespuestaLote } from '../api/contratos';
 import {
   cantidadAPedir,
   estadoInicial,
@@ -7,9 +7,10 @@ import {
   partidaTerminada,
   pausaAntesDeSeguir,
   PROBLEMAS_POR_PARTIDA,
-  recientesParaMotor,
   reducir,
   resumir,
+  solicitudParaMotor,
+  TIEMPO_MAXIMO_RESPUESTA_MS,
   vistosParaMotor,
 } from './juego';
 
@@ -28,10 +29,21 @@ const lote = (problemas: Problema[], nivel = 1, cambio: RespuestaLote['cambio'] 
   nivel,
   cambio,
   problemas,
+  apoyo: 'Completo',
+  dominio: [],
 });
 
-const conProblemas = (...problemas: Problema[]): EstadoJuego =>
-  reducir(estadoInicial('SumasHasta10', 1), { tipo: 'loteRecibido', lote: lote(problemas) });
+const habilidad = (nombre: string, probabilidad: number): DominioHabilidad => ({
+  habilidad: nombre,
+  probabilidad,
+  respuestas: 4,
+  practicadaEn: '2026-12-22T17:00:00+00:00',
+});
+
+const recibir = (estado: EstadoJuego, recibido: RespuestaLote, contadas = 0): EstadoJuego =>
+  reducir(estado, { tipo: 'loteRecibido', lote: recibido, contadas });
+
+const conProblemas = (...problemas: Problema[]): EstadoJuego => recibir(estadoInicial('SumasHasta10', 1), lote(problemas));
 
 /** Teclea la respuesta, comprueba y pasa al siguiente problema. */
 const responder = (estado: EstadoJuego, valor: number, tiempoMs = 2000): EstadoJuego => {
@@ -53,7 +65,7 @@ describe('teclado', () => {
   });
 
   it('hasta 1000 deja teclear cuatro cifras', () => {
-    let e = reducir(estadoInicial('SumasHasta1000', 1), { tipo: 'loteRecibido', lote: lote([problema(950, 50)]) });
+    let e = recibir(estadoInicial('SumasHasta1000', 1), lote([problema(950, 50)]));
     for (const d of [1, 0, 0, 0, 5]) {
       e = reducir(e, { tipo: 'teclear', digito: d });
     }
@@ -88,10 +100,10 @@ describe('comprobar y avanzar', () => {
     e = reducir(e, { tipo: 'comprobar', tiempoMs: 1834.6 });
 
     expect(e.feedback).toBe('acierto');
-    expect(e.respuestas).toEqual([{ problema: problema(3, 4), dada: 7, correcta: true, tiempoMs: 1835 }]);
+    expect(e.respuestas).toMatchObject([{ problema: problema(3, 4), dada: 7, correcta: true, tiempoMs: 1835 }]);
 
     e = reducir(e, { tipo: 'siguiente' });
-    expect(e.cola).toEqual([problema(2, 2)]);
+    expect(e.cola).toMatchObject([problema(2, 2)]);
     expect(e.entrada).toBe('');
     expect(e.feedback).toBe('ninguno');
   });
@@ -128,7 +140,7 @@ describe('avance tras responder', () => {
     e = reducir(e, { tipo: 'siguiente' });
 
     expect(e.feedback).toBe('ninguno');
-    expect(e.cola[0]).toEqual(problema(4, 4));
+    expect(e.cola[0]).toMatchObject(problema(4, 4));
   });
 });
 
@@ -147,7 +159,7 @@ describe('lotes del motor', () => {
       const cantidad = cantidadAPedir(e);
       if (cantidad > 0) {
         pedidos.push(cantidad);
-        e = reducir(e, { tipo: 'loteRecibido', lote: lote(Array.from({ length: cantidad }, () => problema(1, 2))) });
+        e = recibir(e, lote(Array.from({ length: cantidad }, () => problema(1, 2))));
       }
       e = responder(e, 3);
     }
@@ -164,21 +176,64 @@ describe('lotes del motor', () => {
   });
 
   it('celebra cuando el motor sube de nivel', () => {
-    const e = reducir(estadoInicial('Dobles', 2), { tipo: 'loteRecibido', lote: lote([problema(3, 3, 3)], 3, 'Sube') });
+    const e = recibir(estadoInicial('Dobles', 2), lote([problema(3, 3, 3)], 3, 'Sube'));
     expect(e.nivel).toBe(3);
     expect(e.celebrarNivel).toBe(3);
     expect(reducir(e, { tipo: 'ocultarCelebracion' }).celebrarNivel).toBeNull();
   });
 
-  it('envía el historial previo más las respuestas nuevas, hasta diez', () => {
-    const previo = Array.from({ length: 9 }, () => ({ nivel: 1, correcto: false, tiempoMs: 4000 }));
-    let e = reducir(estadoInicial('Dobles', 1, previo), { tipo: 'loteRecibido', lote: lote([problema(2, 2), problema(3, 3)]) });
-    e = responder(e, 4, 1200);
-    e = responder(e, 6, 1300);
+  it('cada problema conserva el dibujo de su lote', () => {
+    const e = recibir(conProblemas(problema(1, 2)), { ...lote([problema(3, 4)]), apoyo: 'Semitransparente' });
 
-    const recientes = recientesParaMotor(e);
-    expect(recientes).toHaveLength(10);
-    expect(recientes.at(-1)).toEqual({ nivel: 1, correcto: true, tiempoMs: 1300 });
+    expect(e.cola.map((p) => p.apoyo)).toEqual(['Completo', 'Semitransparente']);
+  });
+});
+
+describe('dominio', () => {
+  const pendiente = { nivel: 1, correcto: false, tiempoMs: 4000 };
+
+  it('manda lo que quedó sin contar de otra partida y las respuestas nuevas, en orden', () => {
+    let e = recibir(estadoInicial('Dobles', 1, [pendiente]), lote([problema(2, 2)]));
+    e = responder(e, 4, 1200);
+
+    expect(solicitudParaMotor(e).recientes).toEqual([pendiente, { nivel: 1, correcto: true, tiempoMs: 1200 }]);
+  });
+
+  it('una respuesta dada mientras llegaba el lote sigue sin contar, y las demás no se repiten', () => {
+    let e = conProblemas(problema(1, 1), problema(1, 2), problema(1, 3));
+    e = responder(e, 2, 1000);
+    const { recientes } = solicitudParaMotor(e);
+    e = responder(reducir(e, { tipo: 'pedirLote' }), 3, 2000);
+    e = recibir(e, lote([problema(5, 5)]), recientes.length);
+
+    expect(solicitudParaMotor(e).recientes).toEqual([{ nivel: 1, correcto: true, tiempoMs: 2000 }]);
+  });
+
+  it('si la solicitud se pierde, la siguiente lleva las mismas respuestas', () => {
+    const e = responder(conProblemas(problema(1, 1), problema(1, 2)), 2);
+    const tras = reducir(reducir(e, { tipo: 'pedirLote' }), { tipo: 'errorLote' });
+
+    expect(solicitudParaMotor(tras).recientes).toEqual(solicitudParaMotor(e).recientes);
+  });
+
+  it('sustituye las habilidades que cambian y conserva las de otros retos', () => {
+    const inicio = estadoInicial('Dobles', 1, [], [habilidad('dobles-hasta-5', 0.3), habilidad('suma-10-directa', 0.9)]);
+    const e = recibir(inicio, { ...lote([]), dominio: [habilidad('dobles-hasta-5', 0.6)] });
+
+    expect(solicitudParaMotor(e).dominio).toEqual([habilidad('suma-10-directa', 0.9), habilidad('dobles-hasta-5', 0.6)]);
+  });
+
+  it('la primera vez no manda nivel: lo elige el motor', () => {
+    const inicio = estadoInicial('SumasHasta100', null);
+
+    expect(solicitudParaMotor(inicio).nivel).toBeNull();
+    expect(recibir(inicio, lote([problema(60, 20, 3)], 3)).nivel).toBe(3);
+  });
+
+  it('recorta el tiempo de un ejercicio que se dejó a medias', () => {
+    const e = responder(conProblemas(problema(1, 1)), 2, 45 * 60_000);
+
+    expect(e.sinContar[0]?.tiempoMs).toBe(TIEMPO_MAXIMO_RESPUESTA_MS);
   });
 });
 
