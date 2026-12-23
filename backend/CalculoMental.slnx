@@ -9,7 +9,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/CalculoMental.Api.Tests/CalculoMental.Api.Tests.csproj" />
     <Project Path="tests/CalculoMental.Domain.Tests/CalculoMental.Domain.Tests.csproj" />
-    <Project Path="tests/CalculoMental.Motor.Tests/CalculoMental.Motor.Tests.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path="Directory.Build.props" />

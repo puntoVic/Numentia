@@ -1,9 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-  <!-- Servicio interno y sin estado: solo depende del dominio (no hay infraestructura que inyectar). -->
+  <!-- Módulo sin estado que la API lleva dentro (ADR 0006): solo depende del dominio, nunca de la API ni de la infraestructura. -->
+  <PropertyGroup>
+    <!-- Biblioteca con el SDK web: el generador de AddValidation solo ve los endpoints de su propio proyecto. -->
+    <OutputType>Library</OutputType>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\CalculoMental.Domain\CalculoMental.Domain.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
   </ItemGroup>
 </Project>

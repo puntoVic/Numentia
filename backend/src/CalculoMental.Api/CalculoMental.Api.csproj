@@ -1,11 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-  <!-- Raíz de composición: host público con Minimal APIs + gateway YARP. -->
+  <!-- Raíz de composición: el único host. Reúne el motor y, desde el paso 4, perfiles y sesiones. -->
   <ItemGroup>
     <ProjectReference Include="..\CalculoMental.Application\CalculoMental.Application.csproj" />
     <ProjectReference Include="..\CalculoMental.Infrastructure\CalculoMental.Infrastructure.csproj" />
+    <ProjectReference Include="..\CalculoMental.Motor\CalculoMental.Motor.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
-    <PackageReference Include="Yarp.ReverseProxy" />
   </ItemGroup>
 </Project>

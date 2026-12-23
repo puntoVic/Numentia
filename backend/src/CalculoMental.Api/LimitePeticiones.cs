@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace CalculoMental.Api;
 
-/// <summary>Cuántas peticiones admite el gateway de cada dirección IP (sección «LimitePeticiones»).</summary>
+/// <summary>Cuántas peticiones admite la API de cada dirección IP (sección «LimitePeticiones»).</summary>
 public sealed class OpcionesLimitePeticiones
 {
     public const string Seccion = "LimitePeticiones";

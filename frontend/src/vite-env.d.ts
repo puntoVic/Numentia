@@ -1,5 +1,5 @@
 interface ImportMetaEnv {
-  /** URL pública del gateway. Vacía en local (Vite reenvía /api al gateway). */
+  /** URL pública de la API. Vacía en local (Vite reenvía /api a la API). */
   readonly VITE_API_URL?: string;
 }
 

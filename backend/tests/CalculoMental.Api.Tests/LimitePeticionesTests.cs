@@ -3,27 +3,23 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Yarp.ReverseProxy.Forwarder;
 
 namespace CalculoMental.Api.Tests;
 
-/// <summary>El gateway completo en memoria, con un motor de mentira que siempre responde 200.</summary>
+/// <summary>La API completa en memoria, con su motor de verdad.</summary>
 public sealed class LimitePeticionesTests : IDisposable
 {
     private const int Rafaga = 3;
     private const string OrigenPwa = "https://pwa.test";
 
-    private readonly WebApplicationFactory<Program> _gateway = new WebApplicationFactory<Program>().WithWebHostBuilder(web =>
+    private readonly WebApplicationFactory<Program> _api = new WebApplicationFactory<Program>().WithWebHostBuilder(web =>
     {
         web.UseSetting("LimitePeticiones:Rafaga", $"{Rafaga}");
         web.UseSetting("LimitePeticiones:PorSegundo", "1");
         web.UseSetting("Cors:OrigenesPermitidos:0", OrigenPwa);
-        web.ConfigureTestServices(servicios => servicios.AddSingleton<IForwarderHttpClientFactory, MotorDeMentira>());
     });
 
-    public void Dispose() => _gateway.Dispose();
+    public void Dispose() => _api.Dispose();
 
     [Fact]
     public async Task Al_superar_la_rafaga_responde_429_y_dice_cuando_reintentar()
@@ -114,18 +110,11 @@ public sealed class LimitePeticionesTests : IDisposable
         {
             peticion.Headers.Add("Access-Control-Request-Method", "POST");
         }
-
-        return await _gateway.CreateClient().SendAsync(peticion, TestContext.Current.CancellationToken);
-    }
-
-    private sealed class MotorDeMentira : IForwarderHttpClientFactory
-    {
-        public HttpMessageInvoker CreateClient(ForwarderHttpClientContext context) => new(new Respondedor());
-
-        private sealed class Respondedor : HttpMessageHandler
+        else if (metodo is null)
         {
-            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-                Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}") });
+            peticion.Content = JsonContent.Create(new { reto = "Dobles", cantidad = 1 });
         }
+
+        return await _api.CreateClient().SendAsync(peticion, TestContext.Current.CancellationToken);
     }
 }
