@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { TipoReto } from '../../api/contratos';
-import { leerConfigFugaz, leerProgreso, leerRango } from '../../progreso/progresoLocal';
+import { leerConfigFugaz, leerNivel, leerRango } from '../../progreso/progresoLocal';
 import { ejemploDe, type InfoJuego, JUEGO_FUGAZ, JUEGOS, type JuegoConRango, retoCon } from '../../progreso/retos';
 import { PuntosNivel } from '../comun/PuntosNivel';
 import { Planeta } from '../fugaz/Planeta';
@@ -43,7 +43,7 @@ export function PantallaMenu({ onElegir, onElegirRango, onFugaz }: Props) {
 
 /** El ejemplo y los puntos son los del nivel actual del niño: lo que se ve es lo que se va a encontrar. */
 function TarjetaReto({ info, reto, onClick }: { info: InfoJuego; reto: TipoReto; onClick: () => void }) {
-  const { nivel } = leerProgreso(reto);
+  const nivel = leerNivel(reto);
   return <Tarjeta info={info} ejemplo={ejemploDe(reto, nivel)} pie={<PuntosNivel nivel={nivel} />} onClick={onClick} />;
 }
 

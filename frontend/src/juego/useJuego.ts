@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import type { TipoReto } from '../api/contratos';
 import { pedirLote } from '../api/motor';
-import { guardarProgreso, leerProgreso } from '../progreso/progresoLocal';
+import { guardarDominio, guardarProgreso, leerDominio, leerProgreso } from '../progreso/progresoLocal';
 import {
   cantidadAPedir,
   estadoInicial,
   partidaTerminada,
   pausaAntesDeSeguir,
   problemaActual,
-  recientesParaMotor,
   reducir,
-  vistosParaMotor,
+  solicitudParaMotor,
 } from './juego';
 import { sonarAcierto, sonarFallo, sonarSubidaNivel } from './sonidos';
 
@@ -20,7 +19,7 @@ const DURACION_CELEBRACION_MS = 2200;
 export function useJuego(reto: TipoReto) {
   const [estado, despachar] = useReducer(reducir, reto, (r) => {
     const progreso = leerProgreso(r);
-    return estadoInicial(r, progreso.nivel, progreso.recientes);
+    return estadoInicial(r, progreso.nivel, progreso.recientes, leerDominio());
   });
 
   const peticionEnCurso = useRef(false);
@@ -35,13 +34,14 @@ export function useJuego(reto: TipoReto) {
     }
     peticionEnCurso.current = true;
     despachar({ tipo: 'pedirLote' });
-    pedirLote({ reto, nivel: estado.nivel, cantidad, recientes: recientesParaMotor(estado), evitar: vistosParaMotor(estado) })
-      .then((lote) => despachar({ tipo: 'loteRecibido', lote }))
+    const solicitud = solicitudParaMotor(estado);
+    pedirLote(solicitud)
+      .then((lote) => despachar({ tipo: 'loteRecibido', lote, contadas: solicitud.recientes.length }))
       .catch(() => despachar({ tipo: 'errorLote' }))
       .finally(() => {
         peticionEnCurso.current = false;
       });
-  }, [cantidad, reto, estado]);
+  }, [cantidad, estado]);
 
   // El cronómetro de cada problema arranca cuando aparece en pantalla.
   useEffect(() => {
@@ -69,11 +69,12 @@ export function useJuego(reto: TipoReto) {
     return () => clearTimeout(temporizador);
   }, [estado.celebrarNivel]);
 
-  // Guardar nivel y respuestas en cada paso: si sale a mitad de partida, no se pierde nada.
+  // Guardar en cada paso: si sale a mitad de partida, no se pierde nada. El dominio y las respuestas
+  // sin contar cambian a la vez, así que se guardan juntos: por separado, una respuesta contaría dos veces.
   useEffect(() => {
-    guardarProgreso(reto, { nivel: estado.nivel, recientes: recientesParaMotor(estado) });
-    // Solo cuando cambian el nivel o las respuestas, no en cada tecla.
-  }, [reto, estado.nivel, estado.respuestas.length]);
+    guardarProgreso(reto, { nivel: estado.nivel, recientes: estado.sinContar });
+    guardarDominio(estado.dominio);
+  }, [reto, estado.nivel, estado.sinContar, estado.dominio]);
 
   const teclear = useCallback((digito: number) => despachar({ tipo: 'teclear', digito }), []);
   const borrar = useCallback(() => despachar({ tipo: 'borrar' }), []);

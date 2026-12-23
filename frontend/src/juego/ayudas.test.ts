@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Incognita, Problema, TipoReto } from '../api/contratos';
-import { type Ayuda, calcularAyuda, HUECOS_POR_MARCO, type Punto } from './ayudas';
+import { type Ayuda, calcularAyuda, HUECOS_POR_MARCO, marcosDeApoyo, type Punto } from './ayudas';
 
 const respuesta = (a: number, b: number, resultado: number, incognita: Incognita) =>
   incognita === 'PrimerTermino' ? a : incognita === 'SegundoTermino' ? b : resultado;
@@ -207,6 +207,33 @@ describe('ayuda con números grandes', () => {
         expect([...deSuma, ...deResta].filter((p) => !esCierto(p))).toEqual([]);
         expect(deSuma.at(-1)?.endsWith(`= ${a + b}`)).toBe(true);
         expect(deResta.at(-1)?.endsWith(`= ${a - b}`)).toBe(true);
+      }
+    }
+  });
+});
+
+describe('apoyo antes de responder', () => {
+  it.each<[string, Problema, TipoReto, Punto[][]]>([
+    ['8 + 5 = ?', suma(8, 5), 'SumasHasta20', [marco(['primero', 8], ['segundo', 2]), marco(['segundo', 3])]],
+    ['8 + ? = 10', suma(8, 2, 'SegundoTermino'), 'AmigosDel10', [marco(['primero', 8], ['falta', 2])]],
+    ['? + 3 = 10', suma(7, 3, 'PrimerTermino'), 'AmigosDel10', [marco(['falta', 7], ['segundo', 3])]],
+    ['6 + ? = 12', suma(6, 6, 'SegundoTermino'), 'Dobles', [marco(['primero', 6]), marco(['falta', 6])]],
+    ['14 − 6 = ?', resta(14, 6), 'RestasHasta20', [marco(['queda', 8], ['quitado', 2]), marco(['quitado', 4])]],
+    ['9 − ? = 4', resta(9, 5, 'SegundoTermino'), 'RestasHasta10', [marco(['queda', 4], ['falta', 5])]],
+    ['? − 5 = 4', resta(9, 5, 'PrimerTermino'), 'RestasHasta10', [marco(['queda', 4], ['quitado', 5])]],
+    ['67 + 5 = ?', suma(67, 5), 'SumasHasta100', []],
+  ])('%s', (_, problema, reto, esperado) => {
+    expect(marcosDeApoyo(problema, reto)).toEqual(esperado);
+  });
+
+  it('lo que falta es siempre la respuesta', () => {
+    for (let a = 1; a <= 10; a++) {
+      for (let b = 1; b <= 10; b++) {
+        const problemas = [suma(a, b, 'PrimerTermino'), suma(a, b, 'SegundoTermino'), resta(a + b, b, 'SegundoTermino')];
+        for (const problema of problemas) {
+          const faltan = marcosDeApoyo(problema, 'SumasHasta20').flat().filter((p) => p === 'falta').length;
+          expect(faltan).toBe(problema.respuestaCorrecta);
+        }
       }
     }
   });

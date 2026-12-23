@@ -1,10 +1,11 @@
 import { type CSSProperties, useEffect } from 'react';
 import type { TipoReto } from '../../api/contratos';
-import { calcularAyuda } from '../../juego/ayudas';
+import { calcularAyuda, marcosDeApoyo } from '../../juego/ayudas';
 import { PROBLEMAS_POR_PARTIDA, type Resumen, resumir } from '../../juego/juego';
 import { useJuego } from '../../juego/useJuego';
 import { usePantallaEncendida } from '../../juego/usePantallaEncendida';
 import { juegoDe, JUEGOS } from '../../progreso/retos';
+import { ApoyoVisual } from './ApoyoVisual';
 import { AyudaVisual } from './AyudaVisual';
 import { Enunciado } from './Enunciado';
 import { Espera } from './Espera';
@@ -44,6 +45,15 @@ export function PantallaJuego({ reto, onSalir, onTerminar }: Props) {
   // Tras un fallo, la estrategia dibujada (la respuesta correcta ya se ve en la casilla).
   const ayuda = estado.feedback === 'fallo' && actual ? calcularAyuda(actual, reto) : null;
 
+  // Antes de responder, el mismo dibujo con el número que falta sin rellenar; al acertar, se rellena.
+  const marcos =
+    !actual || ayuda || actual.apoyo === 'Abstracto'
+      ? []
+      : estado.feedback === 'acierto'
+        ? calcularAyuda(actual, reto).marcos
+        : marcosDeApoyo(actual, reto);
+  const problemaNumero = estado.respuestas.length - (estado.feedback === 'ninguno' ? 0 : 1);
+
   const mensaje =
     estado.feedback === 'acierto'
       ? FELICITACIONES[estado.respuestas.length % FELICITACIONES.length]
@@ -66,17 +76,18 @@ export function PantallaJuego({ reto, onSalir, onTerminar }: Props) {
           })}
         </ol>
 
-        <span className={css.nivel}>Nivel {estado.nivel}</span>
+        <span className={css.nivel}>Nivel {estado.nivel ?? '…'}</span>
       </header>
 
       <section className={css.cuerpo}>
-        <div className={`${css.zonaProblema} ${ayuda ? css.conAyuda : ''}`}>
+        <div className={`${css.zonaProblema} ${ayuda ? css.conAyuda : marcos.length > 0 ? css.conApoyo : ''}`}>
           {actual ? (
             <>
               <Enunciado problema={actual} entrada={estado.entrada} feedback={estado.feedback} />
               <p className={`${css.mensaje} ${estado.feedback === 'fallo' ? css.mensajeFallo : css.mensajeAcierto}`} aria-live="polite">
                 {mensaje}
               </p>
+              {marcos.length > 0 && <ApoyoVisual key={problemaNumero} marcos={marcos} tenue={actual.apoyo === 'Semitransparente'} />}
               {ayuda && <AyudaVisual key={estado.respuestas.length} ayuda={ayuda} onSeguir={siguiente} />}
             </>
           ) : estado.errorConexion ? (
@@ -89,12 +100,6 @@ export function PantallaJuego({ reto, onSalir, onTerminar }: Props) {
           ) : (
             <Espera texto="Preparando retos" />
           )}
-
-          {estado.celebrarNivel !== null && (
-            <div className={css.celebracion} role="status">
-              ⭐ ¡Subes al nivel {estado.celebrarNivel}! ⭐
-            </div>
-          )}
         </div>
 
         <Teclado
@@ -105,6 +110,12 @@ export function PantallaJuego({ reto, onSalir, onTerminar }: Props) {
           onComprobar={comprobar}
         />
       </section>
+
+      {estado.celebrarNivel !== null && (
+        <div className={css.celebracion} role="status">
+          ⭐ ¡Subes al nivel {estado.celebrarNivel}! ⭐
+        </div>
+      )}
     </main>
   );
 }

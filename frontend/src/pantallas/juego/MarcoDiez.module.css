@@ -30,6 +30,11 @@
   background-color: var(--color);
 }
 
+/* Lo que hay que averiguar: un círculo por rellenar. */
+.falta {
+  border: 2px dashed var(--color);
+}
+
 /* El segundo sumando cambia de color y lleva borde: se distingue aunque no se vean bien los colores. */
 .segundo {
   background-color: var(--oro);
