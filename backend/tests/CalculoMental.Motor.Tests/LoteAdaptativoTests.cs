@@ -46,6 +46,14 @@ public sealed class LoteAdaptativoTests : IDisposable
         Assert.Equal((4, "SeMantiene"), (lote.Nivel, lote.Cambio));
     }
 
+    [Fact]
+    public async Task Un_ejercicio_dejado_a_medias_mucho_rato_no_bloquea_el_reto()
+    {
+        var lote = await PedirAsync(new { reto = "Dobles", nivel = 2, recientes = new[] { new { nivel = 2, correcto = true, tiempoMs = 2_700_000 } } });
+
+        Assert.Equal((2, "SeMantiene"), (lote.Nivel, lote.Cambio));
+    }
+
     // ── La app que guarda el dominio ──
 
     [Fact]

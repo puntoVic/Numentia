@@ -47,11 +47,14 @@ public sealed record ProblemaVistoDto(int A, Operador Operador, int B, Incognita
 
 /// <param name="Nivel">Nivel del problema respondido.</param>
 /// <param name="Correcto">Si acertó a la primera.</param>
-/// <param name="TiempoMs">Medido en la tablet con <c>performance.now()</c>.</param>
+/// <param name="TiempoMs">
+/// Medido en la tablet con <c>performance.now()</c>. Sin máximo: si el niño deja un ejercicio a medias media hora,
+/// rechazarlo bloquearía el reto, porque la tablet vuelve a mandar esa respuesta en cada solicitud.
+/// </param>
 public sealed record ResultadoDto(
     [Range(NivelDificultad.Minimo, NivelDificultad.Maximo)] int Nivel,
     bool Correcto,
-    [Range(0, 600_000)] int TiempoMs);
+    [Range(0, int.MaxValue)] int TiempoMs);
 
 /// <param name="Nivel">Nivel de estos problemas.</param>
 /// <param name="Cambio">Permite a la PWA celebrar una subida de nivel ("¡Nivel 3!").</param>
