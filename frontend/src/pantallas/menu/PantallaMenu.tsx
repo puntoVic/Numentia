@@ -1,6 +1,6 @@
 import { type CSSProperties, type ReactNode, useEffect, useReducer } from 'react';
 import type { TipoReto } from '../../api/contratos';
-import { hayMision } from '../../progreso/misionLocal';
+import { retosQueFaltan } from '../../progreso/misionLocal';
 import { leerConfigFugaz, leerNivel, leerRango } from '../../progreso/progresoLocal';
 import { type IdPegatina, PEGATINAS } from '../../progreso/pegatinas';
 import { conseguidas, misionHecha, sinVer } from '../../progreso/recompensas';
@@ -23,13 +23,12 @@ export function PantallaMenu({ onMision, onElegir, onElegirRango, onFugaz, onAlb
   const sumas = retoCon('SumasHasta', leerRango('SumasHasta'));
   const restas = retoCon('RestasHasta', leerRango('RestasHasta'));
   const fugaz = leerConfigFugaz();
-  const mision = hayMision();
   useAlVolver();
 
   return (
     <main className={css.menu}>
-      <h1 className={mision ? css.oculto : css.titulo}>¿Qué practicamos hoy?</h1>
-      {mision && <FranjaMision onClick={onMision} />}
+      <h1 className={css.oculto}>¿Qué practicamos hoy?</h1>
+      <FranjaMision onClick={onMision} />
 
       <div className={css.rejilla}>
         <TarjetaReto info={JUEGOS.AmigosDel10} reto="AmigosDel10" onClick={() => onElegir('AmigosDel10')} />
@@ -61,7 +60,7 @@ function useAlVolver() {
   }, []);
 }
 
-/** Ocupa el sitio del título. Una al día: al terminarla deja de ser un botón hasta mañana. */
+/** Siempre a la vista, en el sitio del título. Una al día: al terminarla deja de ser un botón hasta mañana. */
 function FranjaMision({ onClick }: { onClick: () => void }) {
   if (misionHecha(leerRecompensas(), diaDeHoy())) {
     return (
@@ -74,6 +73,20 @@ function FranjaMision({ onClick }: { onClick: () => void }) {
       </p>
     );
   }
+
+  const faltan = retosQueFaltan();
+  if (faltan > 0) {
+    return (
+      <p className={`${css.mision} ${css.misionCerrada}`}>
+        <Pegatina id="cohete" falta />
+        <span className={css.misionTexto}>
+          <strong>{MISION.titulo}</strong>
+          <span>{faltan === 1 ? 'Prueba otro reto y se abre' : 'Prueba dos retos y se abre'}</span>
+        </span>
+      </p>
+    );
+  }
+
   return (
     <button className={css.mision} onClick={onClick}>
       <Pegatina id="cohete" />

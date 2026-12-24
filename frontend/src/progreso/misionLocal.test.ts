@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DominioHabilidad, ResultadoReciente } from '../api/contratos';
-import { anotarRespuesta, hayMision, solicitudDeMision } from './misionLocal';
+import { anotarRespuesta, retosQueFaltan, solicitudDeMision } from './misionLocal';
 import { guardarDominio, guardarProgreso, leerDominio, leerProgreso } from './progresoLocal';
 
 beforeEach(() => {
@@ -28,18 +28,35 @@ const respuesta = (tiempoMs: number): ResultadoReciente => ({
 });
 
 describe('cuándo hay misión', () => {
-  it('a partir de tres habilidades practicadas', () => {
-    guardarProgreso('Dobles', { nivel: 2, recientes: [] });
-    guardarDominio(['dobles-hasta-5', 'dobles-hasta-10'].map(habilidad));
-    expect(hayMision()).toBe(false);
+  it('con dos retos distintos, aunque no haya cambiado de nivel en ninguno', () => {
+    expect(retosQueFaltan()).toBe(2);
 
-    guardarDominio(['dobles-hasta-5', 'dobles-hasta-10', 'suma-10-directa'].map(habilidad));
-    expect(hayMision()).toBe(true);
+    guardarProgreso('Dobles', { nivel: 5, recientes: [] });
+    guardarDominio([habilidad('dobles-mezcla')]);
+    expect(retosQueFaltan()).toBe(1);
+
+    guardarProgreso('AmigosDel10', { nivel: 5, recientes: [] });
+    guardarDominio(['dobles-mezcla', 'complemento-10-mezcla'].map(habilidad));
+    expect(retosQueFaltan()).toBe(0);
+  });
+
+  it('las respuestas que esperan en la tablet también cuentan', () => {
+    guardarProgreso('Dobles', { nivel: 1, recientes: [respuesta(900)] });
+    guardarProgreso('RestasHasta10', { nivel: 1, recientes: [respuesta(900)] });
+    guardarProgreso('SumasHasta10', { nivel: 1, recientes: [respuesta(900)] });
+    expect(retosQueFaltan()).toBe(0);
+  });
+
+  it('repetir el mismo reto, o abrir otro y salir sin responder, no basta', () => {
+    guardarProgreso('Dobles', { nivel: 3, recientes: [respuesta(900)] });
+    guardarProgreso('AmigosDel10', { nivel: 1, recientes: [] });
+    guardarDominio(['dobles-hasta-5', 'dobles-hasta-10', 'dobles-casi-dobles'].map(habilidad));
+    expect(retosQueFaltan()).toBe(1);
   });
 
   it('no la hay si se perdió a qué retos ha jugado: el motor no sabría de dónde elegir', () => {
     guardarDominio(['dobles-hasta-5', 'dobles-hasta-10', 'suma-10-directa'].map(habilidad));
-    expect(hayMision()).toBe(false);
+    expect(retosQueFaltan()).toBe(2);
   });
 });
 

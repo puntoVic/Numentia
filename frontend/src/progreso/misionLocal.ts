@@ -1,16 +1,34 @@
 import type { ResultadoReciente, SolicitudMision, TipoReto } from '../api/contratos';
 import { MAXIMO_SIN_CONTAR } from '../juego/juego';
 import { guardarProgreso, leerDominio, leerProgreso } from './progresoLocal';
-import { RETOS } from './retos';
+import { type Juego, juegoDe, RETOS } from './retos';
 
 // Lo que la misión de hoy lee y escribe del progreso guardado en la tablet.
 
-/** Con menos habilidades practicadas no hay qué mezclar. */
-export const HABILIDADES_PARA_MISION = 3;
+/** Con uno solo no hay qué mezclar. */
+export const RETOS_PARA_MISION = 2;
 
 const retosJugados = () => RETOS.map((reto) => ({ reto, ...leerProgreso(reto) })).filter((p) => p.nivel !== null);
 
-export const hayMision = (): boolean => leerDominio().length >= HABILIDADES_PARA_MISION && retosJugados().length > 0;
+/** Cómo empiezan en el motor los nombres de las habilidades de cada juego. */
+const HABILIDADES_DE: Record<Juego, string> = {
+  AmigosDel10: 'complemento-',
+  Dobles: 'dobles-',
+  SumasHasta: 'suma-',
+  RestasHasta: 'resta-',
+};
+
+/**
+ * Retos distintos a los que le falta jugar para tener misión, sea cual sea su nivel. Abrir un reto y salir sin
+ * responder no cuenta: el motor no sabría nada de él.
+ */
+export function retosQueFaltan(): number {
+  const dominio = leerDominio();
+  const respondidos = retosJugados().filter(
+    ({ reto, recientes }) => recientes.length > 0 || dominio.some((d) => d.habilidad.startsWith(HABILIDADES_DE[juegoDe(reto)])),
+  );
+  return Math.max(0, RETOS_PARA_MISION - respondidos.length);
+}
 
 export const solicitudDeMision = (): SolicitudMision => ({
   // Si un reto acumula muchas respuestas sin contar, las últimas son las que mejor dicen cómo va.
