@@ -24,6 +24,8 @@ export interface Recompensas {
   fugazTerminada: boolean;
   /** La cantidad más alta de números que ha sumado bien con cada planeta. */
   fugaces: Partial<Record<Velocidad, number>>;
+  /** Misiones terminadas y el día de la última: hay una al día, y no hace falta que sean seguidas. */
+  misiones: { total: number; ultima: string };
   /** Días en los que terminó alguna partida. No hace falta que sean seguidos. */
   dias: { total: number; ultimo: string };
   /** Las pegatinas que ya se le han enseñado como nuevas. */
@@ -35,6 +37,7 @@ export const SIN_RECOMPENSAS: Recompensas = {
   rachas: {},
   fugazTerminada: false,
   fugaces: {},
+  misiones: { total: 0, ultima: '' },
   dias: { total: 0, ultimo: '' },
   vistas: [],
 };
@@ -53,6 +56,8 @@ function cumple(condicion: Condicion, r: Recompensas): boolean {
       return r.fugazTerminada;
     case 'planeta':
       return r.fugaces[condicion.planeta] !== undefined;
+    case 'misiones':
+      return r.misiones.total >= condicion.misiones;
     case 'dias':
       return r.dias.total >= condicion.dias;
   }
@@ -118,4 +123,12 @@ export function terminarFugaz(r: Recompensas, { cantidad, velocidad }: ConfigFug
     recompensas: { ...conDia, fugaces: { ...conDia.fugaces, [velocidad]: cantidad } },
     record: { valor: cantidad, nuevo: anterior !== undefined },
   };
+}
+
+export const misionHecha = (r: Recompensas, hoy: string): boolean => r.misiones.ultima === hoy;
+
+/** Sin récord de aciertos seguidos: mezcla retos, y lo falsearía. */
+export function terminarMision(r: Recompensas, hoy: string): Recompensas {
+  const total = r.misiones.total + (misionHecha(r, hoy) ? 0 : 1);
+  return anotarDia({ ...r, misiones: { total, ultima: hoy } }, hoy);
 }

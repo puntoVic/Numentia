@@ -3,7 +3,11 @@ using CalculoMental.Domain.Sesiones;
 namespace CalculoMental.Domain.Aprendizaje;
 
 /// <summary>Una respuesta que el motor todavía no había contado.</summary>
-public sealed record RespuestaNueva(NivelDificultad Nivel, bool CorrectaALaPrimera, TimeSpan Tiempo);
+/// <param name="Nivel">Nivel del problema.</param>
+/// <param name="CorrectaALaPrimera">Si acertó a la primera.</param>
+/// <param name="Tiempo">Lo que tardó.</param>
+/// <param name="Cuando">Cuándo respondió, si se sabe: puede llevar días esperando en la tablet.</param>
+public sealed record RespuestaNueva(NivelDificultad Nivel, bool CorrectaALaPrimera, TimeSpan Tiempo, DateTimeOffset? Cuando = null);
 
 /// <summary>Qué practicar a continuación.</summary>
 /// <param name="Nivel">Nivel de los siguientes problemas.</param>
@@ -45,7 +49,8 @@ public sealed class MotorAdaptativo(MotorBkt bkt)
         foreach (var respuesta in nuevas)
         {
             var estado = Estado(respuesta.Nivel);
-            dominio[estado.SkillId] = bkt.Actualizar(estado, respuesta.CorrectaALaPrimera, respuesta.Tiempo, numeroMayor, ahora);
+            dominio[estado.SkillId] = bkt.Actualizar(
+                estado, respuesta.CorrectaALaPrimera, respuesta.Tiempo, numeroMayor, FechaDePractica(respuesta, estado, ahora));
             cambiadas.Add(estado.SkillId);
 
             if (!respuesta.CorrectaALaPrimera && respuesta.Nivel.Valor > NivelDificultad.Minimo)
@@ -98,5 +103,15 @@ public sealed class MotorAdaptativo(MotorBkt bkt)
 
             return desde;
         }
+    }
+
+    /// <summary>
+    /// Ni en el futuro, si el reloj de la tablet va adelantado, ni antes de la última práctica: una respuesta que
+    /// esperó en la tablet puede contarse después de otras más recientes.
+    /// </summary>
+    private static DateTimeOffset FechaDePractica(RespuestaNueva respuesta, SkillMastery estado, DateTimeOffset ahora)
+    {
+        var cuando = respuesta.Cuando is { } fecha && fecha < ahora ? fecha : ahora;
+        return estado.PracticadaEn is { } ultima && ultima > cuando ? ultima : cuando;
     }
 }

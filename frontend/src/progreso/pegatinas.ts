@@ -1,5 +1,5 @@
 import { infoVelocidad, type Velocidad } from '../juego/fugaz';
-import { type Juego, JUEGO_FUGAZ, JUEGOS } from './retos';
+import { type Juego, JUEGO_FUGAZ, JUEGOS, MISION } from './retos';
 
 // El catálogo de pegatinas: cuáles hay y cómo se consiguen. Los dibujos están en pantallas/album/Pegatina.tsx.
 
@@ -20,6 +20,9 @@ export type IdPegatina =
   | 'venus'
   | 'tierra'
   | 'jupiter'
+  | 'bandera'
+  | 'explorador'
+  | 'baseLunar'
   | 'sol'
   | 'luna'
   | 'telescopio'
@@ -30,6 +33,7 @@ export type Condicion =
   | { tipo: 'nivel'; juego: Juego; nivel: number }
   | { tipo: 'partidaFugaz' }
   | { tipo: 'planeta'; planeta: Velocidad }
+  | { tipo: 'misiones'; misiones: number }
   | { tipo: 'dias'; dias: number };
 
 export interface InfoPegatina {
@@ -88,6 +92,15 @@ export const ALBUM: readonly FamiliaPegatinas[] = [
     ]),
   },
   {
+    titulo: 'Misiones',
+    color: MISION.color,
+    pegatinas: [
+      { id: 'bandera', nombre: 'Bandera', condicion: { tipo: 'misiones', misiones: 1 } },
+      { id: 'explorador', nombre: 'Explorador', condicion: { tipo: 'misiones', misiones: 5 } },
+      { id: 'baseLunar', nombre: 'Base lunar', condicion: { tipo: 'misiones', misiones: 15 } },
+    ],
+  },
+  {
     titulo: JUEGO_FUGAZ.titulo,
     color: JUEGO_FUGAZ.color,
     pegatinas: [
@@ -128,6 +141,8 @@ export function comoSeConsigue(condicion: Condicion): string {
       return 'Termina una partida';
     case 'planeta':
       return `Acierta ${SUMAS_PARA_RECORD_FUGAZ} con ${infoVelocidad(condicion.planeta).nombre}`;
+    case 'misiones':
+      return condicion.misiones === 1 ? 'Termina una misión' : `Termina ${condicion.misiones} misiones`;
     case 'dias':
       return condicion.dias === 1 ? 'Juega un día' : `Juega ${condicion.dias} días`;
   }

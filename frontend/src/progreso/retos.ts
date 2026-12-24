@@ -26,6 +26,13 @@ export const JUEGO_FUGAZ: InfoJuego = {
   color: '#0A7C8C',
 };
 
+/** No es un juego más: mezcla ejercicios de los otros. */
+export const MISION: InfoJuego = {
+  titulo: 'Misión de hoy',
+  frase: '10 ejercicios de todo un poco',
+  color: '#2563C9',
+};
+
 export const juegoDe = (reto: TipoReto): Juego =>
   reto === 'AmigosDel10' || reto === 'Dobles' ? reto : reto.startsWith('Sumas') ? 'SumasHasta' : 'RestasHasta';
 

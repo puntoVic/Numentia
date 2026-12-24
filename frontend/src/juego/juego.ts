@@ -21,8 +21,8 @@ export const TAMANO_LOTE = 4;
 /** Cuando quedan tan pocos problemas sin responder se pide el siguiente lote: nunca se espera a la red. */
 export const PEDIR_CUANDO_QUEDEN = 2;
 
-/** Respuestas que el motor admite por solicitud. Si algún día hubiera más, irían en la siguiente. */
-const MAXIMO_SIN_CONTAR = 50;
+/** Respuestas de un reto que el motor admite por solicitud. Si hay más, van en la siguiente. */
+export const MAXIMO_SIN_CONTAR = 50;
 
 /** Más tiempo no dice nada nuevo: el niño dejó el ejercicio a medias. */
 export const TIEMPO_MAXIMO_RESPUESTA_MS = 600_000;
@@ -42,23 +42,18 @@ export const pausaAntesDeSeguir = (feedback: Feedback): number | null =>
   feedback === 'acierto' ? PAUSA_TRAS_ACIERTO_MS : null;
 
 export interface Respuesta {
-  problema: Problema;
+  problema: ProblemaEnCola;
   dada: number;
   correcta: boolean;
   tiempoMs: number;
+  respondidoEn: string;
 }
 
-/** Un problema con el dibujo que le toca: en la cola conviven problemas de lotes distintos. */
-export type ProblemaEnCola = Problema & { apoyo: NivelApoyo };
+/** Un problema con su reto y el dibujo que le toca: en la cola conviven problemas de lotes y de retos distintos. */
+export type ProblemaEnCola = Problema & { reto: TipoReto; apoyo: NivelApoyo };
 
-export interface EstadoJuego {
-  reto: TipoReto;
-  /** Nivel del último lote recibido, o nulo si nunca ha jugado a este reto. */
-  nivel: number | null;
-  /** Lo que se sabe de cada habilidad, también de las de otros retos: algunas se comparten. */
-  dominio: DominioHabilidad[];
-  /** Respuestas que el motor aún no ha contado, incluidas las que quedaron de otra partida. */
-  sinContar: ResultadoReciente[];
+/** Lo común a cualquier partida de problemas: la de un reto y la misión de hoy. */
+export interface EstadoPartida {
   /** Problemas pendientes; el primero es el que se ve en pantalla. */
   cola: ProblemaEnCola[];
   entrada: string;
@@ -66,21 +61,43 @@ export interface EstadoJuego {
   feedback: Feedback;
   pidiendoLote: boolean;
   errorConexion: boolean;
+}
+
+export interface EstadoJuego extends EstadoPartida {
+  reto: TipoReto;
+  /** Nivel del último lote recibido, o nulo si nunca ha jugado a este reto. */
+  nivel: number | null;
+  /** Lo que se sabe de cada habilidad, también de las de otros retos: algunas se comparten. */
+  dominio: DominioHabilidad[];
+  /** Respuestas que el motor aún no ha contado, incluidas las que quedaron de otra partida. */
+  sinContar: ResultadoReciente[];
   /** Nivel recién alcanzado, mientras se muestra la celebración. */
   celebrarNivel: number | null;
 }
 
-export type Accion =
+export type AccionPartida =
   | { tipo: 'pedirLote' }
-  /** `contadas`: cuántas respuestas iban en la solicitud. Las que diera después siguen sin contar. */
-  | { tipo: 'loteRecibido'; lote: RespuestaLote; contadas: number }
   | { tipo: 'errorLote' }
   | { tipo: 'reintentar' }
   | { tipo: 'teclear'; digito: number }
   | { tipo: 'borrar' }
-  | { tipo: 'comprobar'; tiempoMs: number }
-  | { tipo: 'siguiente' }
+  | { tipo: 'comprobar'; tiempoMs: number; respondidoEn: string }
+  | { tipo: 'siguiente' };
+
+export type Accion =
+  | AccionPartida
+  /** `contadas`: cuántas respuestas iban en la solicitud. Las que diera después siguen sin contar. */
+  | { tipo: 'loteRecibido'; lote: RespuestaLote; contadas: number }
   | { tipo: 'ocultarCelebracion' };
+
+export const estadoInicialPartida = (): EstadoPartida => ({
+  cola: [],
+  entrada: '',
+  respuestas: [],
+  feedback: 'ninguno',
+  pidiendoLote: false,
+  errorConexion: false,
+});
 
 export function estadoInicial(
   reto: TipoReto,
@@ -88,26 +105,11 @@ export function estadoInicial(
   sinContar: ResultadoReciente[] = [],
   dominio: DominioHabilidad[] = [],
 ): EstadoJuego {
-  return {
-    reto,
-    nivel,
-    dominio,
-    sinContar,
-    cola: [],
-    entrada: '',
-    respuestas: [],
-    feedback: 'ninguno',
-    pidiendoLote: false,
-    errorConexion: false,
-    celebrarNivel: null,
-  };
+  return { ...estadoInicialPartida(), reto, nivel, dominio, sinContar, celebrarNivel: null };
 }
 
 export function reducir(estado: EstadoJuego, accion: Accion): EstadoJuego {
   switch (accion.tipo) {
-    case 'pedirLote':
-      return { ...estado, pidiendoLote: true, errorConexion: false };
-
     case 'loteRecibido':
       return {
         ...estado,
@@ -115,9 +117,29 @@ export function reducir(estado: EstadoJuego, accion: Accion): EstadoJuego {
         nivel: accion.lote.nivel,
         dominio: conCambios(estado.dominio, accion.lote.dominio),
         sinContar: estado.sinContar.slice(accion.contadas),
-        cola: [...estado.cola, ...accion.lote.problemas.map((p) => ({ ...p, apoyo: accion.lote.apoyo }))],
+        cola: [...estado.cola, ...accion.lote.problemas.map((p) => ({ ...p, reto: estado.reto, apoyo: accion.lote.apoyo }))],
         celebrarNivel: accion.lote.cambio === 'Sube' ? accion.lote.nivel : estado.celebrarNivel,
       };
+
+    case 'comprobar': {
+      const despues = reducirPartida(estado, accion);
+      return despues === estado
+        ? estado
+        : { ...despues, sinContar: [...estado.sinContar, paraContar(despues.respuestas[despues.respuestas.length - 1]!)] };
+    }
+
+    case 'ocultarCelebracion':
+      return { ...estado, celebrarNivel: null };
+
+    default:
+      return reducirPartida(estado, accion);
+  }
+}
+
+export function reducirPartida<E extends EstadoPartida>(estado: E, accion: AccionPartida): E {
+  switch (accion.tipo) {
+    case 'pedirLote':
+      return { ...estado, pidiendoLote: true, errorConexion: false };
 
     case 'errorLote':
       return { ...estado, pidiendoLote: false, errorConexion: true };
@@ -126,7 +148,8 @@ export function reducir(estado: EstadoJuego, accion: Accion): EstadoJuego {
       return { ...estado, errorConexion: false };
 
     case 'teclear': {
-      if (estado.feedback !== 'ninguno' || !estado.cola[0] || estado.entrada.length >= cifrasMaximas(estado.reto)) {
+      const actual = estado.cola[0];
+      if (estado.feedback !== 'ninguno' || !actual || estado.entrada.length >= cifrasMaximas(actual.reto)) {
         return estado;
       }
       const digito = String(accion.digito);
@@ -147,8 +170,7 @@ export function reducir(estado: EstadoJuego, accion: Accion): EstadoJuego {
       return {
         ...estado,
         feedback: correcta ? 'acierto' : 'fallo',
-        respuestas: [...estado.respuestas, { problema: actual, dada, correcta, tiempoMs }],
-        sinContar: [...estado.sinContar, { nivel: actual.nivel, correcto: correcta, tiempoMs }],
+        respuestas: [...estado.respuestas, { problema: actual, dada, correcta, tiempoMs, respondidoEn: accion.respondidoEn }],
       };
     }
 
@@ -156,11 +178,16 @@ export function reducir(estado: EstadoJuego, accion: Accion): EstadoJuego {
       return estado.feedback === 'ninguno'
         ? estado
         : { ...estado, cola: estado.cola.slice(1), entrada: '', feedback: 'ninguno' };
-
-    case 'ocultarCelebracion':
-      return { ...estado, celebrarNivel: null };
   }
 }
+
+/** Una respuesta tal como la cuenta el motor. */
+export const paraContar = ({ problema, correcta, tiempoMs, respondidoEn }: Respuesta): ResultadoReciente => ({
+  nivel: problema.nivel,
+  correcto: correcta,
+  tiempoMs,
+  respondidoEn,
+});
 
 /** Las habilidades que devuelve el motor sustituyen a las guardadas; las demás se quedan como estaban. */
 function conCambios(guardadas: DominioHabilidad[], cambiadas: DominioHabilidad[]): DominioHabilidad[] {
@@ -168,9 +195,9 @@ function conCambios(guardadas: DominioHabilidad[], cambiadas: DominioHabilidad[]
   return [...guardadas.filter((d) => !nombres.has(d.habilidad)), ...cambiadas];
 }
 
-export const problemaActual = (estado: EstadoJuego): ProblemaEnCola | undefined => estado.cola[0];
+export const problemaActual = (estado: EstadoPartida): ProblemaEnCola | undefined => estado.cola[0];
 
-export const partidaTerminada = (estado: EstadoJuego): boolean =>
+export const partidaTerminada = (estado: EstadoPartida): boolean =>
   estado.respuestas.length >= PROBLEMAS_POR_PARTIDA && estado.feedback === 'ninguno';
 
 /** Cuántos problemas pedir ahora al motor (0 = no hace falta pedir). */

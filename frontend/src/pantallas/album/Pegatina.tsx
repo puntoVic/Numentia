@@ -141,6 +141,46 @@ const DIBUJOS: Record<IdPegatina, ReactNode> = {
   venus: planeta('venus'),
   tierra: planeta('tierra'),
   jupiter: planeta('jupiter'),
+  bandera: (
+    <>
+      <path d="M4.5 33.5c9-4 30-4 39 0a21.7 21.7 0 0 1-39 0z" fill="#BFC6E8" />
+      <ellipse cx="15" cy="37" rx="3.2" ry="1.5" fill="#959DC8" />
+      <ellipse cx="32" cy="38.5" rx="4" ry="1.7" fill="#959DC8" />
+      <path d="M19 34V9.5" stroke="#DDE1F2" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M20 10h17l-4.5 6 4.5 6H20z" fill="#E0601B" />
+      {estrella(26, 16, 0.38, '#FFF3CF')}
+    </>
+  ),
+  explorador: (
+    <>
+      <path d="M5 35.5c10-1.5 28-1.5 38 0a21.7 21.7 0 0 1-38 0z" fill="#D9623B" />
+      <path d="M31 21v-8" stroke="#8A90B5" strokeWidth="2.4" />
+      <rect x="26.5" y="8" width="10" height="6.5" rx="2" fill="#fff" />
+      <circle cx="33.5" cy="11.2" r="1.8" fill="#23264A" />
+      <rect x="9.5" y="15.5" width="15" height="3.6" rx="1" fill="#4BA0F0" />
+      <path d="M17 19v3" stroke="#8A90B5" strokeWidth="2.4" />
+      <rect x="11" y="21.5" width="26" height="8.5" rx="2.5" fill="#DDE1F2" />
+      <path d="M16 25.7h8" stroke="#E0601B" strokeWidth="2.2" strokeLinecap="round" />
+      <g fill="#fff" stroke="#5B5F86" strokeWidth="2.6">
+        <circle cx="13.5" cy="33" r="3.2" />
+        <circle cx="24" cy="33" r="3.2" />
+        <circle cx="34.5" cy="33" r="3.2" />
+      </g>
+    </>
+  ),
+  baseLunar: (
+    <>
+      <path d="M4.5 33.5c9-3 30-3 39 0a21.7 21.7 0 0 1-39 0z" fill="#BFC6E8" />
+      <path d="M36.5 25v-9" stroke="#8A90B5" strokeWidth="2" />
+      <circle cx="36.5" cy="14.5" r="2" fill="#E0601B" />
+      <path d="M29.5 34a6.8 6.8 0 0 1 13.2 0z" fill="#DDE1F2" />
+      <path d="M8 34a12.5 12.5 0 0 1 25 0z" fill="#fff" />
+      <path d="M17.5 34v-4.5a3 3 0 0 1 6 0V34z" fill="#4BA0F0" />
+      <circle cx="14" cy="28.5" r="1.8" fill="#FFC22E" />
+      <circle cx="27" cy="28.5" r="1.8" fill="#FFC22E" />
+      {estrella(14, 13, 0.34, '#FFC22E')}
+    </>
+  ),
   sol: (
     <>
       <path

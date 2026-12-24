@@ -15,16 +15,20 @@ export interface DatoResultado {
 
 interface Props {
   color: string;
+  /** Si no se indica, depende de las estrellas. */
+  titulo?: string;
   resumen: Resumen;
   /** Los que acompañan a los aciertos: dependen del modo de juego. */
   datos: readonly DatoResultado[];
   /** Las pegatinas ganadas en esta partida. */
   pegatinas: readonly IdPegatina[];
-  onOtraVez: () => void;
+  /** Lo que viene después, si no se puede repetir. */
+  despues?: string;
+  onOtraVez?: () => void;
   onMenu: () => void;
 }
 
-export function PantallaResultado({ color, resumen, datos, pegatinas, onOtraVez, onMenu }: Props) {
+export function PantallaResultado({ color, titulo, resumen, datos, pegatinas, despues, onOtraVez, onMenu }: Props) {
   return (
     <main className={css.resultado} style={{ '--color': color } as CSSProperties}>
       <div className={css.estrellas} aria-label={`${resumen.estrellas} estrellas de 3`}>
@@ -33,7 +37,7 @@ export function PantallaResultado({ color, resumen, datos, pegatinas, onOtraVez,
         ))}
       </div>
 
-      <h1 className={css.titulo}>{TITULOS[resumen.estrellas]}</h1>
+      <h1 className={css.titulo}>{titulo ?? TITULOS[resumen.estrellas]}</h1>
 
       <div className={css.premios}>
         <ul className={css.datos}>
@@ -62,13 +66,17 @@ export function PantallaResultado({ color, resumen, datos, pegatinas, onOtraVez,
         )}
       </div>
 
+      {despues && <p className={css.despues}>{despues}</p>}
+
       <div className={css.botones}>
-        <button className="boton" onClick={onMenu}>
-          Otro reto
+        <button className={onOtraVez ? 'boton' : 'boton boton-principal'} onClick={onMenu}>
+          {onOtraVez ? 'Otro reto' : 'Volver al menú'}
         </button>
-        <button className="boton boton-principal" onClick={onOtraVez}>
-          ¡Otra vez!
-        </button>
+        {onOtraVez && (
+          <button className="boton boton-principal" onClick={onOtraVez}>
+            ¡Otra vez!
+          </button>
+        )}
       </div>
     </main>
   );

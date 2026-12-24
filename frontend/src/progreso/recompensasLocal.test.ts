@@ -22,6 +22,7 @@ const COMPLETAS: Recompensas = {
   rachas: { SumasHasta1000: { actual: 2, record: 14 } },
   fugazTerminada: true,
   fugaces: { jupiter: 6 },
+  misiones: { total: 2, ultima: '2026-12-22' },
   dias: { total: 4, ultimo: '2026-12-23' },
   vistas: ['satelite', 'sol'],
 };
@@ -48,6 +49,7 @@ describe('guardar y leer', () => {
         niveles: { AmigosDel10: 3, Dobles: 9, SumasHasta: '5', Otro: 2 },
         rachas: { Dobles: { actual: 8, record: 3 }, SumasHasta1000: { actual: 2, record: 14 }, RestasHasta20: null },
         fugaces: { jupiter: 6, venus: 40 },
+        misiones: { total: 'dos', ultima: '2026-12-22' },
         dias: { total: -1, ultimo: '2026-12-23' },
         vistas: ['satelite', 'inventada', 7],
       }),
@@ -56,6 +58,7 @@ describe('guardar y leer', () => {
     expect(leerRecompensas()).toEqual({
       ...COMPLETAS,
       niveles: { AmigosDel10: 3 },
+      misiones: { total: 0, ultima: '' },
       dias: { total: 0, ultimo: '' },
       vistas: ['satelite'],
     });

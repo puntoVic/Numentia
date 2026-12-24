@@ -16,6 +16,74 @@
   line-height: 1.15;
 }
 
+/* La misión de hoy, en el sitio del título: una franja de noche con el botón a la vista. */
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.mision {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.6vw, 20px);
+  margin: 0;
+  padding: 1.2dvh clamp(12px, 2vw, 26px);
+  border-radius: var(--radio);
+  text-align: left;
+  font-size: clamp(15px, 2.7dvh, 23px);
+  line-height: 1.2;
+  color: #fff;
+  background: var(--tinta);
+  box-shadow: var(--sombra);
+  transition: transform 100ms ease;
+}
+
+button.mision:active {
+  transform: translateY(4px);
+}
+
+.mision > svg {
+  flex: none;
+  font-size: clamp(36px, 8dvh, 64px);
+}
+
+.misionTexto {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  color: #d3d7f0;
+}
+
+.misionTexto strong {
+  font-size: clamp(20px, 4.4dvh, 38px);
+  line-height: 1.1;
+  color: #fff;
+}
+
+.empezar {
+  flex: none;
+  padding: 0.35em 1em;
+  border-radius: 999px;
+  font-size: clamp(17px, 3.4dvh, 28px);
+  font-weight: 700;
+  color: var(--tinta);
+  background: var(--oro);
+}
+
+/* Hecha: ya no pide nada. */
+.misionHecha {
+  background: var(--acierto);
+}
+
+.misionHecha .misionTexto {
+  color: #fff;
+}
+
 /* Seis tarjetas iguales en dos filas: los cinco juegos y el álbum. */
 .rejilla {
   display: grid;
@@ -136,8 +204,32 @@
   }
 }
 
-/* Móvil de pie: el álbum, en una línea, para que se vea sin desplazar. */
+/* Móvil de pie: la misión y el álbum, en una línea, para que se vea todo sin desplazar. */
 @media (orientation: portrait) and (max-width: 480px) {
+  .menu {
+    gap: 2dvh;
+  }
+
+  .mision {
+    padding: 6px 12px;
+  }
+
+  .mision > svg {
+    font-size: 36px;
+  }
+
+  .misionTexto strong {
+    font-size: 20px;
+  }
+
+  button.mision .misionTexto span {
+    display: none;
+  }
+
+  .empezar {
+    font-size: 18px;
+  }
+
   .rejilla {
     grid-template-rows: repeat(5, 1fr) auto;
     gap: 10px;

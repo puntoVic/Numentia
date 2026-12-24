@@ -14,6 +14,8 @@ import {
   vistosParaMotor,
 } from './juego';
 
+const AHORA = '2026-12-23T17:00:00.000Z';
+
 const problema = (a: number, b: number, nivel = 1): Problema => ({
   a,
   operador: 'Suma',
@@ -51,7 +53,7 @@ const responder = (estado: EstadoJuego, valor: number, tiempoMs = 2000): EstadoJ
   for (const c of String(valor)) {
     e = reducir(e, { tipo: 'teclear', digito: Number(c) });
   }
-  e = reducir(e, { tipo: 'comprobar', tiempoMs });
+  e = reducir(e, { tipo: 'comprobar', tiempoMs, respondidoEn: AHORA });
   return reducir(e, { tipo: 'siguiente' });
 };
 
@@ -82,14 +84,14 @@ describe('teclado', () => {
   it('no deja teclear mientras se muestra el resultado', () => {
     let e = conProblemas(problema(3, 4));
     e = reducir(e, { tipo: 'teclear', digito: 7 });
-    e = reducir(e, { tipo: 'comprobar', tiempoMs: 1500 });
+    e = reducir(e, { tipo: 'comprobar', tiempoMs: 1500, respondidoEn: AHORA });
     expect(reducir(e, { tipo: 'teclear', digito: 1 })).toBe(e);
     expect(reducir(e, { tipo: 'borrar' })).toBe(e);
   });
 
   it('no comprueba una respuesta vacía', () => {
     const e = conProblemas(problema(3, 4));
-    expect(reducir(e, { tipo: 'comprobar', tiempoMs: 900 })).toBe(e);
+    expect(reducir(e, { tipo: 'comprobar', tiempoMs: 900, respondidoEn: AHORA })).toBe(e);
   });
 });
 
@@ -97,7 +99,7 @@ describe('comprobar y avanzar', () => {
   it('marca el acierto y guarda el tiempo', () => {
     let e = conProblemas(problema(3, 4), problema(2, 2));
     e = reducir(e, { tipo: 'teclear', digito: 7 });
-    e = reducir(e, { tipo: 'comprobar', tiempoMs: 1834.6 });
+    e = reducir(e, { tipo: 'comprobar', tiempoMs: 1834.6, respondidoEn: AHORA });
 
     expect(e.feedback).toBe('acierto');
     expect(e.respuestas).toMatchObject([{ problema: problema(3, 4), dada: 7, correcta: true, tiempoMs: 1835 }]);
@@ -111,7 +113,7 @@ describe('comprobar y avanzar', () => {
   it('marca el fallo', () => {
     let e = conProblemas(problema(3, 4));
     e = reducir(e, { tipo: 'teclear', digito: 8 });
-    e = reducir(e, { tipo: 'comprobar', tiempoMs: 3000 });
+    e = reducir(e, { tipo: 'comprobar', tiempoMs: 3000, respondidoEn: AHORA });
     expect(e.feedback).toBe('fallo');
     expect(e.respuestas[0]?.correcta).toBe(false);
   });
@@ -136,7 +138,7 @@ describe('avance tras responder', () => {
   it('tras un fallo, «Seguir» pasa al siguiente problema', () => {
     let e = conProblemas(problema(2, 3), problema(4, 4));
     e = reducir(e, { tipo: 'teclear', digito: 9 });
-    e = reducir(e, { tipo: 'comprobar', tiempoMs: 1500 });
+    e = reducir(e, { tipo: 'comprobar', tiempoMs: 1500, respondidoEn: AHORA });
     e = reducir(e, { tipo: 'siguiente' });
 
     expect(e.feedback).toBe('ninguno');
@@ -196,7 +198,7 @@ describe('dominio', () => {
     let e = recibir(estadoInicial('Dobles', 1, [pendiente]), lote([problema(2, 2)]));
     e = responder(e, 4, 1200);
 
-    expect(solicitudParaMotor(e).recientes).toEqual([pendiente, { nivel: 1, correcto: true, tiempoMs: 1200 }]);
+    expect(solicitudParaMotor(e).recientes).toEqual([pendiente, { nivel: 1, correcto: true, tiempoMs: 1200, respondidoEn: AHORA }]);
   });
 
   it('una respuesta dada mientras llegaba el lote sigue sin contar, y las demás no se repiten', () => {
@@ -206,7 +208,7 @@ describe('dominio', () => {
     e = responder(reducir(e, { tipo: 'pedirLote' }), 3, 2000);
     e = recibir(e, lote([problema(5, 5)]), recientes.length);
 
-    expect(solicitudParaMotor(e).recientes).toEqual([{ nivel: 1, correcto: true, tiempoMs: 2000 }]);
+    expect(solicitudParaMotor(e).recientes).toEqual([{ nivel: 1, correcto: true, tiempoMs: 2000, respondidoEn: AHORA }]);
   });
 
   it('si la solicitud se pierde, la siguiente lleva las mismas respuestas', () => {
@@ -269,7 +271,7 @@ describe('problemas a evitar', () => {
   it('envía lo respondido y lo que está en cola, en orden y sin duplicar el que se está corrigiendo', () => {
     let e = responder(conProblemas(problema(1, 2), problema(3, 4), problema(5, 1)), 3);
     e = reducir(e, { tipo: 'teclear', digito: 7 });
-    e = reducir(e, { tipo: 'comprobar', tiempoMs: 1000 });
+    e = reducir(e, { tipo: 'comprobar', tiempoMs: 1000, respondidoEn: AHORA });
 
     expect(vistosParaMotor(e).map((p) => `${p.a}+${p.b}`)).toEqual(['1+2', '3+4', '5+1']);
   });

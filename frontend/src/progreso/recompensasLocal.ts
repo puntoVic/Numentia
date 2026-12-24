@@ -41,6 +41,10 @@ export function leerRecompensas(): Recompensas {
       rachas: filtrar(g.rachas, RETOS, esRacha),
       fugazTerminada: g.fugazTerminada === true,
       fugaces: filtrar(g.fugaces, VELOCIDADES.map((v) => v.id), (n) => esEntero(n, CANTIDAD_MINIMA, CANTIDAD_MAXIMA)),
+      misiones:
+        esEntero(g.misiones?.total, 0) && typeof g.misiones.ultima === 'string'
+          ? { total: g.misiones.total, ultima: g.misiones.ultima }
+          : SIN_RECOMPENSAS.misiones,
       dias:
         esEntero(g.dias?.total, 0) && typeof g.dias.ultimo === 'string'
           ? { total: g.dias.total, ultimo: g.dias.ultimo }

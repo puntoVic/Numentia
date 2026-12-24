@@ -37,7 +37,7 @@ public sealed record SkillMastery
     /// <summary>Con cuántas respuestas se ha calculado: con pocas, el dominio dice todavía poco.</summary>
     public int Respuestas { get; }
 
-    /// <summary>Última vez que la practicó; servirá para proponer el repaso.</summary>
+    /// <summary>Última vez que la practicó: con ella, la misión repasa lo que lleva días sin tocar.</summary>
     public DateTimeOffset? PracticadaEn { get; }
 
     public static SkillMastery Iniciar(SkillId skillId, ParametrosBkt parametros)
