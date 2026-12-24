@@ -1,24 +1,30 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { Resumen } from '../../juego/juego';
+import { type IdPegatina, infoPegatina } from '../../progreso/pegatinas';
+import { Pegatina } from '../album/Pegatina';
 import css from './PantallaResultado.module.css';
 
 const TITULOS = { 3: '¡Increíble!', 2: '¡Muy bien!', 1: '¡Buen trabajo!' } as const;
 
-/** El tercer dato depende del modo: tiempo por problema en los retos, números y velocidad en «Números fugaces». */
 export interface DatoResultado {
   valor: ReactNode;
   etiqueta: string;
+  /** Un récord recién superado. */
+  destacado?: boolean;
 }
 
 interface Props {
   color: string;
   resumen: Resumen;
-  tercerDato: DatoResultado;
+  /** Los que acompañan a los aciertos: dependen del modo de juego. */
+  datos: readonly DatoResultado[];
+  /** Las pegatinas ganadas en esta partida. */
+  pegatinas: readonly IdPegatina[];
   onOtraVez: () => void;
   onMenu: () => void;
 }
 
-export function PantallaResultado({ color, resumen, tercerDato, onOtraVez, onMenu }: Props) {
+export function PantallaResultado({ color, resumen, datos, pegatinas, onOtraVez, onMenu }: Props) {
   return (
     <main className={css.resultado} style={{ '--color': color } as CSSProperties}>
       <div className={css.estrellas} aria-label={`${resumen.estrellas} estrellas de 3`}>
@@ -29,22 +35,32 @@ export function PantallaResultado({ color, resumen, tercerDato, onOtraVez, onMen
 
       <h1 className={css.titulo}>{TITULOS[resumen.estrellas]}</h1>
 
-      <ul className={css.datos}>
-        <li>
-          <strong>
-            {resumen.aciertos}/{resumen.total}
-          </strong>
-          aciertos
-        </li>
-        <li>
-          <strong>{resumen.rachaMaxima}</strong>
-          seguidos
-        </li>
-        <li>
-          <strong>{tercerDato.valor}</strong>
-          {tercerDato.etiqueta}
-        </li>
-      </ul>
+      <div className={css.premios}>
+        <ul className={css.datos}>
+          {[{ valor: `${resumen.aciertos}/${resumen.total}`, etiqueta: 'aciertos' }, ...datos].map((dato: DatoResultado) => (
+            <li key={dato.etiqueta} className={dato.destacado ? css.destacado : undefined}>
+              <strong>{dato.valor}</strong>
+              {dato.etiqueta}
+            </li>
+          ))}
+        </ul>
+
+        {pegatinas.length > 0 && (
+          <section className={css.pegatinas}>
+            <h2>{pegatinas.length === 1 ? '¡Pegatina nueva!' : '¡Pegatinas nuevas!'}</h2>
+            <ul>
+              {pegatinas.map((id) => (
+                <li key={id}>
+                  <span className={css.dibujo}>
+                    <Pegatina id={id} />
+                  </span>
+                  {infoPegatina(id).nombre}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
 
       <div className={css.botones}>
         <button className="boton" onClick={onMenu}>

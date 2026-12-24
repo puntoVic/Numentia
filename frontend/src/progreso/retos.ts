@@ -1,4 +1,4 @@
-import type { Rango, TipoReto } from '../api/contratos';
+import { type Rango, RANGOS, type TipoReto } from '../api/contratos';
 
 /** Los juegos con rango: al entrar se elige hasta qué número. Cada rango es un reto distinto para el motor. */
 export type JuegoConRango = 'SumasHasta' | 'RestasHasta';
@@ -30,6 +30,14 @@ export const juegoDe = (reto: TipoReto): Juego =>
   reto === 'AmigosDel10' || reto === 'Dobles' ? reto : reto.startsWith('Sumas') ? 'SumasHasta' : 'RestasHasta';
 
 export const retoCon = (juego: JuegoConRango, rango: Rango): TipoReto => `${juego}${rango}`;
+
+/** Todos los retos que conoce el motor. */
+export const RETOS: readonly TipoReto[] = [
+  'AmigosDel10',
+  'Dobles',
+  ...RANGOS.map((rango) => retoCon('SumasHasta', rango)),
+  ...RANGOS.map((rango) => retoCon('RestasHasta', rango)),
+];
 
 /** Hasta qué número llega el reto. Los que no tienen rango no pasan de 20. */
 export function numeroMayor(reto: TipoReto): number {

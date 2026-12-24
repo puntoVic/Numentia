@@ -18,7 +18,7 @@ export interface ProgresoReto {
 }
 
 const NIVEL_MINIMO = 1;
-const NIVEL_MAXIMO = 5;
+export const NIVEL_MAXIMO = 5;
 
 const clave = (reto: TipoReto) => `calculo-mental:progreso:${reto}`;
 

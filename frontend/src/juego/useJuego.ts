@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useRef } from 'react';
 import type { TipoReto } from '../api/contratos';
 import { pedirLote } from '../api/motor';
 import { guardarDominio, guardarProgreso, leerDominio, leerProgreso } from '../progreso/progresoLocal';
+import { guardarNivelAlcanzado } from '../progreso/recompensasLocal';
 import {
   cantidadAPedir,
   estadoInicial,
@@ -75,6 +76,13 @@ export function useJuego(reto: TipoReto) {
     guardarProgreso(reto, { nivel: estado.nivel, recientes: estado.sinContar });
     guardarDominio(estado.dominio);
   }, [reto, estado.nivel, estado.sinContar, estado.dominio]);
+
+  // El nivel puede volver a bajar antes de que acabe la partida, pero la pegatina ya está ganada.
+  useEffect(() => {
+    if (estado.nivel !== null) {
+      guardarNivelAlcanzado(reto, estado.nivel);
+    }
+  }, [reto, estado.nivel]);
 
   const teclear = useCallback((digito: number) => despachar({ tipo: 'teclear', digito }), []);
   const borrar = useCallback(() => despachar({ tipo: 'borrar' }), []);

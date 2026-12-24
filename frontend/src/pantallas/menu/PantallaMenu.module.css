@@ -16,17 +16,16 @@
   line-height: 1.15;
 }
 
-/* Cinco tarjetas iguales: tres arriba y dos centradas debajo. */
+/* Seis tarjetas iguales en dos filas: los cinco juegos y el álbum. */
 .rejilla {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: 1fr;
   gap: 3.5dvh 2.5vw;
 }
 
 .tarjeta {
   container-type: inline-size;
-  grid-column: span 2;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -41,13 +40,32 @@
   transition: transform 100ms ease, box-shadow 100ms ease;
 }
 
-.tarjeta:nth-child(4) {
-  grid-column: 2 / span 2;
-}
-
 .tarjeta:active {
   transform: translateY(6px) scale(0.98);
   box-shadow: 0 2px 0 rgb(35 38 74 / 0.08);
+}
+
+.album {
+  --color: var(--oro);
+  --opacidad-falta: 0.6;
+  color: #fff;
+  background: var(--tinta);
+}
+
+.album .frase {
+  color: #d3d7f0;
+}
+
+.album .ejemplo {
+  display: flex;
+  gap: 0.12em;
+}
+
+.nuevas {
+  padding: 0 0.5em;
+  border-radius: 999px;
+  color: var(--tinta);
+  background: var(--oro);
 }
 
 /* También limitado por el ancho de la tarjeta: «13 − ? = 7» y «667 + 258» caben siempre en una línea. */
@@ -85,13 +103,11 @@
 @media (orientation: portrait) {
   .rejilla {
     grid-template-columns: minmax(0, 1fr);
-    gap: clamp(12px, 1.6dvh, 24px);
+    gap: clamp(10px, 1.2dvh, 20px);
   }
 
-  .tarjeta,
-  .tarjeta:nth-child(4) {
+  .tarjeta {
     display: grid;
-    grid-column: 1;
     grid-template-columns: 40% minmax(0, 1fr);
     align-content: center;
     align-items: center;
@@ -117,6 +133,27 @@
 
   .pie {
     font-size: clamp(16px, 2dvh, 24px);
+  }
+}
+
+/* Móvil de pie: el álbum, en una línea, para que se vea sin desplazar. */
+@media (orientation: portrait) and (max-width: 480px) {
+  .rejilla {
+    grid-template-rows: repeat(5, 1fr) auto;
+    gap: 10px;
+  }
+
+  .tarjeta {
+    padding: 5px 10px 6px;
+    border-top-width: 8px;
+  }
+
+  .album .ejemplo {
+    grid-row: span 2;
+  }
+
+  .album .frase {
+    display: none;
   }
 }
 

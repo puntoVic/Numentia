@@ -1,9 +1,11 @@
 .resultado {
   height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   gap: 3.5dvh;
   padding: 4dvh 4vw;
 }
@@ -42,6 +44,14 @@
   color: var(--color);
 }
 
+.premios {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 2dvh 2vw;
+}
+
 .datos {
   display: flex;
   gap: 2vw;
@@ -52,8 +62,9 @@
 
 .datos li {
   display: grid;
+  align-content: center;
   justify-items: center;
-  min-width: 18vw;
+  min-width: 15vw;
   padding: 2dvh 2vw;
   border-radius: var(--radio);
   font-size: clamp(18px, 3.2dvh, 26px);
@@ -65,6 +76,56 @@
 .datos strong {
   font-size: clamp(32px, 7dvh, 56px);
   color: var(--tinta);
+}
+
+.datos .destacado {
+  color: #6b4a00;
+  background: #fff3cf;
+  outline: 4px solid var(--oro);
+}
+
+.pegatinas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1dvh;
+  padding: 1.4dvh 1.6vw;
+  border-radius: var(--radio);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+
+.pegatinas h2 {
+  margin: 0;
+  font-size: clamp(16px, 3dvh, 24px);
+  line-height: 1.15;
+}
+
+.pegatinas ul {
+  display: flex;
+  gap: 1.2vw;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pegatinas li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  max-width: 7em;
+  text-align: center;
+  font-size: clamp(15px, 2.4dvh, 20px);
+  line-height: 1.15;
+}
+
+/* Aparece la última, cuando ya han salido las estrellas. */
+.dibujo {
+  display: flex;
+  font-size: clamp(48px, 11dvh, 92px);
+  animation: aparecer 600ms 900ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
 }
 
 .botones {
@@ -86,6 +147,32 @@
 
   .datos strong {
     font-size: 28px;
+  }
+
+  .premios {
+    flex-wrap: nowrap;
+    gap: 14px;
+  }
+
+  .datos li {
+    min-width: 104px;
+  }
+
+  .pegatinas {
+    padding: 6px 14px;
+    gap: 2px;
+  }
+
+  .pegatinas ul {
+    gap: 10px;
+  }
+
+  .pegatinas li {
+    font-size: 14px;
+  }
+
+  .dibujo {
+    font-size: 40px;
   }
 }
 
