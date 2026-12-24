@@ -3,6 +3,7 @@ import type { TipoReto } from './api/contratos';
 import { mantenerServidorDespierto } from './api/cliente';
 import type { ConfigFugaz } from './juego/fugaz';
 import { type Respuesta, type Resumen, resumir } from './juego/juego';
+import { useReservas } from './juego/reponer';
 import { sonarSubidaNivel } from './juego/sonidos';
 import type { IdPegatina } from './progreso/pegatinas';
 import { guardarConfigFugaz, guardarRango, leerConfigFugaz } from './progreso/progresoLocal';
@@ -43,6 +44,7 @@ export function App() {
 
   useEffect(mantenerServidorDespierto, []);
   useActualizacion(pantalla.tipo === 'menu');
+  useReservas(pantalla.tipo === 'juego' || pantalla.tipo === 'mision' || pantalla.tipo === 'fugaz');
 
   const jugar = (reto: TipoReto) =>
     setPantalla({ tipo: 'juego', reto, partida: Date.now(), antes: conseguidas(leerRecompensas()) });

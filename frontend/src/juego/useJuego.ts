@@ -3,6 +3,7 @@ import type { TipoReto } from '../api/contratos';
 import { pedirLote } from '../api/motor';
 import { guardarDominio, guardarProgreso, leerDominio, leerProgreso } from '../progreso/progresoLocal';
 import { guardarNivelAlcanzado } from '../progreso/recompensasLocal';
+import { gastarDeReserva, leerReserva } from '../progreso/reservaLocal';
 import { cantidadAPedir, estadoInicial, reducir, solicitudParaMotor } from './juego';
 import { sonarSubidaNivel } from './sonidos';
 import { usePartida } from './usePartida';
@@ -13,11 +14,12 @@ const DURACION_CELEBRACION_MS = 2200;
 export function useJuego(reto: TipoReto) {
   const [estado, despachar] = useReducer(reducir, reto, (r) => {
     const progreso = leerProgreso(r);
-    return estadoInicial(r, progreso.nivel, progreso.recientes, leerDominio());
+    return estadoInicial(r, progreso.nivel, progreso.recientes, leerDominio(), leerReserva(r));
   });
 
   const partida = usePartida(estado, despachar);
   const peticionEnCurso = useRef(false);
+  const revisadas = useRef(0);
   const cantidad = cantidadAPedir(estado);
 
   // Pedir lotes por adelantado, para que el siguiente problema ya esté en la tablet.
@@ -51,6 +53,15 @@ export function useJuego(reto: TipoReto) {
     guardarProgreso(reto, { nivel: estado.nivel, recientes: estado.sinContar });
     guardarDominio(estado.dominio);
   }, [reto, estado.nivel, estado.sinContar, estado.dominio]);
+
+  useEffect(() => {
+    for (const { problema } of estado.respuestas.slice(revisadas.current)) {
+      if (problema.deReserva) {
+        gastarDeReserva(reto, problema);
+      }
+    }
+    revisadas.current = estado.respuestas.length;
+  }, [reto, estado.respuestas]);
 
   // El nivel puede volver a bajar antes de que acabe la partida, pero la pegatina ya está ganada.
   useEffect(() => {

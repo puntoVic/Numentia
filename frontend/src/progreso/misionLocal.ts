@@ -30,6 +30,10 @@ export function retosQueFaltan(): number {
   return Math.max(0, RETOS_PARA_MISION - respondidos.length);
 }
 
+/** Cuántas respuestas ha dado, contadas o no. Solo sirve para saber si ha jugado desde la última vez que se miró. */
+export const respuestasDadas = (): number =>
+  leerDominio().reduce((suma, d) => suma + d.respuestas, 0) + RETOS.reduce((suma, reto) => suma + leerProgreso(reto).recientes.length, 0);
+
 export const solicitudDeMision = (): SolicitudMision => ({
   // Si un reto acumula muchas respuestas sin contar, las últimas son las que mejor dicen cómo va.
   retos: retosJugados().map(({ reto, recientes }) => ({ reto, recientes: recientes.slice(-MAXIMO_SIN_CONTAR) })),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DominioHabilidad, Problema, RespuestaLote } from '../api/contratos';
+import type { DominioHabilidad, EjercicioMision, Problema, RespuestaLote } from '../api/contratos';
 import {
   cantidadAPedir,
   estadoInicial,
@@ -188,6 +188,57 @@ describe('lotes del motor', () => {
     const e = recibir(conProblemas(problema(1, 2)), { ...lote([problema(3, 4)]), apoyo: 'Semitransparente' });
 
     expect(e.cola.map((p) => p.apoyo)).toEqual(['Completo', 'Semitransparente']);
+  });
+});
+
+describe('reserva de la tablet', () => {
+  const guardados = Array.from({ length: PROBLEMAS_POR_PARTIDA }, (_, i): EjercicioMision => ({
+    reto: 'SumasHasta10',
+    apoyo: 'Abstracto',
+    problema: problema(1, i),
+  }));
+  const conReserva = () => estadoInicial('SumasHasta10', 1, [], [], guardados);
+  const enunciados = (estado: EstadoJuego) => estado.cola.map((p) => p.enunciado);
+
+  it('se empieza a jugar sin esperar, y el lote se pide igual que sin ella', () => {
+    const e = conReserva();
+
+    expect(e.cola[0]?.enunciado).toBe('1 + 0 = ?');
+    expect(cantidadAPedir(e)).toBe(cantidadAPedir(estadoInicial('SumasHasta10', 1)));
+    expect(solicitudParaMotor(e).evitar).toEqual([{ a: 1, operador: 'Suma', b: 0, incognita: 'Resultado' }]);
+  });
+
+  it('el lote ocupa su sitio al llegar, sin quitar el problema que está en pantalla ni lo tecleado', () => {
+    const antes = reducir(responder(reducir(conReserva(), { tipo: 'pedirLote' }), 1), { tipo: 'teclear', digito: 2 });
+    const e = recibir(antes, lote([problema(5, 2), problema(5, 3)], 2));
+
+    expect(enunciados(e)).toEqual(['1 + 1 = ?', '5 + 2 = ?', '5 + 3 = ?']);
+    expect(e.cola[0]).toBe(antes.cola[0]); // El mismo objeto: si cambiara, el cronómetro volvería a empezar.
+    expect(e.entrada).toBe('2');
+    expect(vistosParaMotor(e)).toHaveLength(4);
+  });
+
+  it('las respuestas dadas mientras llegaba el lote siguen sin contar', () => {
+    const e = recibir(responder(reducir(conReserva(), { tipo: 'pedirLote' }), 1), lote([problema(5, 2)]));
+
+    expect(e.sinContar).toHaveLength(1);
+  });
+
+  it('no repite dos veces seguidas un problema que el motor no sabía que había salido', () => {
+    const e = recibir(responder(reducir(conReserva(), { tipo: 'pedirLote' }), 1), lote([problema(1, 1), problema(5, 3)]));
+
+    expect(enunciados(e)).toEqual(['1 + 1 = ?', '5 + 3 = ?', '1 + 1 = ?']);
+  });
+
+  it('sin servidor se puede terminar la partida entera', () => {
+    let e = reducir(reducir(conReserva(), { tipo: 'pedirLote' }), { tipo: 'errorLote' });
+    for (let i = 0; i < PROBLEMAS_POR_PARTIDA; i++) {
+      expect(cantidadAPedir(e)).toBe(0);
+      e = responder(e, 1 + i);
+    }
+
+    expect(partidaTerminada(e)).toBe(true);
+    expect(e.sinContar).toHaveLength(PROBLEMAS_POR_PARTIDA);
   });
 });
 
