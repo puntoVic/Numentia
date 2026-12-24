@@ -1,21 +1,18 @@
-// Infraestructura de producción: los dos contenedores del ADR 0001 y Cosmos DB, a coste 0
+// Infraestructura de producción: el contenedor de la API (ADR 0006) y Cosmos DB, a coste 0
 // con las concesiones gratuitas de Azure (decisiones en el ADR 0003).
 //
 // La despliega el pipeline en cada push a main. A mano:
-//   az deployment group create -g rg-numentia -f infra/main.bicep -p imagenApi=... imagenMotor=... origenPwa=...
+//   az deployment group create -g rg-numentia -f infra/main.bicep -p imagenApi=... origenPwa=...
 
 targetScope = 'resourceGroup'
 
 @description('Región de todos los recursos. Por defecto, la del grupo de recursos.')
 param ubicacion string = resourceGroup().location
 
-@description('Imagen del gateway, por ejemplo ghcr.io/usuario/numentia-api:<commit>.')
+@description('Imagen de la API, por ejemplo ghcr.io/usuario/numentia-api:<commit>.')
 param imagenApi string
 
-@description('Imagen del motor, por ejemplo ghcr.io/usuario/numentia-motor:<commit>.')
-param imagenMotor string
-
-@description('Origen de la PWA que el gateway acepta por CORS, sin barra final. Por ejemplo https://numentia.pages.dev.')
+@description('Origen de la PWA que la API acepta por CORS, sin barra final. Por ejemplo https://numentia.pages.dev.')
 param origenPwa string
 
 @description('gratis: nivel gratuito (solo una cuenta por suscripción, 1000 RU/s). serverless: pago por uso, para cuando el nivel gratuito ya está ocupado. No se puede cambiar después de crear la cuenta.')
@@ -39,7 +36,7 @@ var cosmosGratis = modoCosmos == 'gratis'
 // Rol integrado de Cosmos DB «Data Contributor»: leer y escribir documentos, nada de administración.
 var rolDatosCosmos = '00000000-0000-0000-0000-000000000002'
 
-// Solo hace falta autenticarse en ghcr.io si las imágenes son privadas.
+// Solo hace falta autenticarse en ghcr.io si la imagen es privada.
 var imagenesPrivadas = !empty(tokenGhcr)
 var registros = imagenesPrivadas
   ? [
@@ -91,7 +88,7 @@ resource cosmos 'Microsoft.DocumentDB/databaseAccounts@2024-11-15' = {
       consistencyPolicy: {
         defaultConsistencyLevel: 'Session'
       }
-      // Sin claves de acceso: solo identidades de Entra ID con rol de datos (la del gateway).
+      // Sin claves de acceso: solo identidades de Entra ID con rol de datos (la de la API).
       disableLocalAuth: true
     },
     cosmosGratis
@@ -146,39 +143,6 @@ resource entorno 'Microsoft.App/managedEnvironments@2024-03-01' = {
   }
 }
 
-// El nombre «motor» es también su dirección dentro del entorno: el gateway lo llama en http://motor.
-resource motor 'Microsoft.App/containerApps@2024-03-01' = {
-  name: 'motor'
-  location: ubicacion
-  properties: {
-    environmentId: entorno.id
-    workloadProfileName: 'Consumption'
-    configuration: {
-      activeRevisionsMode: 'Single'
-      ingress: {
-        // Solo accesible desde dentro del entorno.
-        external: false
-        targetPort: 8080
-        transport: 'auto'
-        // Por HTTP sin redirigir a HTTPS: el tráfico no sale del entorno.
-        allowInsecure: true
-      }
-      registries: registros
-      secrets: secretos
-    }
-    template: {
-      containers: [
-        {
-          name: 'motor'
-          image: imagenMotor
-          resources: recursosContenedor
-        }
-      ]
-      scale: escala
-    }
-  }
-}
-
 resource api 'Microsoft.App/containerApps@2024-03-01' = {
   name: 'api'
   location: ubicacion
@@ -227,7 +191,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
   }
 }
 
-// El gateway puede leer y escribir documentos, pero solo en su base de datos.
+// La API puede leer y escribir documentos, pero solo en su base de datos.
 resource accesoDatosApi 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments@2024-11-15' = {
   parent: cosmos
   name: guid(cosmos.id, api.id, rolDatosCosmos)
@@ -238,7 +202,7 @@ resource accesoDatosApi 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignment
   }
 }
 
-@description('URL pública del gateway: la que usa la PWA (VITE_API_URL).')
+@description('URL pública de la API: la que usa la PWA (VITE_API_URL).')
 output urlApi string = 'https://${api.properties.configuration.ingress.fqdn}'
 
 @description('Endpoint de Cosmos DB.')

@@ -3,8 +3,8 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-// En local, Vite reenvía /api y /health al gateway .NET: sin CORS y con la misma URL que en producción.
-const gatewayLocal = 'http://localhost:5100';
+// En local, Vite reenvía /api y /health a la API .NET: sin CORS y con la misma URL que en producción.
+const apiLocal = 'http://localhost:5100';
 
 export default defineConfig({
   plugins: [
@@ -39,8 +39,8 @@ export default defineConfig({
   ],
   server: {
     proxy: {
-      '/api': gatewayLocal,
-      '/health': gatewayLocal,
+      '/api': apiLocal,
+      '/health': apiLocal,
     },
   },
   test: {

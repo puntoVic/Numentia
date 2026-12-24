@@ -1,8 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# Una sola receta para los dos contenedores del ADR 0001. Se elige cuál con --target:
-#   docker build --target api   -t numentia-api   backend
-#   docker build --target motor -t numentia-motor backend
+# El único contenedor del backend (ADR 0006): docker build -t numentia-api backend
 #
 # Las pruebas no se ejecutan aquí: las pasa el pipeline antes de construir las imágenes.
 
@@ -19,28 +17,16 @@ COPY src/CalculoMental.Application/CalculoMental.Application.csproj       src/Ca
 COPY src/CalculoMental.Infrastructure/CalculoMental.Infrastructure.csproj src/CalculoMental.Infrastructure/
 COPY src/CalculoMental.Api/CalculoMental.Api.csproj                       src/CalculoMental.Api/
 COPY src/CalculoMental.Motor/CalculoMental.Motor.csproj                   src/CalculoMental.Motor/
-RUN dotnet restore src/CalculoMental.Api/CalculoMental.Api.csproj \
- && dotnet restore src/CalculoMental.Motor/CalculoMental.Motor.csproj
+RUN dotnet restore src/CalculoMental.Api/CalculoMental.Api.csproj
 
 COPY src/ src/
-
-FROM compilacion AS publicacion-api
 RUN dotnet publish src/CalculoMental.Api/CalculoMental.Api.csproj -c Release --no-restore -o /app
-
-FROM compilacion AS publicacion-motor
-RUN dotnet publish src/CalculoMental.Motor/CalculoMental.Motor.csproj -c Release --no-restore -o /app
 
 # ── Ejecución ────────────────────────────────────────────────────────────────────────────────
 # Ubuntu «chiseled»: sin shell ni gestor de paquetes, usuario sin privilegios (app) y puerto 8080.
 # Sin ICU (cultura invariante): el código ya formatea con CultureInfo.InvariantCulture.
-FROM mcr.microsoft.com/dotnet/aspnet:${VERSION_DOTNET}-noble-chiseled AS ejecucion
+FROM mcr.microsoft.com/dotnet/aspnet:${VERSION_DOTNET}-noble-chiseled
 WORKDIR /app
 EXPOSE 8080
-
-FROM ejecucion AS motor
-COPY --from=publicacion-motor /app .
-ENTRYPOINT ["dotnet", "CalculoMental.Motor.dll"]
-
-FROM ejecucion AS api
-COPY --from=publicacion-api /app .
+COPY --from=compilacion /app .
 ENTRYPOINT ["dotnet", "CalculoMental.Api.dll"]

@@ -7,17 +7,19 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace CalculoMental.Motor.Tests;
+namespace CalculoMental.Api.Tests;
 
 /// <summary>El lote de problemas por HTTP, tal como lo pide la tablet. El JSON se escribe a mano: es el contrato.</summary>
 public sealed class LoteAdaptativoTests : IDisposable
 {
+    private const string Ruta = "/api/motor/problemas/lote";
+
     private static readonly DateTimeOffset Ahora = new(2026, 12, 22, 17, 0, 0, TimeSpan.Zero);
 
-    private readonly WebApplicationFactory<Program> _motor = new WebApplicationFactory<Program>().WithWebHostBuilder(web =>
+    private readonly WebApplicationFactory<Program> _api = new WebApplicationFactory<Program>().WithWebHostBuilder(web =>
         web.ConfigureTestServices(servicios => servicios.AddSingleton<TimeProvider>(new RelojParado())));
 
-    public void Dispose() => _motor.Dispose();
+    public void Dispose() => _api.Dispose();
 
     // ── La app ya publicada: manda sus últimas respuestas y no sabe nada del dominio ──
 
@@ -126,10 +128,10 @@ public sealed class LoteAdaptativoTests : IDisposable
     [InlineData("""{ "reto": "Dobles", "nivel": 1, "evitar": [null] }""")]
     public async Task Unos_datos_no_validos_dan_400_y_no_un_error_del_servidor(string json)
     {
-        using var cliente = _motor.CreateClient();
+        using var cliente = _api.CreateClient();
         using var cuerpo = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
 
-        using var respuesta = await cliente.PostAsync("/problemas/lote", cuerpo, TestContext.Current.CancellationToken);
+        using var respuesta = await cliente.PostAsync(Ruta, cuerpo, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
     }
@@ -139,7 +141,7 @@ public sealed class LoteAdaptativoTests : IDisposable
     [Fact]
     public void Los_valores_de_appsettings_son_los_del_codigo()
     {
-        var configuracion = _motor.Services.GetRequiredService<IConfiguration>().GetRequiredSection("Bkt");
+        var configuracion = _api.Services.GetRequiredService<IConfiguration>().GetRequiredSection("Bkt");
 
         Assert.Equal(typeof(ReglasBkt).GetProperties().Count(p => p.CanWrite), configuracion.GetChildren().Count());
         Assert.Equal(new ReglasBkt(), configuracion.Get<ReglasBkt>());
@@ -155,8 +157,8 @@ public sealed class LoteAdaptativoTests : IDisposable
 
     private async Task<Lote> PedirAsync(object solicitud)
     {
-        using var cliente = _motor.CreateClient();
-        using var respuesta = await cliente.PostAsJsonAsync("/problemas/lote", solicitud, TestContext.Current.CancellationToken);
+        using var cliente = _api.CreateClient();
+        using var respuesta = await cliente.PostAsJsonAsync(Ruta, solicitud, TestContext.Current.CancellationToken);
 
         Assert.True(respuesta.IsSuccessStatusCode, await respuesta.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         return (await respuesta.Content.ReadFromJsonAsync<Lote>(TestContext.Current.CancellationToken))!;

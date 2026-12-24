@@ -1,7 +1,7 @@
 using CalculoMental.Domain.Comun;
 using Microsoft.AspNetCore.Diagnostics;
 
-namespace CalculoMental.Motor;
+namespace CalculoMental.Api;
 
 /// <summary>
 /// Convierte los errores causados por la propia solicitud en un 400 con ProblemDetails, en vez de un 500:

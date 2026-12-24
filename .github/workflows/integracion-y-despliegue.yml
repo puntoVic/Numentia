@@ -1,7 +1,7 @@
 # Integración continua en cada push y pull request; despliegue a producción solo desde main.
 #
 #   backend ─┐
-#   pwa ─────┼─► imagenes (ghcr.io) ─► azure (Container Apps + Cosmos DB) ─► cloudflare (PWA)
+#   pwa ─────┼─► imagen (ghcr.io) ─► azure (Container Apps + Cosmos DB) ─► cloudflare (PWA)
 #   infra ───┘
 #
 # Configuración necesaria en GitHub (entorno «PROD»): ver docs/arquitectura/despliegue.md.
@@ -65,11 +65,15 @@ jobs:
         run: |
           az bicep install
           az bicep build --file infra/main.bicep --stdout > /dev/null
+      - name: Construir la imagen, sin publicarla
+        # En main la construye el trabajo «imagen»; aquí se ve antes de unir si la receta falla.
+        if: github.event_name == 'pull_request'
+        run: docker build backend
 
   # ── Despliegue (solo main) ───────────────────────────────────────────────────────────────
 
-  imagenes:
-    name: Imágenes Docker
+  imagen:
+    name: Imagen Docker
     needs: [backend, pwa, infra]
     # Interruptor: no se publica nada hasta que Azure, Cloudflare y GitHub están configurados.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DESPLIEGUE_ACTIVO == 'true'
@@ -78,50 +82,34 @@ jobs:
       contents: read
       packages: write
     outputs:
-      api: ${{ steps.nombres.outputs.api }}
-      motor: ${{ steps.nombres.outputs.motor }}
+      api: ${{ steps.nombre.outputs.api }}
     steps:
       - uses: actions/checkout@v7
-      - name: Nombrar las imágenes con el commit
-        id: nombres
+      - name: Nombrar la imagen con el commit
+        id: nombre
         # ghcr.io exige minúsculas en el nombre del propietario.
-        run: |
-          base="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/numentia"
-          echo "api=${base}-api:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
-          echo "motor=${base}-motor:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+        run: echo "api=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/numentia-api:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Motor
+      - name: Construir y publicar
         uses: docker/build-push-action@v7
         with:
           context: backend
-          target: motor
           push: true
-          tags: ${{ steps.nombres.outputs.motor }}
+          tags: ${{ steps.nombre.outputs.api }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           # Sin atestaciones: solo la imagen, que es lo que Container Apps sabe descargar.
-          provenance: false
-          cache-from: type=gha,scope=motor
-          cache-to: type=gha,scope=motor,mode=max
-      - name: Gateway
-        uses: docker/build-push-action@v7
-        with:
-          context: backend
-          target: api
-          push: true
-          tags: ${{ steps.nombres.outputs.api }}
-          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           provenance: false
           cache-from: type=gha,scope=api
           cache-to: type=gha,scope=api,mode=max
 
   azure:
     name: Azure Container Apps
-    needs: imagenes
+    needs: imagen
     runs-on: ubuntu-latest
     environment: PROD
     permissions:
@@ -136,15 +124,14 @@ jobs:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - name: Desplegar infraestructura y contenedores
+      - name: Desplegar infraestructura y contenedor
         id: despliegue
         env:
           GRUPO_RECURSOS: ${{ vars.AZURE_GRUPO_RECURSOS }}
-          IMAGEN_API: ${{ needs.imagenes.outputs.api }}
-          IMAGEN_MOTOR: ${{ needs.imagenes.outputs.motor }}
+          IMAGEN_API: ${{ needs.imagen.outputs.api }}
           ORIGEN_PWA: ${{ vars.URL_PWA }}
           MODO_COSMOS: ${{ vars.COSMOS_MODO || 'gratis' }}
-          # Solo si las imágenes de ghcr.io son privadas (ver docs/arquitectura/despliegue.md).
+          # Solo si la imagen de ghcr.io es privada (ver docs/arquitectura/despliegue.md).
           TOKEN_GHCR: ${{ secrets.GHCR_TOKEN_LECTURA }}
         run: |
           url=$(az deployment group create \
@@ -153,7 +140,6 @@ jobs:
             --template-file infra/main.bicep \
             --parameters \
               imagenApi="$IMAGEN_API" \
-              imagenMotor="$IMAGEN_MOTOR" \
               origenPwa="$ORIGEN_PWA" \
               modoCosmos="$MODO_COSMOS" \
               usuarioGhcr="$GITHUB_REPOSITORY_OWNER" \
@@ -161,14 +147,15 @@ jobs:
             --query properties.outputs.urlApi.value \
             --output tsv)
           echo "url-api=$url" >> "$GITHUB_OUTPUT"
-          echo "Gateway: $url" >> "$GITHUB_STEP_SUMMARY"
-      - name: Comprobar que el gateway y el motor responden
+          echo "API: $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Comprobar que la API responde y genera problemas
         env:
           URL_API: ${{ steps.despliegue.outputs.url-api }}
-        # La primera petición despierta los contenedores: hay que darles unos segundos.
+        # La primera petición despierta el contenedor: hay que darle unos segundos.
         run: |
           curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors --max-time 60 "$URL_API/health"
-          curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors --max-time 60 "$URL_API/api/motor/health"
+          curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors --max-time 60 \
+            --json '{ "reto": "Dobles", "cantidad": 1 }' "$URL_API/api/motor/problemas/lote"
 
   cloudflare:
     name: PWA en Cloudflare Pages
@@ -186,7 +173,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
         working-directory: frontend
-      - name: Compilar con la URL del gateway
+      - name: Compilar con la URL de la API
         run: npm run build
         working-directory: frontend
         env:
