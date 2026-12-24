@@ -1,10 +1,15 @@
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import type { TipoReto } from './api/contratos';
 import { mantenerServidorDespierto } from './api/cliente';
 import type { ConfigFugaz } from './juego/fugaz';
-import type { Resumen } from './juego/juego';
+import { type Respuesta, type Resumen, resumir } from './juego/juego';
+import { sonarSubidaNivel } from './juego/sonidos';
+import type { IdPegatina } from './progreso/pegatinas';
 import { guardarConfigFugaz, guardarRango, leerConfigFugaz } from './progreso/progresoLocal';
+import { conseguidas, type MarcaRecord, marcarVistas, type Recompensas, sinVer, terminarFugaz, terminarReto } from './progreso/recompensas';
+import { diaDeHoy, guardarRecompensas, leerRecompensas, pedirQueNoSeBorre } from './progreso/recompensasLocal';
 import { JUEGO_FUGAZ, type JuegoConRango, juegoDe, JUEGOS, retoCon } from './progreso/retos';
+import { PantallaAlbum } from './pantallas/album/PantallaAlbum';
 import { PantallaConfigFugaz } from './pantallas/fugaz/PantallaConfigFugaz';
 import { PantallaFugaz } from './pantallas/fugaz/PantallaFugaz';
 import { Planeta } from './pantallas/fugaz/Planeta';
@@ -13,28 +18,62 @@ import { PantallaMenu } from './pantallas/menu/PantallaMenu';
 import { PantallaElegirRango } from './pantallas/rango/PantallaElegirRango';
 import { type DatoResultado, PantallaResultado } from './pantallas/resultado/PantallaResultado';
 
-/** De dónde viene un resultado: para «¡Otra vez!» y para su color. */
-type Origen = { modo: 'reto'; reto: TipoReto } | { modo: 'fugaz'; config: ConfigFugaz };
+/** De dónde viene un resultado: para «¡Otra vez!», para su color y para sus datos. */
+type Origen =
+  | { modo: 'reto'; reto: TipoReto; seguidos: number; record: MarcaRecord }
+  | { modo: 'fugaz'; config: ConfigFugaz; record: MarcaRecord | null };
 
 // Pocas pantallas: no hace falta un router. `partida` fuerza una partida nueva al pulsar «¡Otra vez!».
+// `antes` son las pegatinas que ya tenía al empezar: las que sobren al terminar se han ganado en la partida.
 type Pantalla =
   | { tipo: 'menu' }
   | { tipo: 'rango'; juego: JuegoConRango }
-  | { tipo: 'juego'; reto: TipoReto; partida: number }
+  | { tipo: 'album'; conseguidas: IdPegatina[]; nuevas: IdPegatina[] }
+  | { tipo: 'juego'; reto: TipoReto; partida: number; antes: IdPegatina[] }
   | { tipo: 'configFugaz' }
-  | { tipo: 'fugaz'; config: ConfigFugaz; partida: number }
-  | { tipo: 'resultado'; origen: Origen; resumen: Resumen };
+  | { tipo: 'fugaz'; config: ConfigFugaz; partida: number; antes: IdPegatina[] }
+  | { tipo: 'resultado'; origen: Origen; resumen: Resumen; pegatinas: IdPegatina[] };
 
 export function App() {
   const [pantalla, setPantalla] = useState<Pantalla>({ tipo: 'menu' });
 
   useEffect(mantenerServidorDespierto, []);
 
-  const jugar = (reto: TipoReto) => setPantalla({ tipo: 'juego', reto, partida: Date.now() });
+  const jugar = (reto: TipoReto) =>
+    setPantalla({ tipo: 'juego', reto, partida: Date.now(), antes: conseguidas(leerRecompensas()) });
   const jugarFugaz = (config: ConfigFugaz) => {
     guardarConfigFugaz(config);
-    setPantalla({ tipo: 'fugaz', config, partida: Date.now() });
+    setPantalla({ tipo: 'fugaz', config, partida: Date.now(), antes: conseguidas(leerRecompensas()) });
   };
+
+  const abrirAlbum = () => {
+    const recompensas = leerRecompensas();
+    const nuevas = sinVer(recompensas);
+    guardarRecompensas(marcarVistas(recompensas, nuevas));
+    setPantalla({ tipo: 'album', conseguidas: conseguidas(recompensas), nuevas });
+  };
+
+  /** Guarda lo que deja la partida y enseña el resultado, con las pegatinas ganadas en ella. */
+  const mostrarResultado = (recompensas: Recompensas, origen: Origen, resumen: Resumen, antes: IdPegatina[]) => {
+    const pegatinas = conseguidas(recompensas).filter((id) => !antes.includes(id));
+    guardarRecompensas(marcarVistas(recompensas, pegatinas));
+    pedirQueNoSeBorre();
+    if (pegatinas.length > 0) {
+      sonarSubidaNivel();
+    }
+    setPantalla({ tipo: 'resultado', origen, resumen, pegatinas });
+  };
+
+  const terminarPartida = (reto: TipoReto, respuestas: readonly Respuesta[], antes: IdPegatina[]) => {
+    const { recompensas, seguidos, record } = terminarReto(leerRecompensas(), reto, respuestas.map((r) => r.correcta), diaDeHoy());
+    mostrarResultado(recompensas, { modo: 'reto', reto, seguidos, record }, resumir(respuestas), antes);
+  };
+
+  const terminarPartidaFugaz = (config: ConfigFugaz, resumen: Resumen, antes: IdPegatina[]) => {
+    const { recompensas, record } = terminarFugaz(leerRecompensas(), config, resumen.aciertos, diaDeHoy());
+    mostrarResultado(recompensas, { modo: 'fugaz', config, record }, resumen, antes);
+  };
+
   const irAlMenu = () => setPantalla({ tipo: 'menu' });
 
   return (
@@ -44,7 +83,12 @@ export function App() {
           onElegir={jugar}
           onElegirRango={(juego) => setPantalla({ tipo: 'rango', juego })}
           onFugaz={() => setPantalla({ tipo: 'configFugaz' })}
+          onAlbum={abrirAlbum}
         />
+      )}
+
+      {pantalla.tipo === 'album' && (
+        <PantallaAlbum conseguidas={pantalla.conseguidas} nuevas={pantalla.nuevas} onSalir={irAlMenu} />
       )}
 
       {pantalla.tipo === 'rango' && (
@@ -63,7 +107,7 @@ export function App() {
           key={pantalla.partida}
           reto={pantalla.reto}
           onSalir={irAlMenu}
-          onTerminar={(resumen) => setPantalla({ tipo: 'resultado', origen: { modo: 'reto', reto: pantalla.reto }, resumen })}
+          onTerminar={(respuestas) => terminarPartida(pantalla.reto, respuestas, pantalla.antes)}
         />
       )}
 
@@ -74,7 +118,7 @@ export function App() {
           key={pantalla.partida}
           config={pantalla.config}
           onSalir={irAlMenu}
-          onTerminar={(resumen) => setPantalla({ tipo: 'resultado', origen: { modo: 'fugaz', config: pantalla.config }, resumen })}
+          onTerminar={(resumen) => terminarPartidaFugaz(pantalla.config, resumen, pantalla.antes)}
         />
       )}
 
@@ -82,6 +126,7 @@ export function App() {
         <PantallaResultado
           {...presentacion(pantalla.origen, pantalla.resumen)}
           resumen={pantalla.resumen}
+          pegatinas={pantalla.pegatinas}
           onOtraVez={() => {
             const { origen } = pantalla;
             if (origen.modo === 'reto') jugar(origen.reto);
@@ -94,17 +139,32 @@ export function App() {
   );
 }
 
-/** Color y tercer dato del resultado según el modo. */
-function presentacion(origen: Origen, resumen: Resumen): { color: string; tercerDato: DatoResultado } {
+/** Color y datos del resultado según el modo. El tiempo no se enseña: invitaría a correr en vez de pensar. */
+function presentacion(origen: Origen, resumen: Resumen): { color: string; datos: DatoResultado[] } {
   if (origen.modo === 'reto') {
-    const segundos = (resumen.tiempoMedioMs / 1000).toLocaleString('es', { maximumFractionDigits: 1 });
-    return { color: JUEGOS[juegoDe(origen.reto)].color, tercerDato: { valor: `${segundos} s`, etiqueta: 'por problema' } };
+    return {
+      color: JUEGOS[juegoDe(origen.reto)].color,
+      datos: [{ valor: origen.seguidos, etiqueta: 'seguidos' }, datoRecord(origen.record, origen.record.valor)],
+    };
   }
-  const { velocidad, cantidad } = origen.config;
-  const valor = (
+
+  const { config, record } = origen;
+  const numeros = (cantidad: number) => (
     <>
-      <Planeta planeta={velocidad} /> {cantidad}
+      <Planeta planeta={config.velocidad} /> {cantidad}
     </>
   );
-  return { color: JUEGO_FUGAZ.color, tercerDato: { valor, etiqueta: 'números' } };
+  return {
+    color: JUEGO_FUGAZ.color,
+    datos: [
+      { valor: numeros(config.cantidad), etiqueta: 'números' },
+      record ? datoRecord(record, numeros(record.valor)) : { valor: resumen.rachaMaxima, etiqueta: 'seguidos' },
+    ],
+  };
 }
+
+const datoRecord = ({ nuevo }: MarcaRecord, valor: ReactNode): DatoResultado => ({
+  valor,
+  etiqueta: nuevo ? '¡nuevo récord!' : 'tu récord',
+  destacado: nuevo,
+});

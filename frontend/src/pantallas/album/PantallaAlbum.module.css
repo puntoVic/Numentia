@@ -1,0 +1,133 @@
+/* Si no cabe todo, se desplaza, igual que las demás pantallas de elegir. */
+.pantalla {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-rows: auto auto minmax(min-content, 1fr);
+  gap: 1.6dvh;
+  padding: 3dvh 4vw 4dvh;
+}
+
+.cuenta {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(17px, 3.2dvh, 26px);
+  color: var(--tinta-suave);
+}
+
+.familias {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 2.4dvh 2vw;
+}
+
+/* Las dos familias de cuatro pegatinas van juntas en la última columna, que es más ancha. */
+@media (orientation: landscape) and (min-height: 481px) {
+  .familias {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 3fr) minmax(0, 4fr);
+  }
+
+  .familia:nth-child(5) {
+    grid-area: 1 / 3;
+  }
+
+  .familia:nth-child(6) {
+    grid-area: 2 / 3;
+  }
+}
+
+.familia {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(6px, 1.4dvh, 14px);
+  padding: 1.4dvh 8px 1.8dvh;
+  border-radius: var(--radio);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+
+.titulo {
+  margin: 0;
+  text-align: center;
+  font-size: min(clamp(17px, 3dvh, 26px), 8cqw);
+  line-height: 1.15;
+  color: var(--color);
+}
+
+.fila {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.casilla {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 33%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px;
+  text-align: center;
+  text-wrap: balance;
+  font-size: max(13px, min(2.8dvh, 20px, 14.5cqw / var(--cuantas)));
+  line-height: 1.15;
+}
+
+.dibujo {
+  display: flex;
+  font-size: min(clamp(52px, 14dvh, 120px), 82cqw / var(--cuantas));
+}
+
+.pista {
+  color: var(--tinta-suave);
+}
+
+.nueva .dibujo {
+  animation: pegar 600ms 200ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+/* Pisa solo el borde del dibujo. */
+.aviso {
+  z-index: 1;
+  margin-top: -1.1em;
+  padding: 1px 0.5em;
+  border-radius: 999px;
+  font-weight: 700;
+  color: var(--tinta);
+  background: var(--oro);
+}
+
+/* De pie, una familia debajo de otra: el álbum se recorre y las pegatinas se ven grandes. */
+@media (orientation: portrait) {
+  .familias {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(12px, 1.4dvh, 20px);
+  }
+
+  .familia {
+    padding: 12px 8px 14px;
+  }
+
+  .dibujo {
+    font-size: min(clamp(56px, 9dvh, 120px), 82cqw / var(--cuantas));
+  }
+}
+
+@keyframes pegar {
+  from {
+    opacity: 0;
+    transform: scale(1.8) rotate(-25deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

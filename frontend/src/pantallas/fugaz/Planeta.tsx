@@ -39,11 +39,20 @@ const DIBUJOS: Record<Velocidad, { fondo: string; detalle: ReactNode }> = {
 
 /** El planeta que da nombre a cada velocidad. Mide lo mismo que la letra y es decorativo: el nombre va aparte. */
 export function Planeta({ planeta }: { planeta: Velocidad }) {
+  return (
+    <svg className={css.planeta} viewBox="0 0 48 48" aria-hidden="true">
+      <DiscoPlaneta planeta={planeta} />
+    </svg>
+  );
+}
+
+/** Solo el dibujo, en un lienzo de 48 × 48: para ponerlo dentro de otro, como en las pegatinas. */
+export function DiscoPlaneta({ planeta }: { planeta: Velocidad }) {
   const recorte = useId();
   const { fondo, detalle } = DIBUJOS[planeta];
 
   return (
-    <svg className={css.planeta} viewBox="0 0 48 48" aria-hidden="true">
+    <>
       <clipPath id={recorte}>
         <circle cx="24" cy="24" r="23" />
       </clipPath>
@@ -52,6 +61,6 @@ export function Planeta({ planeta }: { planeta: Velocidad }) {
         {detalle}
         <path d="M34 0c10 8 10 38-8 48h22V0z" fill="#1B1B3A" opacity="0.16" />
       </g>
-    </svg>
+    </>
   );
 }

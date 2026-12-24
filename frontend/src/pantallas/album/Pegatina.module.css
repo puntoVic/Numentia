@@ -1,0 +1,12 @@
+.pegatina {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  vertical-align: -0.14em;
+}
+
+/* Las que faltan se reconocen, pero en gris: se ve lo que se va a conseguir. */
+.falta {
+  filter: grayscale(1);
+  opacity: var(--opacidad-falta, 0.32);
+}

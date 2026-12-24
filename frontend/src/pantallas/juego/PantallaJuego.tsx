@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect } from 'react';
 import type { TipoReto } from '../../api/contratos';
 import { calcularAyuda, marcosDeApoyo } from '../../juego/ayudas';
-import { PROBLEMAS_POR_PARTIDA, type Resumen, resumir } from '../../juego/juego';
+import { PROBLEMAS_POR_PARTIDA, type Respuesta } from '../../juego/juego';
 import { useJuego } from '../../juego/useJuego';
 import { usePantallaEncendida } from '../../juego/usePantallaEncendida';
 import { juegoDe, JUEGOS } from '../../progreso/retos';
@@ -17,7 +17,7 @@ const FELICITACIONES = ['¡Muy bien!', '¡Genial!', '¡Bravo!', '¡Así se hace!
 interface Props {
   reto: TipoReto;
   onSalir: () => void;
-  onTerminar: (resumen: Resumen) => void;
+  onTerminar: (respuestas: readonly Respuesta[]) => void;
 }
 
 export function PantallaJuego({ reto, onSalir, onTerminar }: Props) {
@@ -27,7 +27,7 @@ export function PantallaJuego({ reto, onSalir, onTerminar }: Props) {
 
   useEffect(() => {
     if (terminada) {
-      onTerminar(resumir(estado.respuestas));
+      onTerminar(estado.respuestas);
     }
   }, [terminada, estado.respuestas, onTerminar]);
 
