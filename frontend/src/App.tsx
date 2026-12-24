@@ -18,6 +18,7 @@ import { PantallaMenu } from './pantallas/menu/PantallaMenu';
 import { PantallaMision } from './pantallas/juego/PantallaMision';
 import { PantallaElegirRango } from './pantallas/rango/PantallaElegirRango';
 import { type DatoResultado, PantallaResultado } from './pantallas/resultado/PantallaResultado';
+import { useActualizacion } from './pwa/actualizacion';
 
 /** De dónde viene un resultado: para «¡Otra vez!», para su color y para sus datos. */
 type Origen =
@@ -41,6 +42,7 @@ export function App() {
   const [pantalla, setPantalla] = useState<Pantalla>({ tipo: 'menu' });
 
   useEffect(mantenerServidorDespierto, []);
+  useActualizacion(pantalla.tipo === 'menu');
 
   const jugar = (reto: TipoReto) =>
     setPantalla({ tipo: 'juego', reto, partida: Date.now(), antes: conseguidas(leerRecompensas()) });

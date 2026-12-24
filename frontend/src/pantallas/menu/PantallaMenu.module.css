@@ -9,14 +9,7 @@
   padding: 3.5dvh 4vw 4dvh;
 }
 
-.titulo {
-  margin: 0;
-  text-align: center;
-  font-size: min(clamp(26px, 7dvh, 60px), 7.5vw);
-  line-height: 1.15;
-}
-
-/* La misión de hoy, en el sitio del título: una franja de noche con el botón a la vista. */
+/* El título es para el lector de pantalla: su sitio lo ocupa la misión. */
 .oculto {
   position: absolute;
   width: 1px;
@@ -26,6 +19,7 @@
   clip-path: inset(50%);
 }
 
+/* La misión de hoy: una franja de noche con el botón a la vista. */
 .mision {
   display: flex;
   align-items: center;
@@ -73,6 +67,19 @@ button.mision:active {
   font-weight: 700;
   color: var(--tinta);
   background: var(--oro);
+}
+
+/* Todavía no: en claro, para que no parezca un botón. */
+.misionCerrada {
+  background: #fff;
+}
+
+.misionCerrada .misionTexto {
+  color: var(--tinta-suave);
+}
+
+.misionCerrada .misionTexto strong {
+  color: var(--tinta);
 }
 
 /* Hecha: ya no pide nada. */
@@ -212,6 +219,7 @@ button.mision:active {
 
   .mision {
     padding: 6px 12px;
+    font-size: 16px;
   }
 
   .mision > svg {
@@ -254,10 +262,6 @@ button.mision:active {
   .menu {
     gap: 6px;
     padding: 6px 14px 14px;
-  }
-
-  .titulo {
-    font-size: 24px;
   }
 
   .rejilla {
