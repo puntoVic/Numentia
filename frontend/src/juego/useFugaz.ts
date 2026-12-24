@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { pedirPartidaFugaz } from '../api/motor';
+import { borrarReservaFugaz, leerReservaFugaz } from '../progreso/reservaLocal';
 import {
   type ConfigFugaz,
   estadoInicialFugaz,
@@ -21,12 +22,17 @@ import { desbloquearAudio, sonarAcierto, sonarFallo, sonarNumero } from './sonid
  * tarde en pintar o la pestaña quede en segundo plano.
  */
 export function useFugaz(config: ConfigFugaz) {
-  const [estado, despachar] = useReducer(reducirFugaz, undefined, estadoInicialFugaz);
+  const [estado, despachar] = useReducer(reducirFugaz, undefined, () => {
+    const series = leerReservaFugaz(config.cantidad);
+    const inicio = estadoInicialFugaz();
+    return series ? reducirFugaz(inicio, { tipo: 'partidaRecibida', series }) : inicio;
+  });
   const velocidad = infoVelocidad(config.velocidad);
   const peticionEnCurso = useRef(false);
   const ultimaAparicion = useRef(0);
 
-  // La partida entera se pide al entrar (y otra vez tras «Reintentar»): entre rondas no se espera a la red.
+  // Si no había una guardada, la partida entera se pide al entrar (y otra vez tras «Reintentar»): entre rondas
+  // no se espera a la red.
   useEffect(() => {
     if (estado.fase !== 'cargando' || peticionEnCurso.current) {
       return;
@@ -66,8 +72,11 @@ export function useFugaz(config: ConfigFugaz) {
   const empezar = useCallback(() => {
     // En el toque del niño: los navegadores solo dejan sonar audio después de un gesto.
     desbloquearAudio();
+    if (estado.fase === 'preparada') {
+      borrarReservaFugaz(config.cantidad); // En cuanto ve los números, esta partida ya no se puede repetir.
+    }
     despachar({ tipo: 'empezar', huecos: huecosAlAzar(config.cantidad) });
-  }, [config.cantidad]);
+  }, [config.cantidad, estado.fase]);
 
   const teclear = useCallback((digito: number) => despachar({ tipo: 'teclear', digito }), []);
   const borrar = useCallback(() => despachar({ tipo: 'borrar' }), []);

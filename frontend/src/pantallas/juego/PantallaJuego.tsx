@@ -19,7 +19,7 @@ export function PantallaJuego({ reto, onSalir, onTerminar }: Props) {
     <Partida
       partida={partida}
       color={JUEGOS[juegoDe(reto)].color}
-      insignia={`Nivel ${nivel ?? '…'}`}
+      insignia={`Nivel ${nivel ?? partida.actual?.nivel ?? '…'}`}
       espera="Preparando retos"
       onSalir={onSalir}
       onTerminar={onTerminar}

@@ -1,5 +1,6 @@
 import type {
   DominioHabilidad,
+  EjercicioMision,
   NivelApoyo,
   Problema,
   ProblemaVisto,
@@ -50,7 +51,12 @@ export interface Respuesta {
 }
 
 /** Un problema con su reto y el dibujo que le toca: en la cola conviven problemas de lotes y de retos distintos. */
-export type ProblemaEnCola = Problema & { reto: TipoReto; apoyo: NivelApoyo };
+export type ProblemaEnCola = Problema & {
+  reto: TipoReto;
+  apoyo: NivelApoyo;
+  /** Estaba guardado en la tablet: entretiene la espera, y deja su sitio en cuanto el motor manda el lote. */
+  deReserva?: true;
+};
 
 /** Lo común a cualquier partida de problemas: la de un reto y la misión de hoy. */
 export interface EstadoPartida {
@@ -104,8 +110,10 @@ export function estadoInicial(
   nivel: number | null,
   sinContar: ResultadoReciente[] = [],
   dominio: DominioHabilidad[] = [],
+  reserva: EjercicioMision[] = [],
 ): EstadoJuego {
-  return { ...estadoInicialPartida(), reto, nivel, dominio, sinContar, celebrarNivel: null };
+  const cola = reserva.map(({ problema, apoyo }): ProblemaEnCola => ({ ...problema, reto, apoyo, deReserva: true }));
+  return { ...estadoInicialPartida(), cola, reto, nivel, dominio, sinContar, celebrarNivel: null };
 }
 
 export function reducir(estado: EstadoJuego, accion: Accion): EstadoJuego {
@@ -117,7 +125,7 @@ export function reducir(estado: EstadoJuego, accion: Accion): EstadoJuego {
         nivel: accion.lote.nivel,
         dominio: conCambios(estado.dominio, accion.lote.dominio),
         sinContar: estado.sinContar.slice(accion.contadas),
-        cola: [...estado.cola, ...accion.lote.problemas.map((p) => ({ ...p, reto: estado.reto, apoyo: accion.lote.apoyo }))],
+        cola: conLote(estado, accion.lote),
         celebrarNivel: accion.lote.cambio === 'Sube' ? accion.lote.nivel : estado.celebrarNivel,
       };
 
@@ -135,6 +143,22 @@ export function reducir(estado: EstadoJuego, accion: Accion): EstadoJuego {
       return reducirPartida(estado, accion);
   }
 }
+
+/** El lote ocupa el sitio de la reserva: el motor lo ha elegido con las últimas respuestas. */
+function conLote(estado: EstadoJuego, { problemas, apoyo }: RespuestaLote): ProblemaEnCola[] {
+  const cola = sinReserva(estado);
+  const nuevos = problemas.map((p): ProblemaEnCola => ({ ...p, reto: estado.reto, apoyo }));
+  // Mientras llegaba, el niño puede haber avanzado hasta un problema que el motor no sabía que debía evitar.
+  const anterior = cola.at(-1) ?? estado.respuestas.at(-1)?.problema;
+  const [primero, ...resto] = nuevos;
+  return anterior && primero && mismoProblema(anterior, primero) ? [...cola, ...resto, primero] : [...cola, ...nuevos];
+}
+
+/** Lo que se va a jugar seguro: el problema que está en pantalla y los que ha mandado el motor en esta partida. */
+const sinReserva = ({ cola }: EstadoJuego): ProblemaEnCola[] => cola.filter((p, i) => i === 0 || !p.deReserva);
+
+export const mismoProblema = (x: ProblemaVisto, y: ProblemaVisto): boolean =>
+  x.a === y.a && x.operador === y.operador && x.b === y.b && x.incognita === y.incognita;
 
 export function reducirPartida<E extends EstadoPartida>(estado: E, accion: AccionPartida): E {
   switch (accion.tipo) {
@@ -206,7 +230,7 @@ export function cantidadAPedir(estado: EstadoJuego): number {
     return 0;
   }
 
-  const sinResponder = estado.cola.length - (estado.feedback === 'ninguno' ? 0 : 1);
+  const sinResponder = sinReserva(estado).length - (estado.feedback === 'ninguno' ? 0 : 1);
   const faltan = PROBLEMAS_POR_PARTIDA - estado.respuestas.length - sinResponder;
 
   return faltan > 0 && sinResponder <= PEDIR_CUANDO_QUEDEN ? Math.min(TAMANO_LOTE, faltan) : 0;
@@ -230,7 +254,7 @@ export function solicitudParaMotor(estado: EstadoJuego): SolicitudLote {
 /** Lo ya respondido y lo que espera en cola, en orden: el último es el que el motor no debe repetir justo después. */
 export function vistosParaMotor(estado: EstadoJuego): ProblemaVisto[] {
   const respondidos = estado.respuestas.map((r) => r.problema);
-  const enCola = estado.feedback === 'ninguno' ? estado.cola : estado.cola.slice(1);
+  const enCola = sinReserva(estado).slice(estado.feedback === 'ninguno' ? 0 : 1);
   return [...respondidos, ...enCola]
     .slice(-PROBLEMAS_A_EVITAR)
     .map(({ a, operador, b, incognita }) => ({ a, operador, b, incognita }));
