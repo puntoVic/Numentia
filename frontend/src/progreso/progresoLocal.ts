@@ -27,7 +27,7 @@ export function leerProgreso(reto: TipoReto): ProgresoReto {
     const guardado = JSON.parse(localStorage.getItem(clave(reto)) ?? 'null') as Partial<ProgresoReto> | null;
     return {
       nivel: esNivel(guardado?.nivel) ? guardado.nivel : null,
-      recientes: Array.isArray(guardado?.recientes) ? guardado.recientes.filter(esResultado).map(conTiempoAdmitido) : [],
+      recientes: Array.isArray(guardado?.recientes) ? guardado.recientes.filter(esResultado).map(admitido) : [],
     };
   } catch {
     return { nivel: null, recientes: [] };
@@ -44,10 +44,15 @@ const esNivel = (n: unknown): n is number => Number.isInteger(n) && (n as number
 const esResultado = (r: Partial<ResultadoReciente> | null): r is ResultadoReciente =>
   esNivel(r?.nivel) && typeof r?.correcto === 'boolean' && Number.isInteger(r.tiempoMs) && r.tiempoMs! >= 0;
 
-/** Las versiones anteriores guardaban el tiempo sin límite, y el motor no admitía más de diez minutos. */
-const conTiempoAdmitido = (r: ResultadoReciente): ResultadoReciente => ({
-  ...r,
-  tiempoMs: Math.min(r.tiempoMs, TIEMPO_MAXIMO_RESPUESTA_MS),
+/**
+ * Las versiones anteriores guardaban el tiempo sin límite, y el motor no admitía más de diez minutos.
+ * Tampoco guardaban la fecha: sin ella, o si no se entiende, la respuesta cuenta igual.
+ */
+const admitido = ({ nivel, correcto, tiempoMs, respondidoEn }: ResultadoReciente): ResultadoReciente => ({
+  nivel,
+  correcto,
+  tiempoMs: Math.min(tiempoMs, TIEMPO_MAXIMO_RESPUESTA_MS),
+  ...(typeof respondidoEn === 'string' && !Number.isNaN(Date.parse(respondidoEn)) && { respondidoEn }),
 });
 
 const CLAVE_DOMINIO = 'calculo-mental:dominio';

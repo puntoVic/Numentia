@@ -50,6 +50,13 @@ describe('nivel y respuestas sin contar', () => {
     expect(leerProgreso('Dobles').recientes).toEqual([{ nivel: 2, correcto: true, tiempoMs: 600_000 }]);
   });
 
+  it('guarda cuándo respondió, y si la fecha no se entiende conserva la respuesta sin ella', () => {
+    const conFecha = { nivel: 2, correcto: true, tiempoMs: 900, respondidoEn: '2026-12-23T17:00:00.000Z' };
+    guardado.set(CLAVE_DOBLES, JSON.stringify({ nivel: 2, recientes: [conFecha, { ...conFecha, respondidoEn: 'ayer' }] }));
+
+    expect(leerProgreso('Dobles').recientes).toEqual([conFecha, { nivel: 2, correcto: true, tiempoMs: 900 }]);
+  });
+
   it('descarta lo que no se entiende', () => {
     guardado.set(CLAVE_DOBLES, JSON.stringify({ nivel: 9, recientes: [null, 3, { nivel: 1 }, { nivel: 7, correcto: true, tiempoMs: 1 }] }));
     expect(leerProgreso('Dobles')).toEqual({ nivel: null, recientes: [] });

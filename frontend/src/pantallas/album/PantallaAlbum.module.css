@@ -23,18 +23,46 @@
   gap: 2.4dvh 2vw;
 }
 
-/* Las dos familias de cuatro pegatinas van juntas en la última columna, que es más ancha. */
+/* Las siete familias, en dos columnas: la última ocupa las dos. */
+.familia:last-child {
+  grid-column: 1 / -1;
+}
+
+/* Tumbada y con sitio: tres familias arriba y las otras cuatro de dos en dos, con letra grande. */
 @media (orientation: landscape) and (min-height: 481px) {
+  .pantalla {
+    grid-template-rows: auto minmax(min-content, 1fr);
+    padding: 2dvh 4vw 2.6dvh;
+  }
+
+  /* La cuenta, a la derecha del título: así cabe el álbum entero. */
+  .pantalla > :first-child,
+  .cuenta {
+    grid-area: 1 / 1;
+  }
+
+  .cuenta {
+    align-self: center;
+    justify-self: end;
+  }
+
   .familias {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 3fr) minmax(0, 4fr);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1.8dvh 1.6vw;
   }
 
-  .familia:nth-child(5) {
-    grid-area: 1 / 3;
+  .familia {
+    grid-column: span 2;
+    gap: 0.8dvh;
+    padding: 1dvh 8px 1.2dvh;
   }
 
-  .familia:nth-child(6) {
-    grid-area: 2 / 3;
+  .familia:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+
+  .familias .dibujo {
+    font-size: min(10.5dvh, 82cqw / var(--cuantas));
   }
 }
 

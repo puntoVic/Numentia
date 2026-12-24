@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { comoSeConsigue, type IdPegatina, infoPegatina, PEGATINAS } from './pegatinas';
-import { anotarNivel, conseguidas, marcarVistas, type Recompensas, SIN_RECOMPENSAS, sinVer, terminarFugaz, terminarReto } from './recompensas';
+import { anotarNivel, conseguidas, marcarVistas, misionHecha, type Recompensas, SIN_RECOMPENSAS, sinVer, terminarFugaz, terminarMision, terminarReto } from './recompensas';
 
 const HOY = '2026-12-23';
 const bien = (n: number) => Array<boolean>(n).fill(true);
 const venus = (cantidad: number) => ({ cantidad, velocidad: 'venus' as const });
 
 describe('catálogo', () => {
-  it('tiene 20 pegatinas distintas y todas dicen cómo se consiguen', () => {
-    expect(new Set(PEGATINAS.map((p) => p.id)).size).toBe(20);
-    expect(new Set(PEGATINAS.map((p) => p.nombre)).size).toBe(20);
+  it('tiene 23 pegatinas distintas y todas dicen cómo se consiguen', () => {
+    expect(new Set(PEGATINAS.map((p) => p.id)).size).toBe(23);
+    expect(new Set(PEGATINAS.map((p) => p.nombre)).size).toBe(23);
     expect(PEGATINAS.every((p) => comoSeConsigue(p.condicion) !== '')).toBe(true);
   });
 
@@ -17,6 +17,8 @@ describe('catálogo', () => {
     ['cohete', 'Llega al nivel 3'],
     ['estrellaFugaz', 'Termina una partida'],
     ['jupiter', 'Acierta 4 con Júpiter'],
+    ['bandera', 'Termina una misión'],
+    ['explorador', 'Termina 5 misiones'],
     ['sol', 'Juega un día'],
     ['luna', 'Juega 3 días'],
   ])('%s: %s', (id, texto) => expect(comoSeConsigue(infoPegatina(id).condicion)).toBe(texto));
@@ -73,6 +75,32 @@ describe('récord de «Números fugaces»', () => {
     expect(terminarFugaz(r, venus(7), 2, HOY).record).toEqual({ valor: 5, nuevo: false });
     expect(terminarFugaz(r, venus(7), 4, HOY).record).toEqual({ valor: 7, nuevo: true });
     expect(terminarFugaz(r, { cantidad: 2, velocidad: 'jupiter' }, 4, HOY).record).toEqual({ valor: 2, nuevo: false });
+  });
+});
+
+describe('misión de hoy', () => {
+  it('queda hecha hasta el día siguiente', () => {
+    const r = terminarMision(SIN_RECOMPENSAS, HOY);
+
+    expect(misionHecha(SIN_RECOMPENSAS, HOY)).toBe(false);
+    expect(misionHecha(r, HOY)).toBe(true);
+    expect(misionHecha(r, '2026-12-24')).toBe(false);
+  });
+
+  it('cuenta una al día, sin que tengan que ser seguidas, y también el día de juego', () => {
+    let r = terminarMision(terminarMision(SIN_RECOMPENSAS, HOY), HOY);
+    expect([r.misiones.total, r.dias.total]).toEqual([1, 1]);
+    expect(conseguidas(r)).toEqual(['bandera', 'sol']);
+
+    for (const dia of ['2026-12-26', '2026-12-27', '2027-01-08', '2027-02-01']) {
+      r = terminarMision(r, dia);
+    }
+    expect(conseguidas(r)).toEqual(['bandera', 'explorador', 'sol', 'luna']);
+  });
+
+  it('no toca los récords de aciertos seguidos', () => {
+    const r = terminarReto(SIN_RECOMPENSAS, 'Dobles', bien(5), HOY).recompensas;
+    expect(terminarMision(r, HOY).rachas).toEqual(r.rachas);
   });
 });
 

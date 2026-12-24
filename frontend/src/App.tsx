@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ComponentProps, type ReactNode, useEffect, useState } from 'react';
 import type { TipoReto } from './api/contratos';
 import { mantenerServidorDespierto } from './api/cliente';
 import type { ConfigFugaz } from './juego/fugaz';
@@ -6,22 +6,24 @@ import { type Respuesta, type Resumen, resumir } from './juego/juego';
 import { sonarSubidaNivel } from './juego/sonidos';
 import type { IdPegatina } from './progreso/pegatinas';
 import { guardarConfigFugaz, guardarRango, leerConfigFugaz } from './progreso/progresoLocal';
-import { conseguidas, type MarcaRecord, marcarVistas, type Recompensas, sinVer, terminarFugaz, terminarReto } from './progreso/recompensas';
+import { conseguidas, type MarcaRecord, marcarVistas, type Recompensas, sinVer, terminarFugaz, terminarMision, terminarReto } from './progreso/recompensas';
 import { diaDeHoy, guardarRecompensas, leerRecompensas, pedirQueNoSeBorre } from './progreso/recompensasLocal';
-import { JUEGO_FUGAZ, type JuegoConRango, juegoDe, JUEGOS, retoCon } from './progreso/retos';
+import { JUEGO_FUGAZ, type JuegoConRango, juegoDe, JUEGOS, MISION, retoCon } from './progreso/retos';
 import { PantallaAlbum } from './pantallas/album/PantallaAlbum';
 import { PantallaConfigFugaz } from './pantallas/fugaz/PantallaConfigFugaz';
 import { PantallaFugaz } from './pantallas/fugaz/PantallaFugaz';
 import { Planeta } from './pantallas/fugaz/Planeta';
 import { PantallaJuego } from './pantallas/juego/PantallaJuego';
 import { PantallaMenu } from './pantallas/menu/PantallaMenu';
+import { PantallaMision } from './pantallas/juego/PantallaMision';
 import { PantallaElegirRango } from './pantallas/rango/PantallaElegirRango';
 import { type DatoResultado, PantallaResultado } from './pantallas/resultado/PantallaResultado';
 
 /** De dónde viene un resultado: para «¡Otra vez!», para su color y para sus datos. */
 type Origen =
   | { modo: 'reto'; reto: TipoReto; seguidos: number; record: MarcaRecord }
-  | { modo: 'fugaz'; config: ConfigFugaz; record: MarcaRecord | null };
+  | { modo: 'fugaz'; config: ConfigFugaz; record: MarcaRecord | null }
+  | { modo: 'mision'; terminadas: number };
 
 // Pocas pantallas: no hace falta un router. `partida` fuerza una partida nueva al pulsar «¡Otra vez!».
 // `antes` son las pegatinas que ya tenía al empezar: las que sobren al terminar se han ganado en la partida.
@@ -30,6 +32,7 @@ type Pantalla =
   | { tipo: 'rango'; juego: JuegoConRango }
   | { tipo: 'album'; conseguidas: IdPegatina[]; nuevas: IdPegatina[] }
   | { tipo: 'juego'; reto: TipoReto; partida: number; antes: IdPegatina[] }
+  | { tipo: 'mision'; antes: IdPegatina[] }
   | { tipo: 'configFugaz' }
   | { tipo: 'fugaz'; config: ConfigFugaz; partida: number; antes: IdPegatina[] }
   | { tipo: 'resultado'; origen: Origen; resumen: Resumen; pegatinas: IdPegatina[] };
@@ -74,12 +77,22 @@ export function App() {
     mostrarResultado(recompensas, { modo: 'fugaz', config, record }, resumen, antes);
   };
 
+  const terminarLaMision = (respuestas: readonly Respuesta[], antes: IdPegatina[]) => {
+    const recompensas = terminarMision(leerRecompensas(), diaDeHoy());
+    mostrarResultado(recompensas, { modo: 'mision', terminadas: recompensas.misiones.total }, resumir(respuestas), antes);
+  };
+
   const irAlMenu = () => setPantalla({ tipo: 'menu' });
+
+  /** La misión no se repite: mañana hay otra. */
+  const otraVez = (origen: Origen) =>
+    origen.modo === 'mision' ? undefined : () => (origen.modo === 'reto' ? jugar(origen.reto) : jugarFugaz(origen.config));
 
   return (
     <>
       {pantalla.tipo === 'menu' && (
         <PantallaMenu
+          onMision={() => setPantalla({ tipo: 'mision', antes: conseguidas(leerRecompensas()) })}
           onElegir={jugar}
           onElegirRango={(juego) => setPantalla({ tipo: 'rango', juego })}
           onFugaz={() => setPantalla({ tipo: 'configFugaz' })}
@@ -111,6 +124,10 @@ export function App() {
         />
       )}
 
+      {pantalla.tipo === 'mision' && (
+        <PantallaMision onSalir={irAlMenu} onTerminar={(respuestas) => terminarLaMision(respuestas, pantalla.antes)} />
+      )}
+
       {pantalla.tipo === 'configFugaz' && <PantallaConfigFugaz inicial={leerConfigFugaz()} onJugar={jugarFugaz} onSalir={irAlMenu} />}
 
       {pantalla.tipo === 'fugaz' && (
@@ -127,11 +144,7 @@ export function App() {
           {...presentacion(pantalla.origen, pantalla.resumen)}
           resumen={pantalla.resumen}
           pegatinas={pantalla.pegatinas}
-          onOtraVez={() => {
-            const { origen } = pantalla;
-            if (origen.modo === 'reto') jugar(origen.reto);
-            else jugarFugaz(origen.config);
-          }}
+          onOtraVez={otraVez(pantalla.origen)}
           onMenu={irAlMenu}
         />
       )}
@@ -139,12 +152,23 @@ export function App() {
   );
 }
 
-/** Color y datos del resultado según el modo. El tiempo no se enseña: invitaría a correr en vez de pensar. */
-function presentacion(origen: Origen, resumen: Resumen): { color: string; datos: DatoResultado[] } {
+type Presentacion = Pick<ComponentProps<typeof PantallaResultado>, 'color' | 'titulo' | 'datos' | 'despues'>;
+
+/** Lo que cambia del resultado según el modo. El tiempo no se enseña: invitaría a correr en vez de pensar. */
+function presentacion(origen: Origen, resumen: Resumen): Presentacion {
   if (origen.modo === 'reto') {
     return {
       color: JUEGOS[juegoDe(origen.reto)].color,
       datos: [{ valor: origen.seguidos, etiqueta: 'seguidos' }, datoRecord(origen.record, origen.record.valor)],
+    };
+  }
+
+  if (origen.modo === 'mision') {
+    return {
+      color: MISION.color,
+      titulo: '¡Misión cumplida!',
+      datos: [{ valor: origen.terminadas, etiqueta: origen.terminadas === 1 ? 'misión' : 'misiones' }],
+      despues: 'Mañana te espera otra',
     };
   }
 

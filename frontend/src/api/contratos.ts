@@ -44,6 +44,8 @@ export interface ResultadoReciente {
   nivel: number;
   correcto: boolean;
   tiempoMs: number;
+  /** Cuándo respondió: puede esperar días en la tablet. Falta en lo que guardaron las versiones anteriores. */
+  respondidoEn?: string;
 }
 
 export interface SolicitudLote {
@@ -67,6 +69,31 @@ export interface RespuestaLote {
   apoyo: NivelApoyo;
   /** Solo las habilidades que han cambiado. */
   dominio: DominioHabilidad[];
+}
+
+// ── Misión de hoy ──
+
+export interface RetoJugado {
+  reto: TipoReto;
+  /** Respuestas de ese reto que `dominio` todavía no incluye. */
+  recientes: ResultadoReciente[];
+}
+
+/** El motor solo lee el progreso para elegir: nada de lo que se manda queda contado. */
+export interface SolicitudMision {
+  retos: RetoJugado[];
+  dominio: DominioHabilidad[];
+}
+
+export interface EjercicioMision {
+  reto: TipoReto;
+  apoyo: NivelApoyo;
+  problema: Problema;
+}
+
+/** Todos los ejercicios, en el orden en que se juegan. */
+export interface Mision {
+  ejercicios: EjercicioMision[];
 }
 
 // ── Números fugaces ──

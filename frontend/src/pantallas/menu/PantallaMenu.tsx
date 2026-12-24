@@ -1,30 +1,35 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useReducer } from 'react';
 import type { TipoReto } from '../../api/contratos';
+import { hayMision } from '../../progreso/misionLocal';
 import { leerConfigFugaz, leerNivel, leerRango } from '../../progreso/progresoLocal';
 import { type IdPegatina, PEGATINAS } from '../../progreso/pegatinas';
-import { conseguidas, sinVer } from '../../progreso/recompensas';
-import { leerRecompensas } from '../../progreso/recompensasLocal';
-import { ejemploDe, type InfoJuego, JUEGO_FUGAZ, JUEGOS, type JuegoConRango, retoCon } from '../../progreso/retos';
+import { conseguidas, misionHecha, sinVer } from '../../progreso/recompensas';
+import { diaDeHoy, leerRecompensas } from '../../progreso/recompensasLocal';
+import { ejemploDe, type InfoJuego, JUEGO_FUGAZ, JUEGOS, type JuegoConRango, MISION, retoCon } from '../../progreso/retos';
 import { Pegatina } from '../album/Pegatina';
 import { PuntosNivel } from '../comun/PuntosNivel';
 import { Planeta } from '../fugaz/Planeta';
 import css from './PantallaMenu.module.css';
 
 interface Props {
+  onMision: () => void;
   onElegir: (reto: TipoReto) => void;
   onElegirRango: (juego: JuegoConRango) => void;
   onFugaz: () => void;
   onAlbum: () => void;
 }
 
-export function PantallaMenu({ onElegir, onElegirRango, onFugaz, onAlbum }: Props) {
+export function PantallaMenu({ onMision, onElegir, onElegirRango, onFugaz, onAlbum }: Props) {
   const sumas = retoCon('SumasHasta', leerRango('SumasHasta'));
   const restas = retoCon('RestasHasta', leerRango('RestasHasta'));
   const fugaz = leerConfigFugaz();
+  const mision = hayMision();
+  useAlVolver();
 
   return (
     <main className={css.menu}>
-      <h1 className={css.titulo}>¿Qué practicamos hoy?</h1>
+      <h1 className={mision ? css.oculto : css.titulo}>¿Qué practicamos hoy?</h1>
+      {mision && <FranjaMision onClick={onMision} />}
 
       <div className={css.rejilla}>
         <TarjetaReto info={JUEGOS.AmigosDel10} reto="AmigosDel10" onClick={() => onElegir('AmigosDel10')} />
@@ -44,6 +49,40 @@ export function PantallaMenu({ onElegir, onElegirRango, onFugaz, onAlbum }: Prop
         <TarjetaAlbum onClick={onAlbum} />
       </div>
     </main>
+  );
+}
+
+/** Si la tablet se quedó en el menú desde ayer, al encenderla ya toca otra misión. */
+function useAlVolver() {
+  const [, repintar] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    document.addEventListener('visibilitychange', repintar);
+    return () => document.removeEventListener('visibilitychange', repintar);
+  }, []);
+}
+
+/** Ocupa el sitio del título. Una al día: al terminarla deja de ser un botón hasta mañana. */
+function FranjaMision({ onClick }: { onClick: () => void }) {
+  if (misionHecha(leerRecompensas(), diaDeHoy())) {
+    return (
+      <p className={`${css.mision} ${css.misionHecha}`}>
+        <Pegatina id="cohete" />
+        <span className={css.misionTexto}>
+          <strong>¡Misión cumplida!</strong>
+          <span>Mañana te espera otra</span>
+        </span>
+      </p>
+    );
+  }
+  return (
+    <button className={css.mision} onClick={onClick}>
+      <Pegatina id="cohete" />
+      <span className={css.misionTexto}>
+        <strong>{MISION.titulo}</strong>
+        <span>{MISION.frase}</span>
+      </span>
+      <span className={css.empezar}>Empezar</span>
+    </button>
   );
 }
 

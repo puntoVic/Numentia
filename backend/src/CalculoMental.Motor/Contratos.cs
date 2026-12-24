@@ -51,10 +51,15 @@ public sealed record ProblemaVistoDto(int A, Operador Operador, int B, Incognita
 /// Medido en la tablet con <c>performance.now()</c>. Sin máximo: si el niño deja un ejercicio a medias media hora,
 /// rechazarlo bloquearía el reto, porque la tablet vuelve a mandar esa respuesta en cada solicitud.
 /// </param>
+/// <param name="RespondidoEn">Cuándo respondió, según la tablet. Las versiones anteriores de la app no lo mandan.</param>
 public sealed record ResultadoDto(
     [Range(NivelDificultad.Minimo, NivelDificultad.Maximo)] int Nivel,
     bool Correcto,
-    [Range(0, int.MaxValue)] int TiempoMs);
+    [Range(0, int.MaxValue)] int TiempoMs,
+    DateTimeOffset? RespondidoEn = null)
+{
+    public RespuestaNueva ARespuesta() => new(new NivelDificultad(Nivel), Correcto, TimeSpan.FromMilliseconds(TiempoMs), RespondidoEn);
+}
 
 /// <param name="Nivel">Nivel de estos problemas.</param>
 /// <param name="Cambio">Permite a la PWA celebrar una subida de nivel ("¡Nivel 3!").</param>
@@ -95,6 +100,30 @@ public sealed record ProblemaDto(
             problema.Nivel.Valor, problema.Enunciado, problema.RespuestaCorrecta);
     }
 }
+
+// ── Misión de hoy ──
+
+/// <summary>
+/// La misión solo lee el progreso: no devuelve dominio ni da por contada ninguna respuesta. Las que el niño dé en ella
+/// se quedan en la tablet, y las cuenta el lote de su reto como a todas las demás.
+/// </summary>
+/// <param name="Retos">Los retos a los que ha jugado: los ejercicios solo salen de ellos.</param>
+/// <param name="Dominio">Lo que la tablet tiene guardado de cada habilidad.</param>
+public sealed record SolicitudMision(
+    [MaxLength(50)] IReadOnlyList<RetoJugadoDto> Retos,
+    [MaxLength(200)] IReadOnlyList<DominioDto>? Dominio = null);
+
+/// <param name="Reto">Un reto al que ha jugado.</param>
+/// <param name="Recientes">Sus respuestas que el dominio todavía no incluye.</param>
+public sealed record RetoJugadoDto(TipoReto Reto, [MaxLength(50)] IReadOnlyList<ResultadoDto>? Recientes = null);
+
+/// <summary>Todos los ejercicios de una vez, en el orden en que se juegan.</summary>
+public sealed record MisionDto(IReadOnlyList<EjercicioMisionDto> Ejercicios);
+
+/// <param name="Reto">De qué juego viene: de él dependen el color, la estrategia que se dibuja y las cifras.</param>
+/// <param name="Apoyo">Cuánto dibujo lo acompaña, según el dominio de su habilidad.</param>
+/// <param name="Problema">El problema.</param>
+public sealed record EjercicioMisionDto(TipoReto Reto, NivelApoyoVisual Apoyo, ProblemaDto Problema);
 
 // ── Números fugaces ──
 

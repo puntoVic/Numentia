@@ -17,6 +17,7 @@ public static class ModuloMotor
         var reglas = configuracion.GetSection("Bkt").Get<ReglasBkt>() ?? new ReglasBkt();
         servicios.AddSingleton(new MotorBkt(reglas)); // unas reglas incoherentes impiden arrancar, no fallan jugando
         servicios.AddSingleton<MotorAdaptativo>();
+        servicios.AddSingleton<PlanificadorMision>();
         servicios.AddSingleton(MotorProblemas.ConTodosLosRetos());
         servicios.AddSingleton<GeneradorSeriesFugaces>();
         servicios.TryAddSingleton(Random.Shared); // thread-safe; las pruebas usan una semilla fija

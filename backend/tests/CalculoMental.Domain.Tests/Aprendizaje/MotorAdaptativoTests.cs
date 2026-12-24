@@ -99,6 +99,18 @@ public sealed class MotorAdaptativoTests
         Assert.Equal(2, plan.Actualizadas[0].Respuestas);
     }
 
+    [Fact]
+    public void Una_respuesta_que_espero_en_la_tablet_conserva_su_fecha()
+    {
+        DateTimeOffset? Practicada(TimeSpan haceCuanto, params SkillMastery[] guardadas) =>
+            Assert.Single(Planificar(2, [Respuestas(2, true)[0] with { Cuando = T0 - haceCuanto }], guardadas).Actualizadas).PracticadaEn;
+
+        Assert.Equal(T0.AddDays(-3), Practicada(TimeSpan.FromDays(3)));
+        Assert.Equal(T0, Practicada(TimeSpan.FromDays(-3))); // el reloj de la tablet va adelantado
+        Assert.Equal(T0, Practicada(TimeSpan.FromDays(3), Guardada(2, 0.5))); // después hubo otra más reciente, ya contada
+        Assert.Equal(T0, Assert.Single(Planificar(2, Respuestas(2, true)).Actualizadas).PracticadaEn);
+    }
+
     // ── Niños simulados: 20 partidas de 10, con la misma cola que la app (lotes de 4, pedidos cuando quedan 2) ──
 
     [Fact]
