@@ -1,4 +1,7 @@
+/// <reference types="node" />
 /// <reference types="vitest/config" />
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -6,12 +9,23 @@ import { VitePWA } from 'vite-plugin-pwa';
 // En local, Vite reenvía /api y /health a la API .NET: sin CORS y con la misma URL que en producción.
 const apiLocal = 'http://localhost:5100';
 
+/**
+ * La huella de un archivo tal como sale de la compilación. Durante unos segundos de cada despliegue, Cloudflare puede dar
+ * el service worker nuevo con otros archivos de la versión anterior, o la página de inicio en lugar de uno que aún no
+ * tiene. Con la huella, el navegador no guarda lo que no es: sigue con la versión que tiene y lo intenta la próxima vez.
+ */
+async function huella(archivo: string): Promise<string> {
+  const contenido = await readFile(new URL(`dist/${archivo}`, import.meta.url));
+  return `sha256-${createHash('sha256').update(contenido).digest('base64')}`;
+}
+
 export default defineConfig({
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'logo.svg', 'apple-touch-icon-180x180.png'],
+      // Los iconos ya están en globPatterns: repetidos, irían sin huella.
+      includeManifestIcons: false,
       manifest: {
         name: 'Numentia',
         short_name: 'Numentia',
@@ -32,6 +46,17 @@ export default defineConfig({
       workbox: {
         // Código, estilos, fuente e iconos quedan guardados en la tablet: la interfaz nunca espera a la red.
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,ico}'],
+        // También como revisión: así se piden siempre a la red, y no a lo que el navegador guardó por su cuenta.
+        manifestTransforms: [
+          async (archivos) => ({
+            manifest: await Promise.all(
+              archivos.map(async (archivo) => {
+                const integrity = await huella(archivo.url);
+                return { ...archivo, integrity, revision: integrity };
+              }),
+            ),
+          }),
+        ],
         // Los problemas no se guardan: el motor los genera nuevos en cada petición.
         navigateFallbackDenylist: [/^\/api\//, /^\/health/],
       },
