@@ -132,6 +132,37 @@ const DIBUJOS: Record<IdPegatina, ReactNode> = {
       <ellipse cx="29" cy="23.5" rx="4" ry="2.3" fill="#2A45AE" />
     </>
   ),
+  constelacion: (
+    <>
+      <path d="M8.5 30.5L17 20l9.5 5.5L34 13.5l6.5 9M26.5 25.5L31 37" stroke="#8FA0E8" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+      {estrella(8.5, 30.5, 0.3, '#fff')}
+      {estrella(17, 20, 0.42, '#FFC22E')}
+      {estrella(26.5, 25.5, 0.34, '#fff')}
+      {estrella(34, 13.5, 0.46, '#FFC22E')}
+      {estrella(40.5, 22.5, 0.26, '#fff')}
+      {estrella(31, 37, 0.38, '#FF8FB4')}
+    </>
+  ),
+  eclipse: (
+    <>
+      <circle cx="24" cy="24" r="17.5" fill="#FFC22E" opacity="0.28" />
+      <circle cx="24" cy="24" r="14.5" fill="#FFC22E" />
+      <circle cx="24" cy="24" r="12.3" fill="#3A3E6B" />
+      <circle cx="19.5" cy="21" r="2.4" fill="#4C5183" />
+      <circle cx="27" cy="28.5" r="3" fill="#4C5183" />
+      <circle cx="33.6" cy="14.4" r="3.2" fill="#FFF3CF" />
+    </>
+  ),
+  nebulosa: (
+    <>
+      <path d="M8 27c-1-7 5-9 9-8 1-7 11-9 15-3 7-1 11 6 7 11 0 7-8 9-12 6-5 5-13 3-13-2-3 0-6-1-6-4z" fill="#8E5BD6" />
+      <path d="M13 27c0-4 4-6 7-4 2-5 9-5 11 0 4 0 5 5 2 7-3 3-7 2-9 0-3 3-11 2-11-3z" fill="#FF8FB4" />
+      <ellipse cx="23.5" cy="26.5" rx="5" ry="3" fill="#FFD9E6" />
+      {estrella(16, 13, 0.3, '#fff')}
+      {estrella(35, 36, 0.36, '#FFC22E')}
+      {estrella(24, 26.3, 0.24, '#FFC22E')}
+    </>
+  ),
   estrellaFugaz: (
     <>
       <path d="M8.5 38l12-12M8 28.5l8.5-7M18 41l8-9.5" stroke="#FFE08A" strokeWidth="2.6" strokeLinecap="round" />

@@ -96,6 +96,15 @@ describe('teclado', () => {
 });
 
 describe('comprobar y avanzar', () => {
+  it('se puede responder de un toque, una sola vez y sin teclear', () => {
+    const e = conProblemas(problema(5, 3));
+    const respondido = reducir(e, { tipo: 'responder', dada: 8, tiempoMs: 0, respondidoEn: AHORA });
+
+    expect(respondido.feedback).toBe('acierto');
+    expect(respondido.sinContar).toEqual([{ nivel: respondido.cola[0]!.nivel, correcto: true, tiempoMs: 0, respondidoEn: AHORA }]);
+    expect(reducir(respondido, { tipo: 'responder', dada: 7, tiempoMs: 100, respondidoEn: AHORA })).toBe(respondido);
+  });
+
   it('marca el acierto y guarda el tiempo', () => {
     let e = conProblemas(problema(3, 4), problema(2, 2));
     e = reducir(e, { tipo: 'teclear', digito: 7 });

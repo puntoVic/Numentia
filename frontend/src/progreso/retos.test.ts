@@ -17,6 +17,11 @@ describe('retos con rango', () => {
     expect(numeroMayor('AmigosDel10')).toBe(20);
   });
 
+  it('«Puntos relámpago» es su propio juego y llega a 20', () => {
+    expect(juegoDe('PuntosRelampago')).toBe('PuntosRelampago');
+    expect(numeroMayor('PuntosRelampago')).toBe(20);
+  });
+
   it('se pueden teclear las cifras del número más grande', () => {
     expect([cifrasMaximas('SumasHasta10'), cifrasMaximas('SumasHasta100'), cifrasMaximas('RestasHasta1000')]).toEqual([2, 3, 4]);
     expect(cifrasMaximas('Dobles')).toBe(2);

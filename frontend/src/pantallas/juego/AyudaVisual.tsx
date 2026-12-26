@@ -40,17 +40,19 @@ export function AyudaVisual({ ayuda, onSeguir }: Props) {
         </div>
       )}
 
-      <ol className={css.pasos}>
-        {ayuda.pasos.map((paso, i) => (
-          <li
-            key={i}
-            className={i === ayuda.pasos.length - 1 ? css.pasoFinal : css.paso}
-            style={{ '--retraso': `${finPuntos + i * ENTRE_PASOS_MS}ms` } as CSSProperties}
-          >
-            {paso}
-          </li>
-        ))}
-      </ol>
+      {ayuda.pasos.length > 0 && (
+        <ol className={css.pasos}>
+          {ayuda.pasos.map((paso, i) => (
+            <li
+              key={i}
+              className={i === ayuda.pasos.length - 1 ? css.pasoFinal : css.paso}
+              style={{ '--retraso': `${finPuntos + i * ENTRE_PASOS_MS}ms` } as CSSProperties}
+            >
+              {paso}
+            </li>
+          ))}
+        </ol>
+      )}
 
       <button className={`boton boton-principal ${css.seguir} ${listo ? css.visible : ''}`} disabled={!listo} onClick={onSeguir}>
         Seguir →

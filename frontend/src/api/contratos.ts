@@ -9,7 +9,8 @@ export type TipoReto =
   | 'AmigosDel10'
   | 'Dobles'
   | `SumasHasta${Rango}`
-  | `RestasHasta${Rango}`;
+  | `RestasHasta${Rango}`
+  | 'PuntosRelampago';
 
 export type Operador = 'Suma' | 'Resta';
 

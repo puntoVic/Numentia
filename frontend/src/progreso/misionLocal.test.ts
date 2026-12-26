@@ -54,6 +54,13 @@ describe('cuándo hay misión', () => {
     expect(retosQueFaltan()).toBe(1);
   });
 
+  it('«Puntos relámpago» no cuenta ni sale en ella', () => {
+    guardarProgreso('Dobles', { nivel: 3, recientes: [respuesta(900)] });
+    guardarProgreso('PuntosRelampago', { nivel: 2, recientes: [respuesta(900)] });
+    expect(retosQueFaltan()).toBe(1);
+    expect(solicitudDeMision().retos.map((r) => r.reto)).toEqual(['Dobles']);
+  });
+
   it('no la hay si se perdió a qué retos ha jugado: el motor no sabría de dónde elegir', () => {
     guardarDominio(['dobles-hasta-5', 'dobles-hasta-10', 'suma-10-directa'].map(habilidad));
     expect(retosQueFaltan()).toBe(2);

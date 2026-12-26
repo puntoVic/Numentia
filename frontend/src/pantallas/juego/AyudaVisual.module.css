@@ -6,6 +6,7 @@
 
 .marcos {
   display: flex;
+  flex-direction: var(--marcos, row);
   gap: clamp(14px, 2.4vw, 36px);
 }
 

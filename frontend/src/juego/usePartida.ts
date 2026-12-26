@@ -33,20 +33,26 @@ export function usePartida(estado: EstadoPartida, despachar: Dispatch<AccionPart
     if (!actual || estado.feedback !== 'ninguno' || estado.entrada === '') {
       return;
     }
-    // El sonido se lanza aquí, en el toque del niño: los navegadores solo permiten audio tras un gesto.
-    if (Number(estado.entrada) === actual.respuestaCorrecta) {
-      sonarAcierto();
-    } else {
-      sonarFallo();
-    }
-    despachar({
-      tipo: 'comprobar',
-      tiempoMs: performance.now() - inicioProblema.current,
-      respondidoEn: new Date().toISOString(),
-    });
+    sonar(Number(estado.entrada) === actual.respuestaCorrecta);
+    despachar({ tipo: 'comprobar', tiempoMs: performance.now() - inicioProblema.current, respondidoEn: new Date().toISOString() });
   }, [actual, estado.feedback, estado.entrada, despachar]);
 
-  return { estado, actual, terminada: partidaTerminada(estado), teclear, borrar, comprobar, reintentar, siguiente };
+  /** Para lo que se contesta de un toque. El tiempo lo mide la pantalla: no siempre corre desde que aparece el problema. */
+  const responder = useCallback(
+    (dada: number, tiempoMs: number) => {
+      if (!actual || estado.feedback !== 'ninguno') {
+        return;
+      }
+      sonar(dada === actual.respuestaCorrecta);
+      despachar({ tipo: 'responder', dada, tiempoMs, respondidoEn: new Date().toISOString() });
+    },
+    [actual, estado.feedback, despachar],
+  );
+
+  return { estado, actual, terminada: partidaTerminada(estado), teclear, borrar, comprobar, responder, reintentar, siguiente };
 }
+
+/** Se llama en el toque del niño: los navegadores solo permiten audio tras un gesto. */
+const sonar = (correcta: boolean) => (correcta ? sonarAcierto() : sonarFallo());
 
 export type PartidaEnCurso = ReturnType<typeof usePartida>;

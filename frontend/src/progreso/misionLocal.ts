@@ -8,7 +8,10 @@ import { type Juego, juegoDe, RETOS } from './retos';
 /** Con uno solo no hay qué mezclar. */
 export const RETOS_PARA_MISION = 2;
 
-const retosJugados = () => RETOS.map((reto) => ({ reto, ...leerProgreso(reto) })).filter((p) => p.nivel !== null);
+/** En «Puntos relámpago» hay que estar mirando: entre dos cuentas, el destello lo pillaría desprevenido. */
+const RETOS_DE_MISION = RETOS.filter((reto) => reto !== 'PuntosRelampago');
+
+const retosJugados = () => RETOS_DE_MISION.map((reto) => ({ reto, ...leerProgreso(reto) })).filter((p) => p.nivel !== null);
 
 /** Cómo empiezan en el motor los nombres de las habilidades de cada juego. */
 const HABILIDADES_DE: Record<Juego, string> = {
@@ -16,6 +19,7 @@ const HABILIDADES_DE: Record<Juego, string> = {
   Dobles: 'dobles-',
   SumasHasta: 'suma-',
   RestasHasta: 'resta-',
+  PuntosRelampago: 'puntos-',
 };
 
 /**

@@ -1,12 +1,12 @@
 .marco {
   /* Limitado también por el ancho de la tarjeta: dos marcos tienen que caber uno junto al otro. */
-  --celda: clamp(18px, min(7dvh, 7.6cqw), 64px);
+  --celda: var(--celda-marco, clamp(18px, min(7dvh, 7.6cqw), 64px));
   display: grid;
   grid-template-columns: repeat(5, var(--celda));
   grid-auto-rows: var(--celda);
-  gap: 3px;
-  padding: 3px;
-  border-radius: 14px;
+  gap: var(--linea, 3px);
+  padding: var(--linea, 3px);
+  border-radius: min(14px, calc(var(--celda) * 0.35));
   background: var(--tinta-suave); /* asoma entre los huecos y dibuja las líneas del marco */
   overflow: hidden;
 }
@@ -21,7 +21,7 @@
   width: 76%;
   aspect-ratio: 1;
   border-radius: 50%;
-  animation: brotar 260ms cubic-bezier(0.2, 1.4, 0.4, 1) var(--retraso, 0ms) both;
+  animation: brotar var(--brotar, 260ms) cubic-bezier(0.2, 1.4, 0.4, 1) var(--retraso, 0ms) both;
 }
 
 .primero,
@@ -45,7 +45,7 @@
 .quitado {
   position: relative;
   animation:
-    brotar 260ms cubic-bezier(0.2, 1.4, 0.4, 1) var(--retraso, 0ms) both,
+    brotar var(--brotar, 260ms) cubic-bezier(0.2, 1.4, 0.4, 1) var(--retraso, 0ms) both,
     aclarar 400ms ease-out var(--retraso-quitar, 0ms) both;
 }
 
@@ -66,13 +66,13 @@
 /* La respuesta late dos veces al terminar, para invitar a contarla. */
 .resaltado {
   animation:
-    brotar 260ms cubic-bezier(0.2, 1.4, 0.4, 1) var(--retraso, 0ms) both,
+    brotar var(--brotar, 260ms) cubic-bezier(0.2, 1.4, 0.4, 1) var(--retraso, 0ms) both,
     latido 650ms ease-in-out var(--retraso-latido, 0ms) 2;
 }
 
 .quitado.resaltado {
   animation:
-    brotar 260ms cubic-bezier(0.2, 1.4, 0.4, 1) var(--retraso, 0ms) both,
+    brotar var(--brotar, 260ms) cubic-bezier(0.2, 1.4, 0.4, 1) var(--retraso, 0ms) both,
     aclarar 400ms ease-out var(--retraso-quitar, 0ms) both,
     latido 650ms ease-in-out var(--retraso-latido, 0ms) 2;
 }

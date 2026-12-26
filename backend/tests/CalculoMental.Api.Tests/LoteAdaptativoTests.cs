@@ -108,6 +108,16 @@ public sealed class LoteAdaptativoTests : IDisposable
     }
 
     [Fact]
+    public async Task Puntos_relampago_es_un_reto_como_los_demas()
+    {
+        var lote = await PedirAsync(new { reto = "PuntosRelampago", nivel = 3, cantidad = 4, recientes = Respuestas(3, 5, correcto: true) });
+
+        Assert.Equal((4, "Sube"), (lote.Nivel, lote.Cambio));
+        Assert.Equal("puntos-dos-grupos", Assert.Single(lote.Dominio).Habilidad);
+        Assert.All(lote.Problemas, p => Assert.Equal(("Suma", 10, "SegundoTermino", p.B), (p.Operador, p.Resultado, p.Incognita, p.RespuestaCorrecta)));
+    }
+
+    [Fact]
     public async Task Una_habilidad_que_ya_no_existe_se_ignora()
     {
         var lote = await PedirAsync(new { reto = "Dobles", nivel = 1, dominio = new[] { Dominio("habilidad-retirada", 0.9) } });
