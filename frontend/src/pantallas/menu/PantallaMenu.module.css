@@ -9,7 +9,7 @@
   padding: 3.5dvh 4vw 4dvh;
 }
 
-/* El título es para el lector de pantalla: su sitio lo ocupa la misión. */
+/* El título es para el lector de pantalla: su sitio lo ocupan la misión y el álbum. */
 .oculto {
   position: absolute;
   width: 1px;
@@ -17,6 +17,13 @@
   overflow: hidden;
   white-space: nowrap;
   clip-path: inset(50%);
+}
+
+/* La misión y, a su lado, el álbum. */
+.cabecera {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2.5vw;
 }
 
 /* La misión de hoy: una franja de noche con el botón a la vista. */
@@ -36,11 +43,13 @@
   transition: transform 100ms ease;
 }
 
-button.mision:active {
+button.mision:active,
+.album:active {
   transform: translateY(4px);
 }
 
-.mision > svg {
+.mision > svg,
+.album > svg {
   flex: none;
   font-size: clamp(36px, 8dvh, 64px);
 }
@@ -91,7 +100,64 @@ button.mision:active {
   color: #fff;
 }
 
-/* Seis tarjetas iguales en dos filas: los cinco juegos y el álbum. */
+/* ── Mi álbum: del color de la noche, para que no parezca un juego ── */
+
+.album {
+  --opacidad-falta: 0.6;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.1vw, 14px);
+  padding: 1.2dvh clamp(14px, 1.8vw, 24px);
+  border-radius: var(--radio);
+  text-align: left;
+  font-size: clamp(15px, 2.7dvh, 23px);
+  line-height: 1.2;
+  color: var(--oro);
+  background: var(--tinta);
+  box-shadow: var(--sombra);
+  transition: transform 100ms ease;
+}
+
+.albumTexto {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.albumTexto strong {
+  font-size: clamp(19px, 3.8dvh, 34px);
+  line-height: 1.1;
+  color: #fff;
+}
+
+.nuevas {
+  padding: 0 0.5em;
+  border-radius: 999px;
+  color: var(--tinta);
+  background: var(--oro);
+}
+
+/* En el móvil no cabe el texto: las nuevas se cuentan sobre el dibujo. */
+.globo {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: none;
+  min-width: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+  color: var(--tinta);
+  background: var(--oro);
+}
+
+/* Los seis juegos: tarjetas iguales en dos filas. */
 .rejilla {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -120,29 +186,6 @@ button.mision:active {
   box-shadow: 0 2px 0 rgb(35 38 74 / 0.08);
 }
 
-.album {
-  --color: var(--oro);
-  --opacidad-falta: 0.6;
-  color: #fff;
-  background: var(--tinta);
-}
-
-.album .frase {
-  color: #d3d7f0;
-}
-
-.album .ejemplo {
-  display: flex;
-  gap: 0.12em;
-}
-
-.nuevas {
-  padding: 0 0.5em;
-  border-radius: 999px;
-  color: var(--tinta);
-  background: var(--oro);
-}
-
 /* También limitado por el ancho de la tarjeta: «13 − ? = 7» y «667 + 258» caben siempre en una línea. */
 .ejemplo {
   font-size: min(clamp(28px, 8.5dvh, 76px), 16cqw);
@@ -150,6 +193,16 @@ button.mision:active {
   line-height: 1.1;
   color: var(--color);
   white-space: nowrap;
+}
+
+/* «Puntos relámpago» se enseña dibujado: un marco de 10 tan alto como la letra de los demás ejemplos. */
+.dibujo {
+  --brotar: 0ms;
+  --celda-marco: 0.55em;
+  --linea: 2px;
+  display: flex;
+  justify-content: center;
+  gap: 0.15em;
 }
 
 .nombre {
@@ -176,6 +229,25 @@ button.mision:active {
 
 /* En vertical, una debajo de otra: el ejemplo a la izquierda y lo que explica el juego a su lado. */
 @media (orientation: portrait) {
+  .mision,
+  .album {
+    font-size: clamp(15px, 2.5vw, 23px);
+  }
+
+  .mision > svg,
+  .album > svg {
+    font-size: clamp(36px, 7vw, 64px);
+  }
+
+  .misionTexto strong,
+  .albumTexto strong {
+    font-size: clamp(19px, 3.5vw, 38px);
+  }
+
+  .empezar {
+    font-size: clamp(17px, 3vw, 28px);
+  }
+
   .rejilla {
     grid-template-columns: minmax(0, 1fr);
     gap: clamp(10px, 1.2dvh, 20px);
@@ -183,7 +255,7 @@ button.mision:active {
 
   .tarjeta {
     display: grid;
-    grid-template-columns: 40% minmax(0, 1fr);
+    grid-template-columns: 38% minmax(0, 1fr);
     align-content: center;
     align-items: center;
     column-gap: 12px;
@@ -196,6 +268,15 @@ button.mision:active {
     grid-row: span 3;
     justify-self: center;
     font-size: min(clamp(22px, 5dvh, 64px), 7.1cqw);
+  }
+
+  /* Dos marcos, uno encima del otro, como en el juego: juntos, tan altos como lo que explica la tarjeta. */
+  .dibujo {
+    flex-direction: column;
+  }
+
+  .dibujo > :not(:only-child) {
+    --celda-marco: 0.4em;
   }
 
   .nombre {
@@ -211,7 +292,7 @@ button.mision:active {
   }
 }
 
-/* Móvil de pie: la misión y el álbum, en una línea, para que se vea todo sin desplazar. */
+/* Móvil de pie: la misión en una línea y del álbum solo el dibujo, para que se vea todo sin desplazar. */
 @media (orientation: portrait) and (max-width: 480px) {
   .menu {
     gap: 2dvh;
@@ -238,22 +319,40 @@ button.mision:active {
     font-size: 18px;
   }
 
+  .cabecera {
+    gap: 10px;
+  }
+
+  .album {
+    padding: 6px 12px;
+  }
+
+  .album > svg {
+    font-size: 40px;
+  }
+
+  /* No se ve, pero el botón se sigue llamando «Mi álbum». */
+  .albumTexto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .globo {
+    display: block;
+  }
+
   .rejilla {
-    grid-template-rows: repeat(5, 1fr) auto;
+    grid-auto-rows: auto;
     gap: 10px;
   }
 
   .tarjeta {
-    padding: 5px 10px 6px;
+    grid-template-columns: 34% minmax(0, 1fr);
+    padding: 4px 10px 5px;
     border-top-width: 8px;
-  }
-
-  .album .ejemplo {
-    grid-row: span 2;
-  }
-
-  .album .frase {
-    display: none;
   }
 }
 

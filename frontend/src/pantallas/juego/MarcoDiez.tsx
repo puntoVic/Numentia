@@ -11,12 +11,13 @@ export interface Hueco {
 }
 
 /**
- * Marco de 10 (2 filas de 5), como los de clase.
- * Solo dibuja: qué punto va en cada hueco lo decide quien lo usa.
+ * Marco de 10 (2 filas de 5), como los de clase, o una sola fila.
+ * Solo dibuja: qué punto va en cada hueco lo decide quien lo usa, que también puede cambiar su tamaño
+ * (--celda-marco) y lo que tardan en brotar los puntos (--brotar).
  */
 export function MarcoDiez({ huecos }: { huecos: readonly Hueco[] }) {
   return (
-    <div className={css.marco}>
+    <span className={css.marco}>
       {huecos.map((hueco, i) => (
         <span key={i} className={css.hueco}>
           {hueco.punto !== 'vacio' && (
@@ -27,6 +28,6 @@ export function MarcoDiez({ huecos }: { huecos: readonly Hueco[] }) {
           )}
         </span>
       ))}
-    </div>
+    </span>
   );
 }

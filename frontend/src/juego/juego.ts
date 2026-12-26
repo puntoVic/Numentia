@@ -88,6 +88,8 @@ export type AccionPartida =
   | { tipo: 'teclear'; digito: number }
   | { tipo: 'borrar' }
   | { tipo: 'comprobar'; tiempoMs: number; respondidoEn: string }
+  /** De un solo toque, sin teclear antes. */
+  | { tipo: 'responder'; dada: number; tiempoMs: number; respondidoEn: string }
   | { tipo: 'siguiente' };
 
 export type Accion =
@@ -129,7 +131,8 @@ export function reducir(estado: EstadoJuego, accion: Accion): EstadoJuego {
         celebrarNivel: accion.lote.cambio === 'Sube' ? accion.lote.nivel : estado.celebrarNivel,
       };
 
-    case 'comprobar': {
+    case 'comprobar':
+    case 'responder': {
       const despues = reducirPartida(estado, accion);
       return despues === estado
         ? estado
@@ -183,26 +186,27 @@ export function reducirPartida<E extends EstadoPartida>(estado: E, accion: Accio
     case 'borrar':
       return estado.feedback === 'ninguno' ? { ...estado, entrada: estado.entrada.slice(0, -1) } : estado;
 
-    case 'comprobar': {
-      const actual = estado.cola[0];
-      if (!actual || estado.feedback !== 'ninguno' || estado.entrada === '') {
-        return estado;
-      }
-      const dada = Number(estado.entrada);
-      const correcta = dada === actual.respuestaCorrecta;
-      const tiempoMs = Math.min(Math.round(accion.tiempoMs), TIEMPO_MAXIMO_RESPUESTA_MS);
-      return {
-        ...estado,
-        feedback: correcta ? 'acierto' : 'fallo',
-        respuestas: [...estado.respuestas, { problema: actual, dada, correcta, tiempoMs, respondidoEn: accion.respondidoEn }],
-      };
-    }
+    case 'comprobar':
+      return estado.entrada === '' ? estado : conRespuesta(estado, Number(estado.entrada), accion);
+
+    case 'responder':
+      return conRespuesta(estado, accion.dada, accion);
 
     case 'siguiente':
       return estado.feedback === 'ninguno'
         ? estado
         : { ...estado, cola: estado.cola.slice(1), entrada: '', feedback: 'ninguno' };
   }
+}
+
+function conRespuesta<E extends EstadoPartida>(estado: E, dada: number, { tiempoMs, respondidoEn }: Pick<Respuesta, 'tiempoMs' | 'respondidoEn'>): E {
+  const problema = estado.cola[0];
+  if (!problema || estado.feedback !== 'ninguno') {
+    return estado;
+  }
+  const correcta = dada === problema.respuestaCorrecta;
+  const respuesta: Respuesta = { problema, dada, correcta, tiempoMs: Math.min(Math.round(tiempoMs), TIEMPO_MAXIMO_RESPUESTA_MS), respondidoEn };
+  return { ...estado, feedback: correcta ? 'acierto' : 'fallo', respuestas: [...estado.respuestas, respuesta] };
 }
 
 /** Una respuesta tal como la cuenta el motor. */

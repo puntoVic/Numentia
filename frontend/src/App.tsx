@@ -17,6 +17,7 @@ import { Planeta } from './pantallas/fugaz/Planeta';
 import { PantallaJuego } from './pantallas/juego/PantallaJuego';
 import { PantallaMenu } from './pantallas/menu/PantallaMenu';
 import { PantallaMision } from './pantallas/juego/PantallaMision';
+import { PantallaPuntos } from './pantallas/puntos/PantallaPuntos';
 import { PantallaElegirRango } from './pantallas/rango/PantallaElegirRango';
 import { type DatoResultado, PantallaResultado } from './pantallas/resultado/PantallaResultado';
 import { useActualizacion } from './pwa/actualizacion';
@@ -119,7 +120,15 @@ export function App() {
         />
       )}
 
-      {pantalla.tipo === 'juego' && (
+      {pantalla.tipo === 'juego' && pantalla.reto === 'PuntosRelampago' && (
+        <PantallaPuntos
+          key={pantalla.partida}
+          onSalir={irAlMenu}
+          onTerminar={(respuestas) => terminarPartida(pantalla.reto, respuestas, pantalla.antes)}
+        />
+      )}
+
+      {pantalla.tipo === 'juego' && pantalla.reto !== 'PuntosRelampago' && (
         <PantallaJuego
           key={pantalla.partida}
           reto={pantalla.reto}

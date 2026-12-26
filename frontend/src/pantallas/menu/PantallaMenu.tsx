@@ -1,14 +1,16 @@
 import { type CSSProperties, type ReactNode, useEffect, useReducer } from 'react';
 import type { TipoReto } from '../../api/contratos';
+import { marcosDeEjemplo } from '../../juego/puntos';
 import { retosQueFaltan } from '../../progreso/misionLocal';
 import { leerConfigFugaz, leerNivel, leerRango } from '../../progreso/progresoLocal';
-import { type IdPegatina, PEGATINAS } from '../../progreso/pegatinas';
+import { PEGATINAS } from '../../progreso/pegatinas';
 import { conseguidas, misionHecha, sinVer } from '../../progreso/recompensas';
 import { diaDeHoy, leerRecompensas } from '../../progreso/recompensasLocal';
 import { ejemploDe, type InfoJuego, JUEGO_FUGAZ, JUEGOS, type JuegoConRango, MISION, retoCon } from '../../progreso/retos';
 import { Pegatina } from '../album/Pegatina';
 import { PuntosNivel } from '../comun/PuntosNivel';
 import { Planeta } from '../fugaz/Planeta';
+import { MarcoDiez } from '../juego/MarcoDiez';
 import css from './PantallaMenu.module.css';
 
 interface Props {
@@ -28,13 +30,17 @@ export function PantallaMenu({ onMision, onElegir, onElegirRango, onFugaz, onAlb
   return (
     <main className={css.menu}>
       <h1 className={css.oculto}>¿Qué practicamos hoy?</h1>
-      <FranjaMision onClick={onMision} />
+      <div className={css.cabecera}>
+        <FranjaMision onClick={onMision} />
+        <BotonAlbum onClick={onAlbum} />
+      </div>
 
       <div className={css.rejilla}>
         <TarjetaReto info={JUEGOS.AmigosDel10} reto="AmigosDel10" onClick={() => onElegir('AmigosDel10')} />
         <TarjetaReto info={JUEGOS.Dobles} reto="Dobles" onClick={() => onElegir('Dobles')} />
         <TarjetaReto info={JUEGOS.SumasHasta} reto={sumas} onClick={() => onElegirRango('SumasHasta')} />
         <TarjetaReto info={JUEGOS.RestasHasta} reto={restas} onClick={() => onElegirRango('RestasHasta')} />
+        <TarjetaReto info={JUEGOS.PuntosRelampago} reto="PuntosRelampago" onClick={() => onElegir('PuntosRelampago')} />
         <Tarjeta
           info={JUEGO_FUGAZ}
           ejemplo="3 … 7 … 5"
@@ -45,7 +51,6 @@ export function PantallaMenu({ onMision, onElegir, onElegirRango, onFugaz, onAlb
           }
           onClick={onFugaz}
         />
-        <TarjetaAlbum onClick={onAlbum} />
       </div>
     </main>
   );
@@ -102,40 +107,57 @@ function FranjaMision({ onClick }: { onClick: () => void }) {
 /** El ejemplo y los puntos son los del nivel actual del niño: lo que se ve es lo que se va a encontrar. */
 function TarjetaReto({ info, reto, onClick }: { info: InfoJuego; reto: TipoReto; onClick: () => void }) {
   const nivel = leerNivel(reto);
-  return <Tarjeta info={info} ejemplo={ejemploDe(reto, nivel)} pie={<PuntosNivel nivel={nivel} />} onClick={onClick} />;
+  return (
+    <Tarjeta
+      info={info}
+      ejemplo={reto === 'PuntosRelampago' ? <EjemploPuntos nivel={nivel} /> : ejemploDe(reto, nivel)}
+      pie={<PuntosNivel nivel={nivel} />}
+      onClick={onClick}
+    />
+  );
 }
 
-/** Lo que se enseña mientras no tiene ninguna: las primeras que se suelen conseguir. */
-const PRIMERAS: readonly IdPegatina[] = ['sol', 'satelite', 'estrellaFugaz'];
+const EjemploPuntos = ({ nivel }: { nivel: number }) => (
+  <span className={css.dibujo} aria-hidden="true">
+    {marcosDeEjemplo(nivel).map((marco, i) => (
+      <MarcoDiez key={i} huecos={marco.map((punto) => ({ punto }))} />
+    ))}
+  </span>
+);
 
-/** No es un juego: en color de noche, para que no se confunda con ellos. */
-function TarjetaAlbum({ onClick }: { onClick: () => void }) {
+/** No es un juego: arriba y en color de noche, para que no se confunda con ellos. En el móvil queda solo el dibujo. */
+function BotonAlbum({ onClick }: { onClick: () => void }) {
   const recompensas = leerRecompensas();
   const tiene = conseguidas(recompensas);
   const nuevas = sinVer(recompensas);
-  // Las nuevas primero, y después las demás.
-  const muestra = [...nuevas, ...tiene.filter((id) => !nuevas.includes(id))].slice(0, PRIMERAS.length);
+  // Una nueva, si la hay; si no, la que tenga más al final del álbum. Sin ninguna, la primera que se suele conseguir.
+  const muestra = nuevas[0] ?? tiene[tiene.length - 1];
 
   return (
-    <button className={`${css.tarjeta} ${css.album}`} onClick={onClick}>
-      <span className={css.ejemplo}>
-        {(muestra.length > 0 ? muestra : PRIMERAS).map((id) => (
-          <Pegatina key={id} id={id} falta={muestra.length === 0} />
-        ))}
+    <button className={css.album} onClick={onClick}>
+      <Pegatina id={muestra ?? 'sol'} falta={!muestra} />
+      <span className={css.albumTexto}>
+        <strong>Mi álbum</strong>
+        {nuevas.length > 0 ? (
+          <span className={css.nuevas}>{nuevas.length === 1 ? '¡1 nueva!' : `¡${nuevas.length} nuevas!`}</span>
+        ) : (
+          <span>
+            {tiene.length} de {PEGATINAS.length}
+          </span>
+        )}
       </span>
-      <span className={css.nombre}>Mi álbum</span>
-      <span className={css.frase}>Tus pegatinas del espacio</span>
-      <span className={css.pie}>
-        {nuevas.length > 0 && <span className={css.nuevas}>{nuevas.length === 1 ? '¡1 nueva!' : `¡${nuevas.length} nuevas!`}</span>}
-        {tiene.length} de {PEGATINAS.length}
-      </span>
+      {nuevas.length > 0 && (
+        <span className={css.globo} aria-hidden="true">
+          {nuevas.length}
+        </span>
+      )}
     </button>
   );
 }
 
 interface PropsTarjeta {
   info: InfoJuego;
-  ejemplo: string;
+  ejemplo: ReactNode;
   pie: ReactNode;
   onClick: () => void;
 }

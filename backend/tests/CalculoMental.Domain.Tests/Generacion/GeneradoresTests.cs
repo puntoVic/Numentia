@@ -70,6 +70,19 @@ public sealed class GeneradoresTests
     }
 
     [Theory]
+    [InlineData(1, 5)]
+    [InlineData(2, 7)]
+    [InlineData(3, 17)]
+    [InlineData(4, 9)]
+    [InlineData(5, 10)]
+    public void Puntos_relampago_usa_todos_los_dibujos_de_cada_nivel(int valorNivel, int dibujos)
+    {
+        var problemas = Generar(TipoReto.PuntosRelampago, new NivelDificultad(valorNivel));
+
+        Assert.Equal(dibujos, problemas.Distinct().Count());
+    }
+
+    [Theory]
     [InlineData("Sumas")]
     [InlineData("Restas")]
     public void Sumas_y_restas_ofrecen_los_mismos_rangos(string operacion)
@@ -126,6 +139,16 @@ public sealed class GeneradoresTests
 
             TipoReto.RestasHasta20 => !esSuma && p.A is >= 11 and <= 19
                 && (n <= 2 ? p.Resultado >= 10 : p.Resultado < 10), // desde el nivel 3 cruza la decena
+
+            TipoReto.PuntosRelampago => esSuma && n switch
+            {
+                1 => p.A is >= 1 and <= 5 && p.B == 0,
+                2 => p.Resultado is >= 4 and <= 10 && p.A == Math.Min(p.Resultado, 5), // primero, la fila de arriba
+                3 => p.A is >= 1 and <= 4 && p.B is >= 1 and <= 5 && p.Resultado >= 4, // un grupo en cada fila
+                4 => p.A is >= 1 and <= 9 && p.Resultado == 10 && p.Incognita == Incognita.SegundoTermino,
+                _ => p.A == 10 && p.B is >= 1 and <= 10,
+            }
+            && (n == 4 || p.Incognita == Incognita.Resultado),
 
             _ => CumpleReglasDeRango(reto, p),
         };

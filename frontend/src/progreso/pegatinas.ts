@@ -16,6 +16,9 @@ export type IdPegatina =
   | 'meteorito'
   | 'cometa'
   | 'neptuno'
+  | 'constelacion'
+  | 'eclipse'
+  | 'nebulosa'
   | 'estrellaFugaz'
   | 'venus'
   | 'tierra'
@@ -89,6 +92,15 @@ export const ALBUM: readonly FamiliaPegatinas[] = [
       ['meteorito', 'Meteorito', 2],
       ['cometa', 'Cometa', 3],
       ['neptuno', 'Neptuno', 5],
+    ]),
+  },
+  {
+    titulo: JUEGOS.PuntosRelampago.titulo,
+    color: JUEGOS.PuntosRelampago.color,
+    pegatinas: porNivel('PuntosRelampago', [
+      ['constelacion', 'Constelación', 2],
+      ['eclipse', 'Eclipse', 3],
+      ['nebulosa', 'Nebulosa', 5],
     ]),
   },
   {

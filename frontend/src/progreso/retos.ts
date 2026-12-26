@@ -3,7 +3,7 @@ import { type Rango, RANGOS, type TipoReto } from '../api/contratos';
 /** Los juegos con rango: al entrar se elige hasta qué número. Cada rango es un reto distinto para el motor. */
 export type JuegoConRango = 'SumasHasta' | 'RestasHasta';
 
-export type Juego = 'AmigosDel10' | 'Dobles' | JuegoConRango;
+export type Juego = 'AmigosDel10' | 'Dobles' | 'PuntosRelampago' | JuegoConRango;
 
 export interface InfoJuego {
   titulo: string;
@@ -18,6 +18,7 @@ export const JUEGOS: Record<Juego, InfoJuego> = {
   Dobles: { titulo: 'Dobles y casi dobles', frase: 'Suma dos números iguales o vecinos', color: '#6A4CF0' },
   SumasHasta: { titulo: 'Sumas hasta …', frase: 'Elige el número y suma', color: '#138A55' },
   RestasHasta: { titulo: 'Restas hasta …', frase: 'Elige el número y resta', color: '#D42F66' },
+  PuntosRelampago: { titulo: 'Puntos relámpago', frase: '¿Cuántos había?', color: '#1273D4' },
 };
 
 export const JUEGO_FUGAZ: InfoJuego = {
@@ -33,8 +34,16 @@ export const MISION: InfoJuego = {
   color: '#2563C9',
 };
 
-export const juegoDe = (reto: TipoReto): Juego =>
-  reto === 'AmigosDel10' || reto === 'Dobles' ? reto : reto.startsWith('Sumas') ? 'SumasHasta' : 'RestasHasta';
+export function juegoDe(reto: TipoReto): Juego {
+  switch (reto) {
+    case 'AmigosDel10':
+    case 'Dobles':
+    case 'PuntosRelampago':
+      return reto;
+    default:
+      return reto.startsWith('Sumas') ? 'SumasHasta' : 'RestasHasta';
+  }
+}
 
 export const retoCon = (juego: JuegoConRango, rango: Rango): TipoReto => `${juego}${rango}`;
 
@@ -44,6 +53,7 @@ export const RETOS: readonly TipoReto[] = [
   'Dobles',
   ...RANGOS.map((rango) => retoCon('SumasHasta', rango)),
   ...RANGOS.map((rango) => retoCon('RestasHasta', rango)),
+  'PuntosRelampago',
 ];
 
 /** Hasta qué número llega el reto. Los que no tienen rango no pasan de 20. */
@@ -81,7 +91,7 @@ const PAREJAS: Partial<Record<number, readonly [Pareja, Pareja, Pareja, Pareja, 
   1000: [[620, 50], [670, 50], [620, 200], [624, 135], [667, 258]],
 };
 
-/** Lo que el niño se va a encontrar en su nivel actual. */
+/** Lo que el niño se va a encontrar en su nivel actual. «Puntos relámpago» no se escribe: se dibuja. */
 export function ejemploDe(reto: TipoReto, nivel: number): string {
   const indice = Math.min(Math.max(nivel, 1), 5) - 1;
   const pareja = PAREJAS[numeroMayor(reto)]?.[indice];

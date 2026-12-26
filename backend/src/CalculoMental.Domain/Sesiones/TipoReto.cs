@@ -32,4 +32,6 @@ public enum TipoReto
     RestasHasta200,
     RestasHasta500,
     RestasHasta1000, // 925 - 258
+
+    PuntosRelampago, // cuántos puntos se han encendido, sin tiempo para contarlos: 5 y 3
 }

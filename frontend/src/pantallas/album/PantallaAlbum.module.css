@@ -23,12 +23,7 @@
   gap: 2.4dvh 2vw;
 }
 
-/* Las siete familias, en dos columnas: la última ocupa las dos. */
-.familia:last-child {
-  grid-column: 1 / -1;
-}
-
-/* Tumbada y con sitio: tres familias arriba y las otras cuatro de dos en dos, con letra grande. */
+/* Tumbada y con sitio: seis familias de tres en tres y las dos últimas, con más pegatinas, a lo ancho. */
 @media (orientation: landscape) and (min-height: 481px) {
   .pantalla {
     grid-template-rows: auto minmax(min-content, 1fr);
@@ -57,7 +52,7 @@
     padding: 1dvh 8px 1.2dvh;
   }
 
-  .familia:nth-child(n + 4) {
+  .familia:nth-child(n + 7) {
     grid-column: span 3;
   }
 
