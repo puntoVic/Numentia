@@ -1,4 +1,5 @@
 using CalculoMental.Domain.Generacion;
+using CalculoMental.Domain.Sesiones;
 
 namespace CalculoMental.Domain.Aprendizaje;
 
@@ -34,6 +35,9 @@ public sealed record ReglasBkt
 
     public TimeSpan TiempoRapidoDesde100 { get; init; } = TimeSpan.FromSeconds(12);
 
+    /// <summary>Sus números son pequeños, pero hay que leer tres y hacer dos cuentas.</summary>
+    public TimeSpan TiempoRapidoBalanza { get; init; } = TimeSpan.FromSeconds(8);
+
     /// <summary>A partir de tantas veces el tiempo rápido, se entiende que ha contado con los dedos.</summary>
     public double FactorConteo { get; init; } = 2;
 
@@ -46,10 +50,11 @@ public sealed record ReglasBkt
     /// </summary>
     public double TopeDelNivelAnterior { get; init; } = 0.40;
 
-    public TimeSpan TiempoRapido(int numeroMayor) => numeroMayor switch
+    public TimeSpan TiempoRapido(TipoReto reto, int numeroMayor) => (reto, numeroMayor) switch
     {
-        <= IGeneradorReto.NumeroMayorBase => TiempoRapidoHasta20,
-        <= 100 => TiempoRapidoHasta100,
+        (TipoReto.Balanza, _) => TiempoRapidoBalanza,
+        (_, <= IGeneradorReto.NumeroMayorBase) => TiempoRapidoHasta20,
+        (_, <= 100) => TiempoRapidoHasta100,
         _ => TiempoRapidoDesde100,
     };
 }

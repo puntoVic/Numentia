@@ -55,6 +55,13 @@ describe('reserva de un reto', () => {
     expect(leerReserva('SumasHasta100')).toEqual([]);
   });
 
+  it('«La balanza» guarda sus dos lados, y descarta el que venga estropeado', () => {
+    const balanza: Problema = { ...problema(10, 3), incognita: 'SegundoTermino', otroLado: { a: 8, operador: 'Suma', b: 5 } };
+    guardarReserva('Balanza', { apoyo: 'Completo', problemas: [balanza, { ...balanza, otroLado: { ...balanza.otroLado!, b: '5' as never } }] });
+
+    expect(leerReserva('Balanza').map((e) => e.problema)).toEqual([balanza]);
+  });
+
   it('descarta lo que no se entiende: el juego no podría enseñarlo', () => {
     const bueno = { reto: 'Dobles', apoyo: 'Completo', problema: problema(4, 4) };
     guardado.set(

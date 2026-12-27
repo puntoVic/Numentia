@@ -22,6 +22,11 @@ describe('retos con rango', () => {
     expect(numeroMayor('PuntosRelampago')).toBe(20);
   });
 
+  it('«La balanza» es su propio juego, y deja escribir 13 o 23: son los errores que corrige', () => {
+    expect(juegoDe('Balanza')).toBe('Balanza');
+    expect(cifrasMaximas('Balanza')).toBe(2);
+  });
+
   it('se pueden teclear las cifras del número más grande', () => {
     expect([cifrasMaximas('SumasHasta10'), cifrasMaximas('SumasHasta100'), cifrasMaximas('RestasHasta1000')]).toEqual([2, 3, 4]);
     expect(cifrasMaximas('Dobles')).toBe(2);
@@ -30,7 +35,7 @@ describe('retos con rango', () => {
 
 describe('ejemplos de las tarjetas', () => {
   it('hay uno distinto por nivel en cada reto', () => {
-    for (const reto of ['AmigosDel10', 'Dobles', ...JUEGOS_CON_RANGO.flatMap((j) => RANGOS.map((r) => retoCon(j, r)))] as const) {
+    for (const reto of ['AmigosDel10', 'Dobles', 'Balanza', ...JUEGOS_CON_RANGO.flatMap((j) => RANGOS.map((r) => retoCon(j, r)))] as const) {
       const ejemplos = NIVELES.map((n) => ejemploDe(reto, n));
       expect(ejemplos.every((e) => e !== ''), reto).toBe(true);
       expect(new Set(ejemplos).size, reto).toBe(NIVELES.length);

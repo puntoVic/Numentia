@@ -3,7 +3,7 @@ import { type Rango, RANGOS, type TipoReto } from '../api/contratos';
 /** Los juegos con rango: al entrar se elige hasta qué número. Cada rango es un reto distinto para el motor. */
 export type JuegoConRango = 'SumasHasta' | 'RestasHasta';
 
-export type Juego = 'AmigosDel10' | 'Dobles' | 'PuntosRelampago' | JuegoConRango;
+export type Juego = 'AmigosDel10' | 'Dobles' | 'PuntosRelampago' | 'Balanza' | JuegoConRango;
 
 export interface InfoJuego {
   titulo: string;
@@ -19,6 +19,7 @@ export const JUEGOS: Record<Juego, InfoJuego> = {
   SumasHasta: { titulo: 'Sumas hasta …', frase: 'Elige el número y suma', color: '#138A55' },
   RestasHasta: { titulo: 'Restas hasta …', frase: 'Elige el número y resta', color: '#D42F66' },
   PuntosRelampago: { titulo: 'Puntos relámpago', frase: '¿Cuántos había?', color: '#1273D4' },
+  Balanza: { titulo: 'La balanza', frase: 'Que los dos lados pesen igual', color: '#96600A' },
 };
 
 export const JUEGO_FUGAZ: InfoJuego = {
@@ -39,6 +40,7 @@ export function juegoDe(reto: TipoReto): Juego {
     case 'AmigosDel10':
     case 'Dobles':
     case 'PuntosRelampago':
+    case 'Balanza':
       return reto;
     default:
       return reto.startsWith('Sumas') ? 'SumasHasta' : 'RestasHasta';
@@ -54,6 +56,7 @@ export const RETOS: readonly TipoReto[] = [
   ...RANGOS.map((rango) => retoCon('SumasHasta', rango)),
   ...RANGOS.map((rango) => retoCon('RestasHasta', rango)),
   'PuntosRelampago',
+  'Balanza',
 ];
 
 /** Hasta qué número llega el reto. Los que no tienen rango no pasan de 20. */
@@ -75,6 +78,7 @@ const EJEMPLOS: Partial<Record<TipoReto, Ejemplos>> = {
   SumasHasta20: ['10 + 4', '9 + 6', '8 + 5', '7 + 6', '5 + ? = 13'],
   RestasHasta10: ['7 − 2', '10 − 4', '9 − 5', '9 − ? = 4', '? − 5 = 4'],
   RestasHasta20: ['14 − 4', '15 − 3', '13 − 4', '14 − 6', '13 − ? = 7'],
+  Balanza: ['7 = 5 + ?', '4 + 3 = 5 + ?', '8 + 5 = 10 + ?', '9 + 6 = ? + 7', '? + 5 = 9 + 4'],
 };
 
 type Pareja = readonly [number, number];

@@ -1,4 +1,5 @@
 using CalculoMental.Domain.Generacion;
+using CalculoMental.Domain.Generacion.Retos;
 using CalculoMental.Domain.Sesiones;
 
 namespace CalculoMental.Domain.Tests.Generacion;
@@ -83,6 +84,21 @@ public sealed class GeneradoresTests
     }
 
     [Theory]
+    [InlineData(1, 44)]
+    [InlineData(2, 238)]
+    [InlineData(3, 36)]
+    [InlineData(4, 110)]
+    [InlineData(5, 496)]
+    public void La_balanza_usa_todas_las_cuentas_de_cada_nivel(int valorNivel, int cuentas)
+    {
+        var azar = new Random(valorNivel);
+        var nivel = new NivelDificultad(valorNivel);
+        var generador = new BalanzaGenerador();
+
+        Assert.Equal(cuentas, Enumerable.Range(0, 20_000).Select(_ => generador.Generar(nivel, azar).Huella).Distinct().Count());
+    }
+
+    [Theory]
     [InlineData("Sumas")]
     [InlineData("Restas")]
     public void Sumas_y_restas_ofrecen_los_mismos_rangos(string operacion)
@@ -150,8 +166,35 @@ public sealed class GeneradoresTests
             }
             && (n == 4 || p.Incognita == Incognita.Resultado),
 
+            TipoReto.Balanza => CumpleReglasDeBalanza(p),
+
             _ => CumpleReglasDeRango(reto, p),
         };
+    }
+
+    private static bool CumpleReglasDeBalanza(Problema p)
+    {
+        if (p.Operador != Operador.Suma || p.A is < 1 or > 10 || p.B is < 1 or > 10)
+        {
+            return false;
+        }
+
+        if (p.OtroLado is not { } otro)
+        {
+            return p.Nivel.Valor == 1 && p.Resultado is >= 3 and <= 10 && p.Incognita == Incognita.SegundoTermino;
+        }
+
+        var visible = p.Incognita == Incognita.PrimerTermino ? p.B : p.A;
+        return otro.Operador == Operador.Suma && otro.A is >= 1 and <= 10 && otro.B is >= 1 and <= 10
+            && otro.A + otro.B == p.A + p.B
+            && p.Nivel.Valor switch
+            {
+                2 => p.Resultado is >= 4 and <= 10 && p.A != otro.A && p.Incognita == Incognita.SegundoTermino,
+                3 => p.Resultado is >= 11 and <= 18 && p.A == 10 && p.Incognita == Incognita.SegundoTermino,
+                4 => p.Resultado >= 11 && Math.Abs(p.A - otro.A) == 1 && p.A != otro.B && visible is >= 2 and <= 9, // uno más, uno menos
+                5 => p.Resultado is >= 11 and <= 20 && visible != otro.A && visible != otro.B,           // nunca se copia
+                _ => false,
+            };
     }
 
     /// <summary>Rangos de 30 a 1000. «Llevar» se comprueba sumando las cifras, sin repetir la fórmula del generador.</summary>

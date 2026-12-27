@@ -1,4 +1,4 @@
-import type { EjercicioMision, NivelApoyo, Problema, ProblemaVisto, RespuestaLote, SerieFugaz, TipoReto } from '../api/contratos';
+import type { EjercicioMision, NivelApoyo, OtroLado, Problema, ProblemaVisto, RespuestaLote, SerieFugaz, TipoReto } from '../api/contratos';
 import { mismoProblema, PROBLEMAS_POR_PARTIDA } from '../juego/juego';
 import { RONDAS_POR_PARTIDA } from '../juego/fugaz';
 import { RETOS } from './retos';
@@ -92,10 +92,15 @@ function borrar(clave: string): void {
 
 const APOYOS: readonly NivelApoyo[] = ['Completo', 'Semitransparente', 'Abstracto'];
 
+const esOperador = (o: unknown): boolean => o === 'Suma' || o === 'Resta';
+
+const esOtroLado = (o: Partial<OtroLado> | null): boolean => [o?.a, o?.b].every(Number.isInteger) && esOperador(o?.operador);
+
 const esProblema = (p: Partial<Problema> | null | undefined): p is Problema =>
   [p?.a, p?.b, p?.resultado, p?.nivel, p?.respuestaCorrecta].every(Number.isInteger) &&
-  (p!.operador === 'Suma' || p!.operador === 'Resta') &&
+  esOperador(p!.operador) &&
   ['Resultado', 'PrimerTermino', 'SegundoTermino'].includes(p!.incognita ?? '') &&
+  (p!.otroLado === undefined || esOtroLado(p!.otroLado)) &&
   typeof p!.enunciado === 'string';
 
 const esEjercicio = (e: Partial<EjercicioMision> | null): e is EjercicioMision =>

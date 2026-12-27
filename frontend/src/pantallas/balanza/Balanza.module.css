@@ -1,0 +1,211 @@
+.balanza {
+  --centro: min(11cqw, 11dvh);
+  --brazo: calc(25cqw + var(--centro) / 4); /* del centro a donde cuelga cada plato */
+  --baja-plato: calc(var(--brazo) * var(--baja));
+  --celda-marco: min(3.3cqw, 4.8dvh); /* en cada lado caben justos dos marcos de cinco */
+  --linea: min(2px, 0.4cqw);
+  --pesa: min(15.5cqw, 14dvh);
+  --vaiven: 650ms cubic-bezier(0.3, 1.5, 0.5, 1);
+  position: relative;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--centro) minmax(0, 1fr);
+  align-items: end;
+  padding: calc(var(--brazo) * 0.18) 0 min(16cqw, 15dvh);
+}
+
+/* ── Los platos y lo que llevan ── */
+
+.lado {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  transform: translateY(var(--baja-plato));
+  transition: transform var(--vaiven);
+}
+
+.derecho {
+  transform: translateY(calc(-1 * var(--baja-plato)));
+}
+
+.carga {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1cqw;
+}
+
+.grupo {
+  display: grid;
+  justify-items: center;
+  gap: 0.8dvh;
+}
+
+.marco {
+  display: grid;
+}
+
+.tenue .marco {
+  opacity: 0.35;
+}
+
+.oculto {
+  visibility: hidden;
+}
+
+/* Lo que puso mal: los puntos, del color del fallo. */
+.deMas .marco {
+  --color: var(--fallo);
+}
+
+.mas {
+  font-size: calc(var(--pesa) * 0.5);
+  font-weight: 700;
+  line-height: var(--pesa);
+  color: var(--color);
+}
+
+.pesa {
+  min-width: var(--pesa);
+  height: var(--pesa);
+  padding: 0 0.12em;
+  display: grid;
+  place-items: center;
+  border-radius: 0.2em 0.2em 0.08em 0.08em;
+  font-size: calc(var(--pesa) * 0.66);
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  background: var(--color);
+}
+
+.hueco {
+  color: var(--tinta);
+  background: color-mix(in srgb, var(--color) 8%, white);
+  border: 0.07em dashed var(--color);
+}
+
+.hueco.bien {
+  color: var(--acierto);
+  background: var(--acierto-suave);
+  border: 0.07em solid var(--acierto);
+}
+
+.hueco.mal {
+  color: var(--fallo);
+  background: var(--fallo-suave);
+  border: 0.07em solid var(--fallo);
+}
+
+.cursor {
+  width: 0.08em;
+  height: 0.8em;
+  border-radius: 99px;
+  background: var(--color);
+  animation: parpadeo 1s steps(1) infinite;
+}
+
+.plato {
+  width: 43cqw;
+  height: min(1.6cqw, 12px);
+  border-radius: 0 0 99px 99px;
+  background: var(--tinta);
+}
+
+.poste {
+  position: absolute;
+  top: 100%;
+  width: min(1.6cqw, 12px);
+  height: min(7.5cqw, 7dvh);
+  background: var(--tinta-suave);
+}
+
+/* ── El centro: el «=» se enciende cuando los dos lados pesan igual ── */
+
+.centro {
+  align-self: end;
+  display: grid;
+  justify-items: center;
+}
+
+.igual {
+  z-index: 1;
+  width: min(10.5cqw, 10.5dvh);
+  aspect-ratio: 1;
+  margin-bottom: min(2.6cqw, 2.4dvh);
+  display: grid;
+  place-items: center;
+  border: 3px dashed #b9bcd3;
+  border-radius: 50%;
+  font-size: min(8cqw, 8dvh);
+  font-weight: 700;
+  line-height: 1;
+  color: #b9bcd3;
+  background: var(--superficie);
+  transition:
+    color 250ms 350ms,
+    background-color 250ms 350ms,
+    border-color 250ms 350ms;
+}
+
+.nivelada .igual {
+  border: 3px solid var(--acierto);
+  color: #fff;
+  background: var(--acierto);
+}
+
+.columna {
+  position: absolute;
+  left: calc(50% - min(1.2cqw, 9px));
+  bottom: min(3cqw, 3dvh);
+  width: min(2.4cqw, 18px);
+  height: min(17cqw, 17dvh);
+  background: var(--tinta-suave);
+}
+
+.brazo {
+  position: absolute;
+  left: calc(50% - var(--brazo));
+  bottom: min(9cqw, 8.4dvh);
+  width: calc(2 * var(--brazo));
+  height: min(2cqw, 14px);
+  border-radius: 99px;
+  background: var(--tinta);
+  transform: rotate(var(--giro));
+  transition: transform var(--vaiven);
+}
+
+.brazo::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(4cqw, 30px);
+  aspect-ratio: 1;
+  border: 3px solid var(--tinta);
+  border-radius: 50%;
+  background: var(--oro);
+  transform: translate(-50%, -50%);
+}
+
+.base {
+  position: absolute;
+  left: 37%;
+  bottom: 0;
+  width: 26%;
+  height: min(3.4cqw, 3.2dvh);
+  border-radius: 99px 99px 6px 6px;
+  background: var(--tinta);
+}
+
+@media (max-height: 480px) {
+  .balanza {
+    --pesa: 12dvh;
+  }
+}
+
+@keyframes parpadeo {
+  50% {
+    opacity: 0;
+  }
+}

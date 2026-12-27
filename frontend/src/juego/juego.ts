@@ -35,12 +35,15 @@ export type Feedback = 'ninguno' | 'acierto' | 'fallo';
 
 export const PAUSA_TRAS_ACIERTO_MS = 800;
 
+/** En «La balanza», para ver cómo se nivelan los platos. */
+export const PAUSA_BALANZA_MS = 1500;
+
 /**
  * Tras un acierto se sigue solo, tras una pausa breve. Tras un fallo no hay prisa: se espera
  * a que el niño mire la ayuda visual y pulse «Seguir» (devuelve null).
  */
-export const pausaAntesDeSeguir = (feedback: Feedback): number | null =>
-  feedback === 'acierto' ? PAUSA_TRAS_ACIERTO_MS : null;
+export const pausaAntesDeSeguir = (feedback: Feedback, reto?: TipoReto): number | null =>
+  feedback !== 'acierto' ? null : reto === 'Balanza' ? PAUSA_BALANZA_MS : PAUSA_TRAS_ACIERTO_MS;
 
 export interface Respuesta {
   problema: ProblemaEnCola;
@@ -161,7 +164,17 @@ function conLote(estado: EstadoJuego, { problemas, apoyo }: RespuestaLote): Prob
 const sinReserva = ({ cola }: EstadoJuego): ProblemaEnCola[] => cola.filter((p, i) => i === 0 || !p.deReserva);
 
 export const mismoProblema = (x: ProblemaVisto, y: ProblemaVisto): boolean =>
-  x.a === y.a && x.operador === y.operador && x.b === y.b && x.incognita === y.incognita;
+  x.a === y.a &&
+  x.operador === y.operador &&
+  x.b === y.b &&
+  x.incognita === y.incognita &&
+  x.otroLado?.a === y.otroLado?.a &&
+  x.otroLado?.operador === y.otroLado?.operador &&
+  x.otroLado?.b === y.otroLado?.b;
+
+/** Lo tecleado con una cifra más, si cabe. */
+export const conDigito = (entrada: string, digito: number, cifras: number): string =>
+  entrada.length >= cifras ? entrada : entrada === '0' ? String(digito) : `${entrada}${digito}`;
 
 export function reducirPartida<E extends EstadoPartida>(estado: E, accion: AccionPartida): E {
   switch (accion.tipo) {
@@ -176,11 +189,9 @@ export function reducirPartida<E extends EstadoPartida>(estado: E, accion: Accio
 
     case 'teclear': {
       const actual = estado.cola[0];
-      if (estado.feedback !== 'ninguno' || !actual || estado.entrada.length >= cifrasMaximas(actual.reto)) {
-        return estado;
-      }
-      const digito = String(accion.digito);
-      return { ...estado, entrada: estado.entrada === '0' ? digito : estado.entrada + digito };
+      return estado.feedback !== 'ninguno' || !actual
+        ? estado
+        : { ...estado, entrada: conDigito(estado.entrada, accion.digito, cifrasMaximas(actual.reto)) };
     }
 
     case 'borrar':
@@ -261,7 +272,7 @@ export function vistosParaMotor(estado: EstadoJuego): ProblemaVisto[] {
   const enCola = sinReserva(estado).slice(estado.feedback === 'ninguno' ? 0 : 1);
   return [...respondidos, ...enCola]
     .slice(-PROBLEMAS_A_EVITAR)
-    .map(({ a, operador, b, incognita }) => ({ a, operador, b, incognita }));
+    .map(({ a, operador, b, incognita, otroLado }) => ({ a, operador, b, incognita, otroLado }));
 }
 
 export interface Resumen {

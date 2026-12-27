@@ -23,7 +23,7 @@
   gap: 2.4dvh 2vw;
 }
 
-/* Tumbada y con sitio: seis familias de tres en tres y las dos últimas, con más pegatinas, a lo ancho. */
+/* Tumbada y con sitio: las nueve familias, de tres en tres. */
 @media (orientation: landscape) and (min-height: 481px) {
   .pantalla {
     grid-template-rows: auto minmax(min-content, 1fr);
@@ -42,18 +42,13 @@
   }
 
   .familias {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1.8dvh 1.6vw;
   }
 
   .familia {
-    grid-column: span 2;
     gap: 0.8dvh;
     padding: 1dvh 8px 1.2dvh;
-  }
-
-  .familia:nth-child(n + 7) {
-    grid-column: span 3;
   }
 
   .familias .dibujo {

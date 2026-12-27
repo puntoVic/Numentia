@@ -34,4 +34,5 @@ public enum TipoReto
     RestasHasta1000, // 925 - 258
 
     PuntosRelampago, // cuántos puntos se han encendido, sin tiempo para contarlos: 5 y 3
+    Balanza,         // que los dos lados pesen igual: 8 + 5 = 10 + ?
 }

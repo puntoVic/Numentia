@@ -7,9 +7,9 @@ const bien = (n: number) => Array<boolean>(n).fill(true);
 const venus = (cantidad: number) => ({ cantidad, velocidad: 'venus' as const });
 
 describe('catálogo', () => {
-  it('tiene 26 pegatinas distintas y todas dicen cómo se consiguen', () => {
-    expect(new Set(PEGATINAS.map((p) => p.id)).size).toBe(26);
-    expect(new Set(PEGATINAS.map((p) => p.nombre)).size).toBe(26);
+  it('tiene 29 pegatinas distintas y todas dicen cómo se consiguen', () => {
+    expect(new Set(PEGATINAS.map((p) => p.id)).size).toBe(29);
+    expect(new Set(PEGATINAS.map((p) => p.nombre)).size).toBe(29);
     expect(PEGATINAS.every((p) => comoSeConsigue(p.condicion) !== '')).toBe(true);
   });
 

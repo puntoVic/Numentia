@@ -75,6 +75,7 @@ function retosConReserva(): TipoReto[] {
     retoCon('SumasHasta', leerRango('SumasHasta')),
     retoCon('RestasHasta', leerRango('RestasHasta')),
     'PuntosRelampago',
+    'Balanza',
   ];
   return RETOS.filter((reto) => enElMenu.includes(reto) || leerProgreso(reto).nivel !== null);
 }

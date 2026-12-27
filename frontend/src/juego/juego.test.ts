@@ -4,6 +4,7 @@ import {
   cantidadAPedir,
   estadoInicial,
   type EstadoJuego,
+  mismoProblema,
   partidaTerminada,
   pausaAntesDeSeguir,
   PROBLEMAS_POR_PARTIDA,
@@ -144,6 +145,11 @@ describe('avance tras responder', () => {
     expect(pausaAntesDeSeguir('ninguno')).toBeNull();
   });
 
+  it('en «La balanza» la pausa es más larga: hay que ver cómo se nivelan los platos', () => {
+    expect(pausaAntesDeSeguir('acierto', 'Balanza')).toBeGreaterThan(pausaAntesDeSeguir('acierto', 'Dobles')!);
+    expect(pausaAntesDeSeguir('fallo', 'Balanza')).toBeNull();
+  });
+
   it('tras un fallo, «Seguir» pasa al siguiente problema', () => {
     let e = conProblemas(problema(2, 3), problema(4, 4));
     e = reducir(e, { tipo: 'teclear', digito: 9 });
@@ -237,6 +243,16 @@ describe('reserva de la tablet', () => {
     const e = recibir(responder(reducir(conReserva(), { tipo: 'pedirLote' }), 1), lote([problema(1, 1), problema(5, 3)]));
 
     expect(enunciados(e)).toEqual(['1 + 1 = ?', '5 + 3 = ?', '1 + 1 = ?']);
+  });
+
+  it('dos problemas que solo cambian en el otro lado son distintos', () => {
+    const conOtroLado = (a: number, b: number): Problema => ({ ...problema(10, 3), incognita: 'SegundoTermino', otroLado: { a, operador: 'Suma', b } });
+    const e = recibir(estadoInicial('Balanza', 3), lote([conOtroLado(8, 5), conOtroLado(9, 4)]));
+
+    expect(mismoProblema(e.cola[0]!, conOtroLado(8, 5))).toBe(true);
+    expect(mismoProblema(e.cola[0]!, e.cola[1]!)).toBe(false);
+    expect(mismoProblema(e.cola[0]!, { ...problema(10, 3), incognita: 'SegundoTermino' })).toBe(false);
+    expect(vistosParaMotor(e).map((p) => p.otroLado)).toEqual([conOtroLado(8, 5).otroLado, conOtroLado(9, 4).otroLado]);
   });
 
   it('sin servidor se puede terminar la partida entera', () => {

@@ -13,7 +13,7 @@ public sealed record Problema
 {
     public const int ValorMaximo = 1000;
 
-    public Problema(int a, Operador operador, int b, Incognita incognita, NivelDificultad nivel)
+    public Problema(int a, Operador operador, int b, Incognita incognita, NivelDificultad nivel, OtroLado? otroLado = null)
     {
         ArgumentNullException.ThrowIfNull(nivel);
 
@@ -32,11 +32,17 @@ public sealed record Problema
             throw new ExcepcionDeDominio("En primaria las restas no dan resultados negativos.");
         }
 
+        if (otroLado is not null && (otroLado.Valor != (operador == Operador.Suma ? a + b : a - b) || incognita == Incognita.Resultado))
+        {
+            throw new ExcepcionDeDominio("Los dos lados tienen que valer lo mismo, y el número que falta no puede ser el resultado.");
+        }
+
         A = a;
         Operador = operador;
         B = b;
         Incognita = incognita;
         Nivel = nivel;
+        OtroLado = otroLado;
     }
 
     public int A { get; }
@@ -49,10 +55,13 @@ public sealed record Problema
 
     public NivelDificultad Nivel { get; }
 
+    /// <summary>La cuenta que se ve en lugar del resultado, o nulo si se ve el número. Hoy solo la usa «La balanza».</summary>
+    public OtroLado? OtroLado { get; }
+
     public int Resultado => Operador == Operador.Suma ? A + B : A - B;
 
     /// <summary>Lo que ve el niño, sin el nivel: sirve para no repetirle el mismo problema.</summary>
-    public HuellaProblema Huella => new(A, Operador, B, Incognita);
+    public HuellaProblema Huella => new(A, Operador, B, Incognita, OtroLado);
 
     public int RespuestaCorrecta => Incognita switch
     {
@@ -61,13 +70,15 @@ public sealed record Problema
         _ => Resultado,
     };
 
-    /// <summary>Texto con la incógnita como "?", p. ej. "7 + ? = 10".</summary>
-    public string Enunciado =>
-        $"{Mostrar(A, Incognita.PrimerTermino)} {(Operador == Operador.Suma ? '+' : '-')} " +
-        $"{Mostrar(B, Incognita.SegundoTermino)} = {Mostrar(Resultado, Incognita.Resultado)}";
+    /// <summary>Texto con la incógnita como "?", p. ej. "7 + ? = 10" o "8 + 5 = 10 + ?".</summary>
+    public string Enunciado => OtroLado is null ? $"{Cuenta} = {Mostrar(Resultado, Incognita.Resultado)}" : $"{OtroLado} = {Cuenta}";
 
-    public static Problema Suma(int a, int b, NivelDificultad nivel, Incognita incognita = Incognita.Resultado) =>
-        new(a, Operador.Suma, b, incognita, nivel);
+    private string Cuenta =>
+        $"{Mostrar(A, Incognita.PrimerTermino)} {(Operador == Operador.Suma ? '+' : '-')} {Mostrar(B, Incognita.SegundoTermino)}";
+
+    public static Problema Suma(
+        int a, int b, NivelDificultad nivel, Incognita incognita = Incognita.Resultado, OtroLado? otroLado = null) =>
+        new(a, Operador.Suma, b, incognita, nivel, otroLado);
 
     public static Problema Resta(int a, int b, NivelDificultad nivel, Incognita incognita = Incognita.Resultado) =>
         new(a, Operador.Resta, b, incognita, nivel);
@@ -77,4 +88,5 @@ public sealed record Problema
 }
 
 /// <summary>Dos problemas con la misma huella le parecen el mismo al niño, aunque se generaran en niveles distintos.</summary>
-public readonly record struct HuellaProblema(int A, Operador Operador, int B, Incognita Incognita);
+public readonly record struct HuellaProblema(
+    int A, Operador Operador, int B, Incognita Incognita, OtroLado? OtroLado = null);

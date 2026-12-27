@@ -19,6 +19,9 @@ export type IdPegatina =
   | 'constelacion'
   | 'eclipse'
   | 'nebulosa'
+  | 'urano'
+  | 'pluton'
+  | 'libra'
   | 'estrellaFugaz'
   | 'venus'
   | 'tierra'
@@ -101,6 +104,15 @@ export const ALBUM: readonly FamiliaPegatinas[] = [
       ['constelacion', 'Constelación', 2],
       ['eclipse', 'Eclipse', 3],
       ['nebulosa', 'Nebulosa', 5],
+    ]),
+  },
+  {
+    titulo: JUEGOS.Balanza.titulo,
+    color: JUEGOS.Balanza.color,
+    pegatinas: porNivel('Balanza', [
+      ['urano', 'Urano', 2],
+      ['pluton', 'Plutón y Caronte', 3],
+      ['libra', 'Libra', 5],
     ]),
   },
   {

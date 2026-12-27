@@ -26,6 +26,7 @@ public static class CatalogoHabilidades
         TipoReto.AmigosDel10 => Niveles("complemento-10", "facil", "directo", "primer-termino", "como-resta", "mezcla"),
         TipoReto.Dobles => Niveles("dobles", "hasta-5", "hasta-10", "casi-dobles", "casi-dobles-al-reves", "mezcla"),
         TipoReto.PuntosRelampago => Niveles("puntos", "hasta-5", "hasta-10", "dos-grupos", "faltan-para-10", "hasta-20"),
+        TipoReto.Balanza => Niveles("balanza", "un-numero", "hasta-10", "llegar-a-10", "uno-mas-uno-menos", "hasta-20"),
         TipoReto.SumasHasta10 => Niveles("suma-10", "contar-1-o-2", "contar-hasta-3", "directa", "sumando-que-falta", "mezcla"),
         TipoReto.SumasHasta20 => Niveles("suma-20", "decena-y-unidades", "al-9", "al-8-o-9", "pasar-decena", "mezcla"),
         TipoReto.RestasHasta10 => Niveles("resta-10", "contar-1-o-2", "desde-10", "directa", "sustraendo-que-falta", "mezcla"),

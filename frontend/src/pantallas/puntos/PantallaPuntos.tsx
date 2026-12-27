@@ -1,16 +1,11 @@
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Feedback, Respuesta } from '../../juego/juego';
 import { ayudaDePuntos, type Dibujo, duracionDestello, marcosDePuntos, opciones, PREPARAR_MS, preguntaFaltan } from '../../juego/puntos';
-import { useJuego } from '../../juego/useJuego';
-import { usePantallaEncendida } from '../../juego/usePantallaEncendida';
-import { JUEGOS } from '../../progreso/retos';
 import { ApoyoVisual } from '../juego/ApoyoVisual';
 import { AyudaVisual } from '../juego/AyudaVisual';
-import { Barra } from '../juego/Barra';
-import { Celebracion } from '../juego/Celebracion';
 import { felicitacion } from '../juego/felicitaciones';
 import juego from '../juego/PantallaJuego.module.css';
-import { SinProblema } from '../juego/SinProblema';
+import { PantallaReto } from '../juego/PantallaReto';
 import css from './PantallaPuntos.module.css';
 
 interface Props {
@@ -20,43 +15,22 @@ interface Props {
 
 /** «Puntos relámpago»: un reto como los demás, pero se mira y se toca en vez de leer y teclear. */
 export function PantallaPuntos({ onSalir, onTerminar }: Props) {
-  const { estado, actual, terminada, nivel, celebrarNivel, responder, reintentar, siguiente } = useJuego('PuntosRelampago');
-  const { respuestas, feedback } = estado;
-  usePantallaEncendida();
-
-  useEffect(() => {
-    if (terminada) {
-      onTerminar(respuestas);
-    }
-  }, [terminada, respuestas, onTerminar]);
-
   return (
-    <main className={juego.pantalla} style={{ '--color': JUEGOS.PuntosRelampago.color } as CSSProperties}>
-      <Barra respuestas={respuestas} insignia={`Nivel ${nivel ?? actual?.nivel ?? '…'}`} onSalir={onSalir} />
-
-      <section className={`${juego.cuerpo} ${css.cuerpo}`}>
-        {actual ? (
-          <Ejercicio
-            key={respuestas.length - (feedback === 'ninguno' ? 0 : 1)}
-            dibujo={actual}
-            correcta={actual.respuestaCorrecta}
-            dada={feedback === 'ninguno' ? null : respuestas[respuestas.length - 1]!.dada}
-            feedback={feedback}
-            felicitacion={felicitacion(respuestas.length)}
-            duracionMs={duracionDestello(respuestas)}
-            enPausa={celebrarNivel !== null}
-            onResponder={responder}
-            onSeguir={siguiente}
-          />
-        ) : (
-          <div className={juego.zonaProblema}>
-            <SinProblema errorConexion={estado.errorConexion} espera="Preparando puntos" onReintentar={reintentar} />
-          </div>
-        )}
-      </section>
-
-      <Celebracion nivel={celebrarNivel} />
-    </main>
+    <PantallaReto reto="PuntosRelampago" espera="Preparando puntos" claseCuerpo={css.cuerpo} onSalir={onSalir} onTerminar={onTerminar}>
+      {({ estado: { respuestas, feedback }, celebrarNivel, responder, siguiente }, actual) => (
+        <Ejercicio
+          dibujo={actual}
+          correcta={actual.respuestaCorrecta}
+          dada={feedback === 'ninguno' ? null : respuestas[respuestas.length - 1]!.dada}
+          feedback={feedback}
+          felicitacion={felicitacion(respuestas.length)}
+          duracionMs={duracionDestello(respuestas)}
+          enPausa={celebrarNivel !== null}
+          onResponder={responder}
+          onSeguir={siguiente}
+        />
+      )}
+    </PantallaReto>
   );
 }
 

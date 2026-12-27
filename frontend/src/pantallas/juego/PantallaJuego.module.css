@@ -43,7 +43,7 @@
 }
 
 .progreso li {
-  width: clamp(18px, 3.4dvh, 30px);
+  width: clamp(18px, min(3.4dvh, 3.2vw), 30px);
   aspect-ratio: 1;
   border-radius: 50%;
   transition: background 200ms ease, transform 200ms ease;

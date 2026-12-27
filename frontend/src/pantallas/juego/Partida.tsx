@@ -3,6 +3,7 @@ import { calcularAyuda, marcosDeApoyo } from '../../juego/ayudas';
 import type { Respuesta } from '../../juego/juego';
 import type { PartidaEnCurso } from '../../juego/usePartida';
 import { usePantallaEncendida } from '../../juego/usePantallaEncendida';
+import { useTecladoFisico } from '../../juego/useTecladoFisico';
 import { juegoDe, JUEGOS } from '../../progreso/retos';
 import { ApoyoVisual } from './ApoyoVisual';
 import { AyudaVisual } from './AyudaVisual';
@@ -36,16 +37,7 @@ export function Partida({ partida, color, insignia, espera, onSalir, onTerminar,
     }
   }, [terminada, estado.respuestas, onTerminar]);
 
-  // Teclado físico: útil para probar en el ordenador.
-  useEffect(() => {
-    const alPulsar = (e: KeyboardEvent) => {
-      if (/^[0-9]$/.test(e.key)) teclear(Number(e.key));
-      else if (e.key === 'Backspace') borrar();
-      else if (e.key === 'Enter') (estado.feedback === 'fallo' ? siguiente : comprobar)();
-    };
-    window.addEventListener('keydown', alPulsar);
-    return () => window.removeEventListener('keydown', alPulsar);
-  }, [teclear, borrar, comprobar, siguiente, estado.feedback]);
+  useTecladoFisico(teclear, borrar, estado.feedback === 'fallo' ? siguiente : comprobar);
 
   // Tras un fallo, la estrategia dibujada (la respuesta correcta ya se ve en la casilla).
   const ayuda = estado.feedback === 'fallo' && actual ? calcularAyuda(actual, actual.reto) : null;

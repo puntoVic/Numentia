@@ -54,9 +54,10 @@ describe('cuándo hay misión', () => {
     expect(retosQueFaltan()).toBe(1);
   });
 
-  it('«Puntos relámpago» no cuenta ni sale en ella', () => {
+  it('los retos con pantalla propia no cuentan ni salen en ella', () => {
     guardarProgreso('Dobles', { nivel: 3, recientes: [respuesta(900)] });
     guardarProgreso('PuntosRelampago', { nivel: 2, recientes: [respuesta(900)] });
+    guardarProgreso('Balanza', { nivel: 2, recientes: [respuesta(900)] });
     expect(retosQueFaltan()).toBe(1);
     expect(solicitudDeMision().retos.map((r) => r.reto)).toEqual(['Dobles']);
   });
