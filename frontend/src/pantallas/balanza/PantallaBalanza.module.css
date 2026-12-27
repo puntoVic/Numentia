@@ -1,0 +1,73 @@
+.zona {
+  justify-content: space-evenly;
+  gap: 1dvh;
+  padding: 1.4dvh 12px;
+}
+
+.mensaje {
+  min-height: 1.25em;
+  font-size: min(clamp(19px, 4.6dvh, 40px), 6.2cqw);
+  line-height: 1.25;
+  text-align: center;
+}
+
+/* Tiene sitio desde el principio: la balanza no se mueve cuando llega la explicación. */
+.pie {
+  display: grid;
+  place-items: center;
+  min-height: 72px;
+}
+
+/* Los pasos y «Seguir», en una línea si caben. */
+.zona .pie > * {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1dvh 24px;
+}
+
+/* El teclado, algo más estrecho que en los demás juegos: la balanza necesita el ancho. */
+@media (orientation: landscape) {
+  section.cuerpo {
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 32%);
+  }
+}
+
+@media (orientation: portrait) {
+  section.cuerpo {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 40%);
+  }
+}
+
+@media (max-width: 480px) {
+  .zona {
+    padding: 1dvh 6px;
+  }
+
+  /* Aquí algunos mensajes van en dos líneas: con sitio para las dos, la balanza no se mueve. */
+  .mensaje {
+    display: grid;
+    align-content: center;
+    min-height: 2.5em;
+  }
+
+  .zona .pie > * {
+    column-gap: 8px;
+  }
+}
+
+@media (max-height: 480px) {
+  .zona {
+    gap: 2px;
+    padding: 4px 8px;
+  }
+
+  .mensaje {
+    font-size: 17px;
+  }
+
+  .pie {
+    min-height: 48px;
+  }
+}

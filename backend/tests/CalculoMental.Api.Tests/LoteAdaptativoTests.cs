@@ -118,6 +118,49 @@ public sealed class LoteAdaptativoTests : IDisposable
     }
 
     [Fact]
+    public async Task La_balanza_manda_tambien_la_cuenta_del_otro_lado()
+    {
+        var lote = await PedirAsync(new { reto = "Balanza", nivel = 3, cantidad = 4, recientes = Respuestas(3, 5, correcto: true) });
+
+        Assert.Equal((4, "Sube", "balanza-llegar-a-10"), (lote.Nivel, lote.Cambio, Assert.Single(lote.Dominio).Habilidad));
+        Assert.All(lote.Problemas, p =>
+        {
+            Assert.Equal(("Suma", p.Resultado), (p.OtroLado!.Operador, p.OtroLado.A + p.OtroLado.B));
+            Assert.StartsWith($"{p.OtroLado.A} + {p.OtroLado.B} = ", p.Enunciado, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public async Task La_balanza_distingue_los_problemas_por_sus_dos_lados()
+    {
+        // Todas las de nivel 3 menos una: el motor tiene que encontrarla, y solo puede si mira el otro lado.
+        var todas =
+            from a in Enumerable.Range(2, 8)
+            from b in Enumerable.Range(2, 8)
+            where a + b > 10
+            select new { a = 10, operador = "Suma", b = a + b - 10, incognita = "SegundoTermino", otroLado = new { a, operador = "Suma", b } };
+        var evitar = todas.Where(p => p.otroLado is not { a: 2 }).Take(35).ToList();
+
+        var salieron = new HashSet<OtroLadoLeido>();
+        for (var i = 0; i < 5; i++)
+        {
+            var lote = await PedirAsync(new { reto = "Balanza", nivel = 3, cantidad = 1, evitar });
+            salieron.Add(Assert.Single(lote.Problemas).OtroLado!);
+        }
+
+        Assert.Contains(new OtroLadoLeido(2, "Suma", 9), salieron);
+    }
+
+    [Fact]
+    public async Task Los_demas_retos_no_mandan_el_otro_lado()
+    {
+        using var cliente = _api.CreateClient();
+        using var respuesta = await cliente.PostAsJsonAsync(Ruta, new { reto = "Dobles", nivel = 1 }, TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain("otroLado", await respuesta.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Una_habilidad_que_ya_no_existe_se_ignora()
     {
         var lote = await PedirAsync(new { reto = "Dobles", nivel = 1, dominio = new[] { Dominio("habilidad-retirada", 0.9) } });
@@ -136,6 +179,7 @@ public sealed class LoteAdaptativoTests : IDisposable
     [InlineData("""{ "reto": "Dobles", "dominio": [null] }""")]
     [InlineData("""{ "reto": "Dobles", "nivel": 1, "recientes": [null] }""")]
     [InlineData("""{ "reto": "Dobles", "nivel": 1, "evitar": [null] }""")]
+    [InlineData("""{ "reto": "Balanza", "nivel": 2, "evitar": [{ "a": 5, "operador": "Suma", "b": 2, "incognita": "SegundoTermino", "otroLado": { "a": -4, "operador": "Suma", "b": 3 } }] }""")]
     public async Task Unos_datos_no_validos_dan_400_y_no_un_error_del_servidor(string json)
     {
         using var cliente = _api.CreateClient();
@@ -183,7 +227,9 @@ public sealed class LoteAdaptativoTests : IDisposable
     // Lo que lee la tablet, con sus nombres: si el motor cambia uno, estas pruebas fallan.
     private sealed record Lote(int Nivel, string Cambio, IReadOnlyList<ProblemaLeido> Problemas, string Apoyo, IReadOnlyList<DominioLeido> Dominio);
 
-    private sealed record ProblemaLeido(int A, string Operador, int B, int Resultado, string Incognita, int Nivel, string Enunciado, int RespuestaCorrecta);
+    private sealed record ProblemaLeido(int A, string Operador, int B, int Resultado, string Incognita, int Nivel, string Enunciado, int RespuestaCorrecta, OtroLadoLeido? OtroLado = null);
+
+    private sealed record OtroLadoLeido(int A, string Operador, int B);
 
     private sealed record DominioLeido(string Habilidad, double Probabilidad, int Respuestas, DateTimeOffset PracticadaEn);
 

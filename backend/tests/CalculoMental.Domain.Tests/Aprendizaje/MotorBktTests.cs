@@ -1,4 +1,5 @@
 using CalculoMental.Domain.Aprendizaje;
+using CalculoMental.Domain.Sesiones;
 
 namespace CalculoMental.Domain.Tests.Aprendizaje;
 
@@ -7,6 +8,7 @@ public sealed class MotorBktTests
     private static readonly DateTimeOffset T0 = new(2026, 12, 22, 17, 0, 0, TimeSpan.Zero);
     private static readonly SkillId Habilidad = new("suma-20-pasar-decena");
     private static readonly MotorBkt Motor = new(new ReglasBkt());
+    private static readonly TimeSpan Rapido = Motor.Reglas.TiempoRapidoHasta20;
 
     [Fact]
     public void Un_acierto_rapido_aplica_la_formula_del_BKT()
@@ -55,6 +57,13 @@ public sealed class MotorBktTests
     }
 
     [Fact]
+    public void En_la_balanza_hay_mas_tiempo_porque_son_dos_cuentas()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(8), Motor.Reglas.TiempoRapido(TipoReto.Balanza, 20));
+        Assert.Equal(TimeSpan.FromSeconds(5), Motor.Reglas.TiempoRapido(TipoReto.SumasHasta20, 20));
+    }
+
+    [Fact]
     public void Con_aciertos_rapidos_el_dibujo_se_retira_antes_de_dominarla()
     {
         var estado = Motor.Iniciar(Habilidad);
@@ -62,7 +71,7 @@ public sealed class MotorBktTests
 
         for (var i = 0; i < 5; i++)
         {
-            estado = Motor.Actualizar(estado, acierto: true, TimeSpan.FromSeconds(3), 20, T0);
+            estado = Motor.Actualizar(estado, acierto: true, TimeSpan.FromSeconds(3), Rapido, T0);
             recorrido.Add((Motor.Apoyo(estado, 20), Motor.EstaDominada(estado)));
         }
 
@@ -108,7 +117,7 @@ public sealed class MotorBktTests
                 {
                     foreach (var acierto in new[] { true, false })
                     {
-                        var tras = motor.Actualizar(motor.Recuperar(Habilidad, dominio, 1, T0), acierto, TimeSpan.FromSeconds(7), 20, T0);
+                        var tras = motor.Actualizar(motor.Recuperar(Habilidad, dominio, 1, T0), acierto, TimeSpan.FromSeconds(7), Rapido, T0);
                         Assert.InRange(tras.Dominio, 0, 1);
                     }
                 }
@@ -131,5 +140,5 @@ public sealed class MotorBktTests
     private static SkillMastery Con(double dominio) => Motor.Recuperar(Habilidad, dominio, 1, T0);
 
     private static double Responder(double dominio, bool acierto, double segundos, int numeroMayor = 20) =>
-        Motor.Actualizar(Con(dominio), acierto, TimeSpan.FromSeconds(segundos), numeroMayor, T0).Dominio;
+        Motor.Actualizar(Con(dominio), acierto, TimeSpan.FromSeconds(segundos), Motor.Reglas.TiempoRapido(TipoReto.Dobles, numeroMayor), T0).Dominio;
 }

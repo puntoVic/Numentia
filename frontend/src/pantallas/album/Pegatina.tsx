@@ -163,6 +163,43 @@ const DIBUJOS: Record<IdPegatina, ReactNode> = {
       {estrella(24, 26.3, 0.24, '#FFC22E')}
     </>
   ),
+  // Gira tumbado: el anillo y las franjas van de arriba abajo.
+  urano: (
+    <g transform="rotate(14 24 24)" fill="none">
+      <path d="M24 5a5.5 19 0 0 0 0 38" stroke="#DDE1F2" strokeWidth="2" />
+      <circle cx="24" cy="24" r="12.5" fill="#7FD6DC" />
+      <path d="M17.5 14.5c-1.6 6-1.6 13 0 19M31 14.5c1.6 6 1.6 13 0 19" stroke="#54B4C0" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M24 5a5.5 19 0 0 1 0 38" stroke="#fff" strokeWidth="2.2" />
+    </g>
+  ),
+  // Giran uno alrededor del otro, como dos pesos en una balanza.
+  pluton: (
+    <>
+      <ellipse cx="24" cy="24.5" rx="18.5" ry="8" fill="none" stroke="#8FA0E8" strokeWidth="1.6" strokeDasharray="2.5 3" />
+      <circle cx="17" cy="22" r="10.5" fill="#D8A878" />
+      <path d="M18 29.5c-6-3.5-7.5-7-5.5-9.3 1.7-1.9 4.3-1.2 5.5 1 1.2-2.2 3.8-2.9 5.5-1 2 2.3.5 5.8-5.5 9.3z" fill="#FFF3E2" />
+      <circle cx="37" cy="28" r="5.5" fill="#B9BFDD" />
+      <path d="M32.6 24.7a5.5 5.5 0 0 1 8.8 0c-2.6 1.3-6.2 1.3-8.8 0z" fill="#A0665A" />
+    </>
+  ),
+  libra: (
+    <>
+      <path
+        d="M24 9.5L10.5 18h27zM24 9.5V18M10.5 18L9 31M37.5 18L39 31M4.5 31.5a4.8 4.2 0 0 0 9 0zM34.5 31.5a4.8 4.2 0 0 0 9 0z"
+        stroke="#8FA0E8"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+      {estrella(24, 9.5, 0.44, '#FFC22E')}
+      {estrella(10.5, 18, 0.36, '#fff')}
+      {estrella(37.5, 18, 0.36, '#fff')}
+      {estrella(9, 31, 0.4, '#FFC22E')}
+      {estrella(39, 31, 0.4, '#FF8FB4')}
+      {estrella(24, 38, 0.26, '#fff')}
+    </>
+  ),
   estrellaFugaz: (
     <>
       <path d="M8.5 38l12-12M8 28.5l8.5-7M18 41l8-9.5" stroke="#FFE08A" strokeWidth="2.6" strokeLinecap="round" />

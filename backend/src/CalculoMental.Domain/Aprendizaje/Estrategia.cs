@@ -10,4 +10,5 @@ public enum Estrategia
     CasiDobles,           // 7 + 6 = 6 + 6 + 1
     PasarPorLaDecena,     // 8 + 5 = 8 + 2 + 3; 14 - 6 = 14 - 4 - 2
     DescomponerPorPartes, // 67 + 25 = 67 + 20 + 5
+    Compensacion,         // 8 + 5 = 10 + 3: lo que gana uno lo pierde el otro
 }

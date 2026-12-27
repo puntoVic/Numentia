@@ -23,6 +23,7 @@ public sealed class CatalogoHabilidadesTests
     [InlineData(TipoReto.SumasHasta20, TipoReto.SumasHasta30, false)]
     [InlineData(TipoReto.SumasHasta100, TipoReto.RestasHasta100, false)]
     [InlineData(TipoReto.PuntosRelampago, TipoReto.AmigosDel10, false)]
+    [InlineData(TipoReto.Balanza, TipoReto.SumasHasta20, false)]
     public void Solo_los_rangos_parecidos_comparten_habilidad(TipoReto uno, TipoReto otro, bool comparten)
     {
         var nivel = new NivelDificultad(3);
@@ -51,5 +52,15 @@ public sealed class CatalogoHabilidadesTests
         var problema = new Problema(a, operador, b, Incognita.Resultado, NivelDificultad.Inicial);
 
         Assert.Equal(esperada, EstrategiaEsperada.Para(reto, problema));
+    }
+
+    [Fact]
+    public void En_la_balanza_se_compensa_si_hay_una_cuenta_a_cada_lado()
+    {
+        var dosCuentas = Problema.Suma(10, 3, NivelDificultad.Inicial, Incognita.SegundoTermino, new OtroLado(8, Operador.Suma, 5));
+        var unNumero = Problema.Suma(5, 2, NivelDificultad.Inicial, Incognita.SegundoTermino);
+
+        Assert.Equal(Estrategia.Compensacion, EstrategiaEsperada.Para(TipoReto.Balanza, dosCuentas));
+        Assert.Equal(Estrategia.CalculoDirecto, EstrategiaEsperada.Para(TipoReto.Balanza, unNumero));
     }
 }

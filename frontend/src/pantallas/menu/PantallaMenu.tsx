@@ -51,6 +51,7 @@ export function PantallaMenu({ onMision, onElegir, onElegirRango, onFugaz, onAlb
           }
           onClick={onFugaz}
         />
+        <TarjetaReto info={JUEGOS.Balanza} reto="Balanza" onClick={() => onElegir('Balanza')} />
       </div>
     </main>
   );
@@ -155,6 +156,9 @@ function BotonAlbum({ onClick }: { onClick: () => void }) {
   );
 }
 
+/** «13 − ? = 7» o «667 + 258». Los de «La balanza» son más largos y van con la letra más pequeña. */
+const LARGO_NORMAL = 10;
+
 interface PropsTarjeta {
   info: InfoJuego;
   ejemplo: ReactNode;
@@ -166,7 +170,7 @@ interface PropsTarjeta {
 function Tarjeta({ info, ejemplo, pie, onClick }: PropsTarjeta) {
   return (
     <button className={css.tarjeta} style={{ '--color': info.color } as CSSProperties} onClick={onClick}>
-      <span className={css.ejemplo}>{ejemplo}</span>
+      <span className={`${css.ejemplo} ${typeof ejemplo === 'string' && ejemplo.length > LARGO_NORMAL ? css.ejemploLargo : ''}`}>{ejemplo}</span>
       <span className={css.nombre}>{info.titulo}</span>
       <span className={css.frase}>{info.frase}</span>
       <span className={css.pie}>{pie}</span>

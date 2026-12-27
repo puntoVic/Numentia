@@ -21,6 +21,7 @@ public sealed class MotorBkt
             || reglas.TiempoRapidoHasta20 <= TimeSpan.Zero
             || reglas.TiempoRapidoHasta100 <= TimeSpan.Zero
             || reglas.TiempoRapidoDesde100 <= TimeSpan.Zero
+            || reglas.TiempoRapidoBalanza <= TimeSpan.Zero
             || reglas.FactorConteo is not > 1
             || reglas.RespuestasParaBajar < 1
             || !(reglas.TopeDelNivelAnterior >= reglas.Inicial) // rebajar nunca deja peor que empezar
@@ -44,14 +45,14 @@ public sealed class MotorBkt
     /// <param name="estado">Dominio antes de esta respuesta.</param>
     /// <param name="acierto">Si acertó a la primera.</param>
     /// <param name="tiempo">Lo que tardó en responder, medido en la tablet.</param>
-    /// <param name="numeroMayor">El número más grande del reto: de él depende qué es «rápido».</param>
+    /// <param name="rapido">Hasta cuánto se considera rápido en este reto: <see cref="ReglasBkt.TiempoRapido"/>.</param>
     /// <param name="ahora">Momento de la respuesta.</param>
-    public SkillMastery Actualizar(SkillMastery estado, bool acierto, TimeSpan tiempo, int numeroMayor, DateTimeOffset ahora)
+    public SkillMastery Actualizar(SkillMastery estado, bool acierto, TimeSpan tiempo, TimeSpan rapido, DateTimeOffset ahora)
     {
         ArgumentNullException.ThrowIfNull(estado);
 
         var p = estado.Parametros;
-        var conteo = acierto ? SospechaDeConteo(tiempo, Reglas.TiempoRapido(numeroMayor)) : 0;
+        var conteo = acierto ? SospechaDeConteo(tiempo, rapido) : 0;
 
         // Acertar contando con los dedos es igual de probable con dominio que sin él, así que no informa:
         // P(G) sube hasta igualar a 1 - P(S) según crece la sospecha, y el acierto pierde peso poco a poco.

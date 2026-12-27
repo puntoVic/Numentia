@@ -6,6 +6,7 @@ import { sonarAcierto, sonarFallo } from './sonidos';
 export function usePartida(estado: EstadoPartida, despachar: Dispatch<AccionPartida>) {
   const inicioProblema = useRef(0);
   const actual = problemaActual(estado);
+  const reto = actual?.reto;
 
   // El cronómetro de cada problema arranca cuando aparece en pantalla.
   useEffect(() => {
@@ -16,13 +17,13 @@ export function usePartida(estado: EstadoPartida, despachar: Dispatch<AccionPart
 
   // Tras un acierto, una pausa breve y siguiente problema. Tras un fallo se espera a «Seguir».
   useEffect(() => {
-    const pausa = pausaAntesDeSeguir(estado.feedback);
+    const pausa = pausaAntesDeSeguir(estado.feedback, reto);
     if (pausa === null) {
       return;
     }
     const temporizador = setTimeout(() => despachar({ tipo: 'siguiente' }), pausa);
     return () => clearTimeout(temporizador);
-  }, [estado.feedback, estado.respuestas.length, despachar]);
+  }, [estado.feedback, estado.respuestas.length, reto, despachar]);
 
   const teclear = useCallback((digito: number) => despachar({ tipo: 'teclear', digito }), [despachar]);
   const borrar = useCallback(() => despachar({ tipo: 'borrar' }), [despachar]);

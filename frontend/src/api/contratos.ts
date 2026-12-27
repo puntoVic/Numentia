@@ -10,7 +10,8 @@ export type TipoReto =
   | 'Dobles'
   | `SumasHasta${Rango}`
   | `RestasHasta${Rango}`
-  | 'PuntosRelampago';
+  | 'PuntosRelampago'
+  | 'Balanza';
 
 export type Operador = 'Suma' | 'Resta';
 
@@ -30,6 +31,13 @@ export interface DominioHabilidad {
   practicadaEn: string;
 }
 
+/** La cuenta que se ve en lugar del resultado: en 8 + 5 = 10 + ?, la de 8 y 5. */
+export interface OtroLado {
+  a: number;
+  operador: Operador;
+  b: number;
+}
+
 export interface Problema {
   a: number;
   operador: Operador;
@@ -39,6 +47,8 @@ export interface Problema {
   nivel: number;
   enunciado: string;
   respuestaCorrecta: number;
+  /** Solo en «La balanza». */
+  otroLado?: OtroLado;
 }
 
 export interface ResultadoReciente {
@@ -61,7 +71,7 @@ export interface SolicitudLote {
   evitar: ProblemaVisto[];
 }
 
-export type ProblemaVisto = Pick<Problema, 'a' | 'operador' | 'b' | 'incognita'>;
+export type ProblemaVisto = Pick<Problema, 'a' | 'operador' | 'b' | 'incognita' | 'otroLado'>;
 
 export interface RespuestaLote {
   nivel: number;

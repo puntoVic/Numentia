@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using CalculoMental.Domain.Aprendizaje;
 using CalculoMental.Domain.Generacion;
 using CalculoMental.Domain.Generacion.Fugaces;
@@ -40,9 +41,18 @@ public sealed record DominioDto(
 }
 
 /// <summary>Problema que el niño acaba de ver o tiene en cola: el motor no lo repite en el siguiente lote.</summary>
-public sealed record ProblemaVistoDto(int A, Operador Operador, int B, Incognita Incognita)
+public sealed record ProblemaVistoDto(int A, Operador Operador, int B, Incognita Incognita, OtroLadoDto? OtroLado = null)
 {
-    public HuellaProblema AHuella() => new(A, Operador, B, Incognita);
+    public HuellaProblema AHuella() => new(A, Operador, B, Incognita, OtroLado?.AOtroLado());
+}
+
+/// <summary>La cuenta que se ve en lugar del resultado: en 8 + 5 = 10 + ?, la de 8 y 5.</summary>
+public sealed record OtroLadoDto(int A, Operador Operador, int B)
+{
+    public static OtroLadoDto? Desde(OtroLado? otroLado) =>
+        otroLado is null ? null : new(otroLado.A, otroLado.Operador, otroLado.B);
+
+    public OtroLado AOtroLado() => new(A, Operador, B);
 }
 
 /// <param name="Nivel">Nivel del problema respondido.</param>
@@ -82,6 +92,7 @@ public enum CambioNivel
 
 /// <summary>
 /// Incluye la respuesta correcta a propósito: la tablet corrige al instante, sin ir a la red.
+/// <c>OtroLado</c> solo se manda cuando lo hay.
 /// </summary>
 public sealed record ProblemaDto(
     int A,
@@ -91,13 +102,14 @@ public sealed record ProblemaDto(
     Incognita Incognita,
     int Nivel,
     string Enunciado,
-    int RespuestaCorrecta)
+    int RespuestaCorrecta,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OtroLadoDto? OtroLado = null)
 {
     public static ProblemaDto Desde(Problema problema)
     {
         ArgumentNullException.ThrowIfNull(problema);
         return new(problema.A, problema.Operador, problema.B, problema.Resultado, problema.Incognita,
-            problema.Nivel.Valor, problema.Enunciado, problema.RespuestaCorrecta);
+            problema.Nivel.Valor, problema.Enunciado, problema.RespuestaCorrecta, OtroLadoDto.Desde(problema.OtroLado));
     }
 }
 

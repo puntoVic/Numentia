@@ -45,12 +45,13 @@ public sealed class MotorAdaptativo(MotorBkt bkt)
             dominio[guardada.SkillId] = guardada;
         }
 
+        var rapido = bkt.Reglas.TiempoRapido(reto, numeroMayor);
         var cambiadas = new HashSet<SkillId>();
         foreach (var respuesta in nuevas)
         {
             var estado = Estado(respuesta.Nivel);
             dominio[estado.SkillId] = bkt.Actualizar(
-                estado, respuesta.CorrectaALaPrimera, respuesta.Tiempo, numeroMayor, FechaDePractica(respuesta, estado, ahora));
+                estado, respuesta.CorrectaALaPrimera, respuesta.Tiempo, rapido, FechaDePractica(respuesta, estado, ahora));
             cambiadas.Add(estado.SkillId);
 
             if (!respuesta.CorrectaALaPrimera && respuesta.Nivel.Valor > NivelDificultad.Minimo)

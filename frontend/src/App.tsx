@@ -11,6 +11,7 @@ import { conseguidas, type MarcaRecord, marcarVistas, type Recompensas, sinVer, 
 import { diaDeHoy, guardarRecompensas, leerRecompensas, pedirQueNoSeBorre } from './progreso/recompensasLocal';
 import { JUEGO_FUGAZ, type JuegoConRango, juegoDe, JUEGOS, MISION, retoCon } from './progreso/retos';
 import { PantallaAlbum } from './pantallas/album/PantallaAlbum';
+import { PantallaBalanza } from './pantallas/balanza/PantallaBalanza';
 import { PantallaConfigFugaz } from './pantallas/fugaz/PantallaConfigFugaz';
 import { PantallaFugaz } from './pantallas/fugaz/PantallaFugaz';
 import { Planeta } from './pantallas/fugaz/Planeta';
@@ -128,7 +129,15 @@ export function App() {
         />
       )}
 
-      {pantalla.tipo === 'juego' && pantalla.reto !== 'PuntosRelampago' && (
+      {pantalla.tipo === 'juego' && pantalla.reto === 'Balanza' && (
+        <PantallaBalanza
+          key={pantalla.partida}
+          onSalir={irAlMenu}
+          onTerminar={(respuestas) => terminarPartida(pantalla.reto, respuestas, pantalla.antes)}
+        />
+      )}
+
+      {pantalla.tipo === 'juego' && pantalla.reto !== 'PuntosRelampago' && pantalla.reto !== 'Balanza' && (
         <PantallaJuego
           key={pantalla.partida}
           reto={pantalla.reto}

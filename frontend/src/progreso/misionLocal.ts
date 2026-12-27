@@ -8,8 +8,11 @@ import { type Juego, juegoDe, RETOS } from './retos';
 /** Con uno solo no hay qué mezclar. */
 export const RETOS_PARA_MISION = 2;
 
-/** En «Puntos relámpago» hay que estar mirando: entre dos cuentas, el destello lo pillaría desprevenido. */
-const RETOS_DE_MISION = RETOS.filter((reto) => reto !== 'PuntosRelampago');
+/**
+ * En «Puntos relámpago» hay que estar mirando: entre dos cuentas, el destello lo pillaría desprevenido.
+ * «La balanza» se juega en su propia pantalla, y la misión solo sabe escribir cuentas.
+ */
+const RETOS_DE_MISION = RETOS.filter((reto) => reto !== 'PuntosRelampago' && reto !== 'Balanza');
 
 const retosJugados = () => RETOS_DE_MISION.map((reto) => ({ reto, ...leerProgreso(reto) })).filter((p) => p.nivel !== null);
 
@@ -20,6 +23,7 @@ const HABILIDADES_DE: Record<Juego, string> = {
   SumasHasta: 'suma-',
   RestasHasta: 'resta-',
   PuntosRelampago: 'puntos-',
+  Balanza: 'balanza-',
 };
 
 /**
