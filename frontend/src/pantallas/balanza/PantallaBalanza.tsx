@@ -22,12 +22,13 @@ interface Props {
 export function PantallaBalanza({ onSalir, onTerminar }: Props) {
   return (
     <PantallaReto reto="Balanza" espera="Preparando la balanza" claseCuerpo={css.cuerpo} onSalir={onSalir} onTerminar={onTerminar}>
-      {(partida, actual) => <Ejercicio partida={partida} problema={actual} />}
+      {(partida, actual) => <EjercicioBalanza partida={partida} problema={actual} />}
     </PantallaReto>
   );
 }
 
-function Ejercicio({ partida, problema }: { partida: PartidaEnCurso; problema: ProblemaEnCola }) {
+/** Uno nuevo en cada ejercicio: el segundo intento empieza vacío. */
+export function EjercicioBalanza({ partida, problema }: { partida: PartidaEnCurso; problema: ProblemaEnCola }) {
   const { estado, siguiente } = partida;
   const { feedback, respuestas } = estado;
   const correcta = problema.respuestaCorrecta;

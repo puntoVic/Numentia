@@ -1,18 +1,10 @@
 import { type CSSProperties, type ReactNode, useEffect } from 'react';
-import { calcularAyuda, marcosDeApoyo } from '../../juego/ayudas';
 import type { Respuesta } from '../../juego/juego';
 import type { PartidaEnCurso } from '../../juego/usePartida';
 import { usePantallaEncendida } from '../../juego/usePantallaEncendida';
-import { useTecladoFisico } from '../../juego/useTecladoFisico';
 import { juegoDe, JUEGOS } from '../../progreso/retos';
-import { ApoyoVisual } from './ApoyoVisual';
-import { AyudaVisual } from './AyudaVisual';
 import { Barra } from './Barra';
-import { Enunciado } from './Enunciado';
-import { felicitacion } from './felicitaciones';
 import css from './PantallaJuego.module.css';
-import { SinProblema } from './SinProblema';
-import { Teclado } from './Teclado';
 
 interface Props {
   partida: PartidaEnCurso;
@@ -20,74 +12,32 @@ interface Props {
   color: string;
   /** Arriba a la derecha: el nivel, o que es la misión. */
   insignia: ReactNode;
-  espera: string;
+  /** Para los juegos que reparten la pantalla de otra manera. */
+  claseCuerpo?: string;
   onSalir: () => void;
   onTerminar: (respuestas: readonly Respuesta[]) => void;
-  children?: ReactNode;
+  /** Lo que sale por encima de la partida. */
+  aviso?: ReactNode;
+  children: ReactNode;
 }
 
-/** Diez problemas, uno a uno, con su teclado y su ayuda. Sirve para un solo reto y para varios mezclados. */
-export function Partida({ partida, color, insignia, espera, onSalir, onTerminar, children }: Props) {
-  const { estado, actual, terminada, teclear, borrar, comprobar, reintentar, siguiente } = partida;
+/** Lo que comparten todas las partidas de diez ejercicios: el color, la barra y el final. Lo de dentro lo pone cada juego. */
+export function Partida({ partida, color, insignia, claseCuerpo = '', onSalir, onTerminar, aviso, children }: Props) {
+  const { actual, terminada } = partida;
+  const { respuestas } = partida.estado;
   usePantallaEncendida();
 
   useEffect(() => {
     if (terminada) {
-      onTerminar(estado.respuestas);
+      onTerminar(respuestas);
     }
-  }, [terminada, estado.respuestas, onTerminar]);
-
-  useTecladoFisico(teclear, borrar, estado.feedback === 'fallo' ? siguiente : comprobar);
-
-  // Tras un fallo, la estrategia dibujada (la respuesta correcta ya se ve en la casilla).
-  const ayuda = estado.feedback === 'fallo' && actual ? calcularAyuda(actual, actual.reto) : null;
-
-  // Antes de responder, el mismo dibujo con el número que falta sin rellenar; al acertar, se rellena.
-  const marcos =
-    !actual || ayuda || actual.apoyo === 'Abstracto'
-      ? []
-      : estado.feedback === 'acierto'
-        ? calcularAyuda(actual, actual.reto).marcos
-        : marcosDeApoyo(actual, actual.reto);
-  const problemaNumero = estado.respuestas.length - (estado.feedback === 'ninguno' ? 0 : 1);
-
-  const mensaje =
-    estado.feedback === 'acierto'
-      ? felicitacion(estado.respuestas.length)
-      : estado.feedback === 'fallo'
-        ? '¡Casi! Mira:'
-        : '';
+  }, [terminada, respuestas, onTerminar]);
 
   return (
     <main className={css.pantalla} style={{ '--color': actual ? JUEGOS[juegoDe(actual.reto)].color : color } as CSSProperties}>
-      <Barra respuestas={estado.respuestas} insignia={insignia} onSalir={onSalir} />
-
-      <section className={css.cuerpo}>
-        <div className={`${css.zonaProblema} ${ayuda ? css.conAyuda : marcos.length > 0 ? css.conApoyo : ''}`}>
-          {actual ? (
-            <>
-              <Enunciado problema={actual} entrada={estado.entrada} feedback={estado.feedback} />
-              <p className={`${css.mensaje} ${estado.feedback === 'fallo' ? css.mensajeFallo : css.mensajeAcierto}`} aria-live="polite">
-                {mensaje}
-              </p>
-              {marcos.length > 0 && <ApoyoVisual key={problemaNumero} marcos={marcos} tenue={actual.apoyo === 'Semitransparente'} />}
-              {ayuda && <AyudaVisual key={estado.respuestas.length} ayuda={ayuda} onSeguir={siguiente} />}
-            </>
-          ) : (
-            <SinProblema errorConexion={estado.errorConexion} espera={espera} onReintentar={reintentar} />
-          )}
-        </div>
-
-        <Teclado
-          entrada={estado.entrada}
-          bloqueado={!actual || estado.feedback !== 'ninguno'}
-          onDigito={teclear}
-          onBorrar={borrar}
-          onComprobar={comprobar}
-        />
-      </section>
-
-      {children}
+      <Barra respuestas={respuestas} insignia={insignia} onSalir={onSalir} />
+      <section className={`${css.cuerpo} ${claseCuerpo}`}>{children}</section>
+      {aviso}
     </main>
   );
 }

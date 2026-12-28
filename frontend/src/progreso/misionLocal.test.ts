@@ -20,6 +20,8 @@ const habilidad = (nombre: string): DominioHabilidad => ({
   practicadaEn: '2026-12-22T17:00:00+00:00',
 });
 
+const contadas = (nombre: string, respuestas: number): DominioHabilidad => ({ ...habilidad(nombre), respuestas });
+
 const respuesta = (tiempoMs: number): ResultadoReciente => ({
   nivel: 2,
   correcto: true,
@@ -54,12 +56,41 @@ describe('cuándo hay misión', () => {
     expect(retosQueFaltan()).toBe(1);
   });
 
-  it('los retos con pantalla propia no cuentan ni salen en ella', () => {
-    guardarProgreso('Dobles', { nivel: 3, recientes: [respuesta(900)] });
-    guardarProgreso('PuntosRelampago', { nivel: 2, recientes: [respuesta(900)] });
-    guardarProgreso('Balanza', { nivel: 2, recientes: [respuesta(900)] });
-    expect(retosQueFaltan()).toBe(1);
-    expect(solicitudDeMision().retos.map((r) => r.reto)).toEqual(['Dobles']);
+  describe('«Puntos relámpago» y «La balanza» entran tras una partida entera', () => {
+    const enLaMision = () => solicitudDeMision().retos.map((r) => r.reto);
+    const esperando = (cuantas: number) => Array.from({ length: cuantas }, () => respuesta(900));
+
+    beforeEach(() => guardarProgreso('Dobles', { nivel: 3, recientes: [respuesta(900)] }));
+
+    it.each(['PuntosRelampago', 'Balanza'] as const)('%s: con nueve respuestas no, con diez sí', (reto) => {
+      guardarProgreso(reto, { nivel: 1, recientes: esperando(9) });
+      expect([retosQueFaltan(), enLaMision()]).toEqual([1, ['Dobles']]);
+
+      guardarProgreso(reto, { nivel: 1, recientes: esperando(10) });
+      expect([retosQueFaltan(), enLaMision()]).toEqual([0, ['Dobles', reto]]);
+    });
+
+    it('suma lo que el motor ya contó, en todos sus niveles, y lo que espera en la tablet', () => {
+      guardarProgreso('PuntosRelampago', { nivel: 2, recientes: esperando(2) });
+      guardarDominio([contadas('puntos-hasta-5', 5), contadas('puntos-hasta-10', 2), contadas('balanza-un-numero', 9)]);
+      expect(enLaMision()).toEqual(['Dobles']);
+
+      guardarDominio([contadas('puntos-hasta-5', 5), contadas('puntos-hasta-10', 3), contadas('balanza-un-numero', 9)]);
+      expect(enLaMision()).toEqual(['Dobles', 'PuntosRelampago']);
+    });
+
+    it('conocer uno no abre la puerta al otro', () => {
+      guardarProgreso('PuntosRelampago', { nivel: 1, recientes: esperando(3) });
+      guardarProgreso('Balanza', { nivel: 1, recientes: esperando(12) });
+      expect(enLaMision()).toEqual(['Dobles', 'Balanza']);
+    });
+
+    it('bastan ellos dos para abrirla', () => {
+      guardarProgreso('Dobles', { nivel: null, recientes: [] });
+      guardarProgreso('PuntosRelampago', { nivel: 1, recientes: esperando(10) });
+      guardarProgreso('Balanza', { nivel: 1, recientes: esperando(10) });
+      expect([retosQueFaltan(), enLaMision()]).toEqual([0, ['PuntosRelampago', 'Balanza']]);
+    });
   });
 
   it('no la hay si se perdió a qué retos ha jugado: el motor no sabría de dónde elegir', () => {

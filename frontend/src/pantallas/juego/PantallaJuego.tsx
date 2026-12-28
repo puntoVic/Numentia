@@ -3,6 +3,7 @@ import type { Respuesta } from '../../juego/juego';
 import { useJuego } from '../../juego/useJuego';
 import { juegoDe, JUEGOS } from '../../progreso/retos';
 import { Celebracion } from './Celebracion';
+import { Cuenta } from './Cuenta';
 import { Partida } from './Partida';
 
 interface Props {
@@ -20,11 +21,11 @@ export function PantallaJuego({ reto, onSalir, onTerminar }: Props) {
       partida={partida}
       color={JUEGOS[juegoDe(reto)].color}
       insignia={`Nivel ${nivel ?? partida.actual?.nivel ?? '…'}`}
-      espera="Preparando retos"
       onSalir={onSalir}
       onTerminar={onTerminar}
+      aviso={<Celebracion nivel={celebrarNivel} />}
     >
-      <Celebracion nivel={celebrarNivel} />
+      <Cuenta partida={partida} espera="Preparando retos" />
     </Partida>
   );
 }
