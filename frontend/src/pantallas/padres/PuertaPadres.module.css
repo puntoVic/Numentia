@@ -1,0 +1,77 @@
+.pantalla {
+  height: 100%;
+  overflow-y: auto;
+  display: grid;
+  grid-template-rows: auto minmax(min-content, 1fr);
+  gap: 1.6dvh;
+  padding: 3dvh 4vw 4dvh;
+}
+
+.puerta {
+  place-self: center;
+  display: grid;
+  justify-items: center;
+  gap: clamp(8px, 2dvh, 20px);
+  width: min(600px, 100%);
+  padding: clamp(12px, 3dvh, 32px) clamp(16px, 3vw, 32px) clamp(18px, 3.6dvh, 36px);
+  border-radius: var(--radio);
+  text-align: center;
+  text-wrap: balance;
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+
+.puerta p {
+  margin: 0;
+  line-height: 1.3;
+}
+
+.orden {
+  font-size: clamp(17px, 2.8dvh, 22px);
+  color: var(--tinta-suave);
+}
+
+.numero {
+  font-size: clamp(20px, 3.8dvh, 30px);
+  font-weight: 700;
+}
+
+.visor {
+  min-width: 5.4em;
+  min-height: 1.5em;
+  padding: 0 0.5em;
+  border: 3px dashed #b9bcd3;
+  border-radius: 14px;
+  font-size: clamp(26px, 5dvh, 40px);
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: 0.08em;
+}
+
+.fallo {
+  border-color: var(--fallo);
+  background: var(--fallo-suave);
+}
+
+.puerta .teclado {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: clamp(44px, 8.4dvh, 64px);
+  gap: clamp(10px, 1.6dvh, 14px) 10px;
+  width: 100%;
+}
+
+.teclado button {
+  border-radius: 14px;
+  font-size: 26px;
+}
+
+/* Las demás teclas son blancas, como la tarjeta. */
+.teclado button:not([aria-label='Comprobar']) {
+  background: var(--fondo);
+}
+
+@media (max-width: 520px) {
+  .puerta .teclado {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

@@ -1,10 +1,12 @@
 import { type Dispatch, useCallback, useEffect, useRef } from 'react';
+import { anotarReto } from '../progreso/diarioLocal';
 import { type AccionPartida, type EstadoPartida, partidaTerminada, pausaAntesDeSeguir, problemaActual } from './juego';
 import { sonarAcierto, sonarFallo } from './sonidos';
 
-/** Lo que comparten el juego de un reto y la misión de hoy: el cronómetro, el sonido y el paso de un problema al siguiente. */
+/** Lo que comparten el juego de un reto y la misión de hoy: el cronómetro, el sonido, el diario y el paso de un problema al siguiente. */
 export function usePartida(estado: EstadoPartida, despachar: Dispatch<AccionPartida>) {
   const inicioProblema = useRef(0);
+  const anotadas = useRef(0);
   const actual = problemaActual(estado);
   const reto = actual?.reto;
 
@@ -24,6 +26,12 @@ export function usePartida(estado: EstadoPartida, despachar: Dispatch<AccionPart
     const temporizador = setTimeout(() => despachar({ tipo: 'siguiente' }), pausa);
     return () => clearTimeout(temporizador);
   }, [estado.feedback, estado.respuestas.length, reto, despachar]);
+
+  // Cada respuesta va al diario en cuanto se da, y una sola vez: cuenta aunque salga a mitad de la partida.
+  useEffect(() => {
+    estado.respuestas.slice(anotadas.current).forEach(anotarReto);
+    anotadas.current = estado.respuestas.length;
+  }, [estado.respuestas]);
 
   const teclear = useCallback((digito: number) => despachar({ tipo: 'teclear', digito }), [despachar]);
   const borrar = useCallback(() => despachar({ tipo: 'borrar' }), [despachar]);

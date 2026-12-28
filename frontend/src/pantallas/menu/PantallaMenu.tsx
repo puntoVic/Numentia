@@ -19,9 +19,10 @@ interface Props {
   onElegirRango: (juego: JuegoConRango) => void;
   onFugaz: () => void;
   onAlbum: () => void;
+  onPadres: () => void;
 }
 
-export function PantallaMenu({ onMision, onElegir, onElegirRango, onFugaz, onAlbum }: Props) {
+export function PantallaMenu({ onMision, onElegir, onElegirRango, onFugaz, onAlbum, onPadres }: Props) {
   const sumas = retoCon('SumasHasta', leerRango('SumasHasta'));
   const restas = retoCon('RestasHasta', leerRango('RestasHasta'));
   const fugaz = leerConfigFugaz();
@@ -33,6 +34,7 @@ export function PantallaMenu({ onMision, onElegir, onElegirRango, onFugaz, onAlb
       <div className={css.cabecera}>
         <FranjaMision onClick={onMision} />
         <BotonAlbum onClick={onAlbum} />
+        <BotonPadres onClick={onPadres} />
       </div>
 
       <div className={css.rejilla}>
@@ -100,7 +102,9 @@ function FranjaMision({ onClick }: { onClick: () => void }) {
         <strong>{MISION.titulo}</strong>
         <span>{MISION.frase}</span>
       </span>
-      <span className={css.empezar}>Empezar</span>
+      <span className={css.empezar}>
+        <span>Empezar</span>
+      </span>
     </button>
   );
 }
@@ -155,6 +159,19 @@ function BotonAlbum({ onClick }: { onClick: () => void }) {
     </button>
   );
 }
+
+/** Pequeño y en blanco: no es para el niño. */
+const BotonPadres = ({ onClick }: { onClick: () => void }) => (
+  <button className={css.padres} onClick={onClick}>
+    <svg viewBox="0 0 40 32" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+      <circle cx="14" cy="9" r="6" />
+      <path d="M3 29c0-7 5-11 11-11 3 0 5.5 1 7.5 2.5" />
+      <circle cx="29" cy="17" r="4.5" />
+      <path d="M21.5 30c0-4.5 3.3-7 7.5-7s7.5 2.5 7.5 7" />
+    </svg>
+    Padres
+  </button>
+);
 
 /** «13 − ? = 7» o «667 + 258». Los de «La balanza» son más largos y van con la letra más pequeña. */
 const LARGO_NORMAL = 10;
