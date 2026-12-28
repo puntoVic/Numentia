@@ -1,0 +1,42 @@
+.fichas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ficha {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 2px 16px;
+  border-radius: 999px;
+  font-size: 17px;
+  font-weight: 700;
+  background: var(--superficie);
+  box-shadow: inset 0 0 0 2px var(--borde);
+}
+
+.conRetrato {
+  padding-left: 8px;
+}
+
+.ficha svg {
+  font-size: 36px;
+}
+
+.ficha[aria-pressed='true'] {
+  color: #fff;
+  background: var(--tinta);
+  box-shadow: none;
+}
+
+/* Con un solo niño, a la derecha del título si cabe: así la vista ocupa lo mismo que antes. */
+@media (min-width: 700px) {
+  .sola {
+    position: absolute;
+    inset: 0 0 0 auto;
+    align-items: center;
+  }
+}

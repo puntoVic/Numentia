@@ -1,6 +1,7 @@
 import type { TipoReto } from '../api/contratos';
 import { cuentaDe } from '../juego/cuenta';
 import type { Respuesta } from '../juego/juego';
+import { almacen } from './ninosLocal';
 import { NIVEL_MAXIMO } from './progresoLocal';
 import { diaDeHoy } from './recompensasLocal';
 import { RETOS } from './retos';
@@ -32,7 +33,7 @@ export interface DiaDeDiario {
   fugaces: { respuestas: number; aciertos: number };
 }
 
-const CLAVE = 'calculo-mental:diario';
+const CLAVE = 'diario';
 
 /**
  * Ocho semanas si juega a diario. Son días jugados y no fechas: si la tablet se queda sin batería y vuelve con el
@@ -43,7 +44,7 @@ export const DIAS_GUARDADOS = 56;
 /** Del más antiguo al más reciente. */
 export function leerDiario(): DiaDeDiario[] {
   try {
-    const guardado = JSON.parse(localStorage.getItem(CLAVE) ?? '[]') as unknown;
+    const guardado = JSON.parse(almacen.getItem(CLAVE) ?? '[]') as unknown;
     return Array.isArray(guardado) ? guardado.filter(esDia).map((d) => ({ ...d, retos: d.retos.filter(esPractica) })) : [];
   } catch {
     return [];
@@ -77,7 +78,7 @@ function anotar(hoy: string, cambiar: (dia: DiaDeDiario) => DiaDeDiario): void {
   const dia = diario.find((d) => d.dia === hoy) ?? { dia: hoy, retos: [], fugaces: { respuestas: 0, aciertos: 0 } };
   const nuevo = [...diario.filter((d) => d !== dia), cambiar(dia)].sort((x, y) => (x.dia < y.dia ? -1 : 1));
   try {
-    localStorage.setItem(CLAVE, JSON.stringify(nuevo.slice(-DIAS_GUARDADOS)));
+    almacen.setItem(CLAVE, JSON.stringify(nuevo.slice(-DIAS_GUARDADOS)));
   } catch {
     // Almacenamiento lleno o bloqueado: el juego sigue, y ese día se queda sin anotar.
   }

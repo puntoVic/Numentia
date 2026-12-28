@@ -1,5 +1,6 @@
 import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { leerDiario } from '../../progreso/diarioLocal';
+import { mirando } from '../../progreso/ninosLocal';
 import { leerDominio, leerProgreso, leerRango } from '../../progreso/progresoLocal';
 import { diaDeHoy, leerRecompensas } from '../../progreso/recompensasLocal';
 import {
@@ -25,23 +26,38 @@ const ESTADOS: Record<EstadoPaso, string> = { sale: 'Ya le sale', practica: 'Pra
 
 const conColor = (color: string) => ({ '--color': color }) as CSSProperties;
 
-const leerGuardado = (): Guardado => ({
-  hoy: diaDeHoy(),
-  diario: leerDiario(),
-  dominio: leerDominio(),
-  progreso: leerProgreso,
-  elegido: (juego) => retoCon(juego, leerRango(juego)),
-});
+/** Todo lo que se va a enseñar, de una vez: `null` si aún no ha jugado. */
+function leerResumen() {
+  const recompensas = leerRecompensas();
+  const guardado: Guardado = {
+    hoy: diaDeHoy(),
+    diario: leerDiario(),
+    dominio: leerDominio(),
+    progreso: leerProgreso,
+    elegido: (juego) => retoCon(juego, leerRango(juego)),
+  };
+  if (!haJugado(guardado) && !recompensas.fugazTerminada) {
+    return null;
+  }
+  const { fugazTerminada, fugaces } = recompensas;
+  return { ...resumirParaPadres(guardado), hoy: guardado.hoy, fugazTerminada, fugaces: Math.max(0, ...Object.values(fugaces)) };
+}
+
+interface Props {
+  nino: number;
+  /** Para pasar de un niño a otro. */
+  fichas: ReactNode;
+  onSalir: () => void;
+}
 
 /** Para adultos: si juega, qué le cuesta y qué se puede hacer en casa. Sin notas, sin porcentajes y sin tiempos. */
-export function PantallaPadres({ onSalir }: { onSalir: () => void }) {
-  const [guardado] = useState(leerGuardado);
-  const [recompensas] = useState(leerRecompensas);
+export function PantallaPadres({ nino, fichas, onSalir }: Props) {
+  const [resumen] = useState(() => mirando(nino, leerResumen));
   const [abierto, setAbierto] = useState<FilaJuego | null>(null);
 
-  if (!haJugado(guardado) && !recompensas.fugazTerminada) {
+  if (resumen === null) {
     return (
-      <Marco onSalir={onSalir}>
+      <Marco fichas={fichas} onSalir={onSalir}>
         <section className={`${css.tarjeta} ${css.vacio}`}>
           <h2>Todavía no hay nada que contar</h2>
           <p>Cuando juegue una partida, aquí verás qué le sale, qué está practicando y cómo ayudar en casa.</p>
@@ -50,11 +66,8 @@ export function PantallaPadres({ onSalir }: { onSalir: () => void }) {
     );
   }
 
-  const resumen = resumirParaPadres(guardado);
-  const fugaces = Math.max(0, ...Object.values(recompensas.fugaces));
-
   return (
-    <Marco onSalir={onSalir}>
+    <Marco fichas={fichas} onSalir={onSalir}>
       <div className={css.columnas}>
         <div className={css.columna}>
           <Semana {...resumen.semana} />
@@ -95,9 +108,9 @@ export function PantallaPadres({ onSalir }: { onSalir: () => void }) {
           <div className={css.juego} style={conColor(JUEGO_FUGAZ.color)}>
             <strong>{JUEGO_FUGAZ.titulo}</strong>
             <span className={css.fugaces}>
-              {fugaces > 0
-                ? `Ha sumado hasta ${fugaces} números seguidos`
-                : recompensas.fugazTerminada
+              {resumen.fugaces > 0
+                ? `Ha sumado hasta ${resumen.fugaces} números seguidos`
+                : resumen.fugazTerminada
                   ? 'Ya lo ha probado'
                   : 'Todavía no lo ha probado'}
             </span>
@@ -108,14 +121,17 @@ export function PantallaPadres({ onSalir }: { onSalir: () => void }) {
         </section>
       </div>
 
-      {abierto && <Detalle fila={abierto} hoy={guardado.hoy} onCerrar={() => setAbierto(null)} />}
+      {abierto && <Detalle fila={abierto} hoy={resumen.hoy} onCerrar={() => setAbierto(null)} />}
     </Marco>
   );
 }
 
-const Marco = ({ onSalir, children }: { onSalir: () => void; children: ReactNode }) => (
+const Marco = ({ fichas, onSalir, children }: { fichas: ReactNode; onSalir: () => void; children: ReactNode }) => (
   <main className={css.pantalla} style={conColor('var(--tinta)')}>
-    <Cabecera onSalir={onSalir}>Cómo va</Cabecera>
+    <div className={css.arriba}>
+      <Cabecera onSalir={onSalir}>Cómo va</Cabecera>
+      {fichas}
+    </div>
     {children}
   </main>
 );

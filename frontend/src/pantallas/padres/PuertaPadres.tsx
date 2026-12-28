@@ -8,8 +8,25 @@ import css from './PuertaPadres.module.css';
 
 const CIFRAS = 4;
 
-/** Se pide cada vez que se entra. Si se equivoca sale otro número, para que no se acierte probando. */
-export function PuertaPadres({ onEntrar, onSalir }: { onEntrar: () => void; onSalir: () => void }) {
+interface Props {
+  titulo?: string;
+  orden?: string;
+  volver?: string;
+  onEntrar: () => void;
+  onSalir: () => void;
+}
+
+/**
+ * Se pide cada vez que se entra, y otra vez para lo que no se puede deshacer. Si se equivoca sale otro número, para que
+ * no se acierte probando.
+ */
+export function PuertaPadres({
+  titulo = 'Para padres',
+  orden = 'Para entrar, escribe este número con cifras:',
+  volver,
+  onEntrar,
+  onSalir,
+}: Props) {
   const [numero, setNumero] = useState(() => numeroParaEntrar());
   const [entrada, setEntrada] = useState('');
   const [fallo, setFallo] = useState(false);
@@ -33,9 +50,11 @@ export function PuertaPadres({ onEntrar, onSalir }: { onEntrar: () => void; onSa
 
   return (
     <main className={css.pantalla} style={{ '--color': 'var(--tinta)' } as CSSProperties}>
-      <Cabecera onSalir={onSalir}>Para padres</Cabecera>
+      <Cabecera onSalir={onSalir} volver={volver}>
+        {titulo}
+      </Cabecera>
       <section className={css.puerta}>
-        <p className={css.orden}>{fallo ? 'No es ese. Prueba con este otro:' : 'Para entrar, escribe este número con cifras:'}</p>
+        <p className={css.orden}>{fallo ? 'No es ese. Prueba con este otro:' : orden}</p>
         <p className={css.numero}>{numero.palabras}</p>
         <output className={`${css.visor} ${fallo ? css.fallo : ''}`} aria-label="Lo que has escrito">
           {entrada}

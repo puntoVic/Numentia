@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type { TipoReto } from '../api/contratos';
 import { pedirLote, pedirMision, pedirPartidaFugaz } from '../api/motor';
 import { respuestasDadas, retosQueFaltan, solicitudDeMision } from '../progreso/misionLocal';
+import { quienJuega } from '../progreso/ninosLocal';
 import { leerConfigFugaz, leerDominio, leerProgreso, leerRango } from '../progreso/progresoLocal';
 import { diaDeHoy } from '../progreso/recompensasLocal';
 import {
@@ -33,8 +34,14 @@ export async function reponerReservas(): Promise<void> {
   try {
     do {
       repetir = false;
+      const nino = quienJuega().id;
       for (const pedir of loQueFalta()) {
-        await pedir();
+        const guardar = await pedir();
+        if (quienJuega().id !== nino) {
+          repetir = true; // Mientras llegaba ha cambiado quién juega: esto es de otro, y no se le guarda.
+          break;
+        }
+        guardar();
       }
     } while (repetir);
   } catch {
@@ -44,26 +51,38 @@ export async function reponerReservas(): Promise<void> {
   }
 }
 
+/** Lo pide, y devuelve cómo guardarlo. */
+type Pedido = () => Promise<() => void>;
+
 /** Primero la misión, que es lo que más arriba está en el menú. */
-function loQueFalta(): (() => Promise<void>)[] {
+function loQueFalta(): Pedido[] {
   const dia = diaDeHoy();
   const respuestas = respuestasDadas();
   const mision = leerReservaMision();
   const { cantidad } = leerConfigFugaz();
 
+  const pedirLaMision: Pedido = async () => {
+    const { ejercicios } = await pedirMision(solicitudDeMision());
+    return () => guardarReservaMision({ dia, respuestas, ejercicios });
+  };
+  const pedirReto = (reto: TipoReto): Pedido => async () => {
+    const lote = await pedirLote(solicitudDeReserva(reto));
+    return () => guardarReserva(reto, lote);
+  };
+  const pedirFugaz: Pedido = async () => {
+    const { rondas } = await pedirPartidaFugaz({ cantidad, rondas: RONDAS_POR_PARTIDA });
+    return () => guardarReservaFugaz(cantidad, rondas);
+  };
+
   return [
     // Aunque la de hoy ya esté hecha: así la de mañana estará lista al abrir la app.
-    ...(retosQueFaltan() === 0 && (mision?.dia !== dia || mision.respuestas !== respuestas)
-      ? [async () => guardarReservaMision({ dia, respuestas, ejercicios: (await pedirMision(solicitudDeMision())).ejercicios })]
-      : []),
+    ...(retosQueFaltan() === 0 && (mision?.dia !== dia || mision.respuestas !== respuestas) ? [pedirLaMision] : []),
 
     ...retosConReserva()
       .filter((reto) => leerReserva(reto).length < PROBLEMAS_POR_PARTIDA)
-      .map((reto) => async () => guardarReserva(reto, await pedirLote(solicitudDeReserva(reto)))),
+      .map(pedirReto),
 
-    ...(leerReservaFugaz(cantidad) === null
-      ? [async () => guardarReservaFugaz(cantidad, (await pedirPartidaFugaz({ cantidad, rondas: RONDAS_POR_PARTIDA })).rondas)]
-      : []),
+    ...(leerReservaFugaz(cantidad) === null ? [pedirFugaz] : []),
   ];
 }
 
@@ -86,10 +105,10 @@ function solicitudDeReserva(reto: TipoReto) {
   return { ...solicitudParaMotor(estadoInicial(reto, nivel, recientes, leerDominio())), cantidad: PROBLEMAS_POR_PARTIDA };
 }
 
-/** Al abrir la app, al volver a ella y al acabar cada partida. */
-export function useReservas(jugando: boolean): void {
+/** Al abrir la app, al volver a ella, al acabar cada partida y al elegir quién juega. */
+export function useReservas(enPausa: boolean): void {
   useEffect(() => {
-    if (jugando) {
+    if (enPausa) {
       return;
     }
     const reponer = () => {
@@ -100,5 +119,5 @@ export function useReservas(jugando: boolean): void {
     reponer();
     document.addEventListener('visibilitychange', reponer);
     return () => document.removeEventListener('visibilitychange', reponer);
-  }, [jugando]);
+  }, [enPausa]);
 }

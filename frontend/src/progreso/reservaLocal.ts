@@ -1,15 +1,16 @@
 import type { EjercicioMision, NivelApoyo, OtroLado, Problema, ProblemaVisto, RespuestaLote, SerieFugaz, TipoReto } from '../api/contratos';
 import { mismoProblema, PROBLEMAS_POR_PARTIDA } from '../juego/juego';
 import { RONDAS_POR_PARTIDA } from '../juego/fugaz';
+import { almacen } from './ninosLocal';
 import { RETOS } from './retos';
 
 // Ejercicios pedidos de antemano y guardados en la tablet. El servidor se apaga cuando nadie juega y tarda en
 // arrancar: con esto la partida empieza al momento, y también se puede jugar sin conexión.
 // Quien los pide es juego/reponer.ts.
 
-const claveReto = (reto: TipoReto) => `calculo-mental:reserva:${reto}`;
-const CLAVE_MISION = 'calculo-mental:reserva:mision';
-const claveFugaz = (cantidad: number) => `calculo-mental:reserva:fugaz:${cantidad}`;
+const claveReto = (reto: TipoReto) => `reserva:${reto}`;
+const CLAVE_MISION = 'reserva:mision';
+const claveFugaz = (cantidad: number) => `reserva:fugaz:${cantidad}`;
 
 // ── Retos ──
 
@@ -68,7 +69,7 @@ export const borrarReservaFugaz = (cantidad: number): void => borrar(claveFugaz(
 
 function leer(clave: string): unknown {
   try {
-    return JSON.parse(localStorage.getItem(clave) ?? 'null');
+    return JSON.parse(almacen.getItem(clave) ?? 'null');
   } catch {
     return null;
   }
@@ -76,7 +77,7 @@ function leer(clave: string): unknown {
 
 function guardar(clave: string, valor: unknown): void {
   try {
-    localStorage.setItem(clave, JSON.stringify(valor));
+    almacen.setItem(clave, JSON.stringify(valor));
   } catch {
     // Almacenamiento lleno o bloqueado: se juega igual, pero esperando al servidor.
   }
@@ -84,7 +85,7 @@ function guardar(clave: string, valor: unknown): void {
 
 function borrar(clave: string): void {
   try {
-    localStorage.removeItem(clave);
+    almacen.removeItem(clave);
   } catch {
     // Almacenamiento bloqueado: tampoco había nada guardado.
   }

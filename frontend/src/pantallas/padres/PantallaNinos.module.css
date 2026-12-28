@@ -1,0 +1,88 @@
+.pantalla {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-rows: auto minmax(min-content, 1fr);
+  gap: 2dvh;
+  padding: 2dvh clamp(14px, 3vw, 40px) 3dvh;
+}
+
+.lista {
+  place-self: start center;
+  width: min(680px, 100%);
+  padding: 12px 22px 20px;
+  border-radius: 24px;
+  font-size: 18px;
+  line-height: 1.35;
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+
+.lista p {
+  margin: 0 0 12px;
+}
+
+.lista ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 0;
+  border-top: 2px solid var(--fondo);
+}
+
+.lista li > svg {
+  font-size: 52px;
+}
+
+.quien small {
+  display: block;
+  font-size: 15px;
+  color: var(--tinta-suave);
+}
+
+.accion {
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 700;
+  background: var(--fondo);
+}
+
+.quitar {
+  color: var(--fallo);
+}
+
+.anadir {
+  width: 100%;
+  min-height: 56px;
+  margin-top: 10px;
+  font-size: 19px;
+}
+
+/* En el móvil, los botones debajo del nombre. */
+@media (max-width: 520px) {
+  .lista li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .lista li > svg {
+    grid-row: span 2;
+  }
+
+  .quien {
+    grid-column: 2 / -1;
+  }
+
+  .lista li .accion {
+    justify-self: start;
+  }
+}

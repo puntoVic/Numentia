@@ -1,10 +1,11 @@
 import { type DominioHabilidad, type Rango, RANGOS, type ResultadoReciente, type TipoReto } from '../api/contratos';
 import { CANTIDAD_MAXIMA, CANTIDAD_MINIMA, CONFIG_INICIAL, type ConfigFugaz, type Velocidad, VELOCIDADES } from '../juego/fugaz';
 import { TIEMPO_MAXIMO_RESPUESTA_MS } from '../juego/juego';
+import { almacen } from './ninosLocal';
 import type { JuegoConRango } from './retos';
 
 /**
- * Lo que la tablet guarda de cada reto. Cuando exista la API de perfiles y sesiones (Cosmos DB),
+ * Lo que la tablet guarda de cada reto, para quien está jugando. Cuando exista la API de perfiles y sesiones (Cosmos DB),
  * este progreso vivirá en el servidor.
  */
 export interface ProgresoReto {
@@ -20,11 +21,11 @@ export interface ProgresoReto {
 const NIVEL_MINIMO = 1;
 export const NIVEL_MAXIMO = 5;
 
-const clave = (reto: TipoReto) => `calculo-mental:progreso:${reto}`;
+const clave = (reto: TipoReto) => `progreso:${reto}`;
 
 export function leerProgreso(reto: TipoReto): ProgresoReto {
   try {
-    const guardado = JSON.parse(localStorage.getItem(clave(reto)) ?? 'null') as Partial<ProgresoReto> | null;
+    const guardado = JSON.parse(almacen.getItem(clave(reto)) ?? 'null') as Partial<ProgresoReto> | null;
     return {
       nivel: esNivel(guardado?.nivel) ? guardado.nivel : null,
       recientes: Array.isArray(guardado?.recientes) ? guardado.recientes.filter(esResultado).map(admitido) : [],
@@ -55,12 +56,12 @@ const admitido = ({ nivel, correcto, tiempoMs, respondidoEn }: ResultadoReciente
   ...(typeof respondidoEn === 'string' && !Number.isNaN(Date.parse(respondidoEn)) && { respondidoEn }),
 });
 
-const CLAVE_DOMINIO = 'calculo-mental:dominio';
+const CLAVE_DOMINIO = 'dominio';
 
 /** Todas las habilidades juntas, y no por reto: «hasta 50» y «hasta 100» comparten las suyas. */
 export function leerDominio(): DominioHabilidad[] {
   try {
-    const guardado = JSON.parse(localStorage.getItem(CLAVE_DOMINIO) ?? '[]') as unknown;
+    const guardado = JSON.parse(almacen.getItem(CLAVE_DOMINIO) ?? '[]') as unknown;
     return Array.isArray(guardado) ? guardado.filter(esDominio) : [];
   } catch {
     return [];
@@ -69,7 +70,7 @@ export function leerDominio(): DominioHabilidad[] {
 
 export function guardarDominio(dominio: DominioHabilidad[]): void {
   try {
-    localStorage.setItem(CLAVE_DOMINIO, JSON.stringify(dominio));
+    almacen.setItem(CLAVE_DOMINIO, JSON.stringify(dominio));
   } catch {
     // Almacenamiento lleno o bloqueado: el motor empieza a conocerlo de nuevo la próxima vez.
   }
@@ -87,18 +88,18 @@ const esDominio = (d: Partial<DominioHabilidad> | null): d is DominioHabilidad =
 
 export function guardarProgreso(reto: TipoReto, progreso: ProgresoReto): void {
   try {
-    localStorage.setItem(clave(reto), JSON.stringify(progreso));
+    almacen.setItem(clave(reto), JSON.stringify(progreso));
   } catch {
     // Almacenamiento lleno o bloqueado: el juego sigue, solo se pierde la memoria del nivel.
   }
 }
 
-const claveRango = (juego: JuegoConRango) => `calculo-mental:rango:${juego}`;
+const claveRango = (juego: JuegoConRango) => `rango:${juego}`;
 
 /** El último rango elegido en sumas o en restas: es el que se propone y el del ejemplo del menú. */
 export function leerRango(juego: JuegoConRango): Rango {
   try {
-    const guardado = Number(localStorage.getItem(claveRango(juego)));
+    const guardado = Number(almacen.getItem(claveRango(juego)));
     return RANGOS.find((r) => r === guardado) ?? RANGOS[0];
   } catch {
     return RANGOS[0];
@@ -107,13 +108,13 @@ export function leerRango(juego: JuegoConRango): Rango {
 
 export function guardarRango(juego: JuegoConRango, rango: Rango): void {
   try {
-    localStorage.setItem(claveRango(juego), String(rango));
+    almacen.setItem(claveRango(juego), String(rango));
   } catch {
     // Sin almacenamiento: la próxima vez se vuelve a elegir.
   }
 }
 
-const CLAVE_CONFIG_FUGAZ = 'calculo-mental:fugaz:config';
+const CLAVE_CONFIG_FUGAZ = 'fugaz:config';
 
 /** Las velocidades se llamaron así hasta el 22/12/2026: lo que ya guardó la tablet sigue valiendo. */
 const NOMBRES_ANTIGUOS: Record<string, Velocidad> = { tortuga: 'venus', conejo: 'tierra', guepardo: 'jupiter' };
@@ -121,7 +122,7 @@ const NOMBRES_ANTIGUOS: Record<string, Velocidad> = { tortuga: 'venus', conejo: 
 /** La última configuración de «Números fugaces»: así no hay que elegirla cada vez. */
 export function leerConfigFugaz(): ConfigFugaz {
   try {
-    const guardada = JSON.parse(localStorage.getItem(CLAVE_CONFIG_FUGAZ) ?? 'null') as { cantidad?: number; velocidad?: string } | null;
+    const guardada = JSON.parse(almacen.getItem(CLAVE_CONFIG_FUGAZ) ?? 'null') as { cantidad?: number; velocidad?: string } | null;
     const cantidad = guardada?.cantidad;
     const velocidad = NOMBRES_ANTIGUOS[guardada?.velocidad ?? ''] ?? guardada?.velocidad;
     return {
@@ -136,7 +137,7 @@ export function leerConfigFugaz(): ConfigFugaz {
 
 export function guardarConfigFugaz(config: ConfigFugaz): void {
   try {
-    localStorage.setItem(CLAVE_CONFIG_FUGAZ, JSON.stringify(config));
+    almacen.setItem(CLAVE_CONFIG_FUGAZ, JSON.stringify(config));
   } catch {
     // Sin almacenamiento: la próxima vez se vuelve a elegir.
   }

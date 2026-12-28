@@ -5,6 +5,7 @@ import type { ConfigFugaz } from './juego/fugaz';
 import { type Respuesta, type Resumen, resumir } from './juego/juego';
 import { useReservas } from './juego/reponer';
 import { sonarSubidaNivel } from './juego/sonidos';
+import { elegirNino, hayQuePreguntar, leerNinos } from './progreso/ninosLocal';
 import type { IdPegatina } from './progreso/pegatinas';
 import { guardarConfigFugaz, guardarRango, leerConfigFugaz } from './progreso/progresoLocal';
 import { conseguidas, type MarcaRecord, marcarVistas, type Recompensas, sinVer, terminarFugaz, terminarMision, terminarReto } from './progreso/recompensas';
@@ -18,8 +19,9 @@ import { Planeta } from './pantallas/fugaz/Planeta';
 import { PantallaJuego } from './pantallas/juego/PantallaJuego';
 import { PantallaMenu } from './pantallas/menu/PantallaMenu';
 import { PantallaMision } from './pantallas/juego/PantallaMision';
-import { PantallaPadres } from './pantallas/padres/PantallaPadres';
-import { PuertaPadres } from './pantallas/padres/PuertaPadres';
+import { PantallaQuien } from './pantallas/ninos/PantallaQuien';
+import { usePausaLarga } from './pantallas/ninos/usePausaLarga';
+import { ZonaPadres } from './pantallas/padres/ZonaPadres';
 import { PantallaPuntos } from './pantallas/puntos/PantallaPuntos';
 import { PantallaElegirRango } from './pantallas/rango/PantallaElegirRango';
 import { type DatoResultado, PantallaResultado } from './pantallas/resultado/PantallaResultado';
@@ -34,10 +36,10 @@ type Origen =
 // Pocas pantallas: no hace falta un router. `partida` fuerza una partida nueva al pulsar «¡Otra vez!».
 // `antes` son las pegatinas que ya tenía al empezar: las que sobren al terminar se han ganado en la partida.
 type Pantalla =
+  | { tipo: 'quien' }
   | { tipo: 'menu' }
   | { tipo: 'rango'; juego: JuegoConRango }
   | { tipo: 'album'; conseguidas: IdPegatina[]; nuevas: IdPegatina[] }
-  | { tipo: 'puertaPadres' }
   | { tipo: 'padres' }
   | { tipo: 'juego'; reto: TipoReto; partida: number; antes: IdPegatina[] }
   | { tipo: 'mision'; antes: IdPegatina[] }
@@ -46,11 +48,14 @@ type Pantalla =
   | { tipo: 'resultado'; origen: Origen; resumen: Resumen; pegatinas: IdPegatina[] };
 
 export function App() {
-  const [pantalla, setPantalla] = useState<Pantalla>({ tipo: 'menu' });
+  const [pantalla, setPantalla] = useState<Pantalla>(() => ({ tipo: hayQuePreguntar() ? 'quien' : 'menu' }));
+  const jugando = pantalla.tipo === 'juego' || pantalla.tipo === 'mision' || pantalla.tipo === 'fugaz';
+  const preguntarQuien = () => setPantalla({ tipo: 'quien' });
 
   useEffect(mantenerServidorDespierto, []);
-  useActualizacion(pantalla.tipo === 'menu');
-  useReservas(pantalla.tipo === 'juego' || pantalla.tipo === 'mision' || pantalla.tipo === 'fugaz');
+  useActualizacion(pantalla.tipo === 'menu' || pantalla.tipo === 'quien');
+  useReservas(jugando || pantalla.tipo === 'quien'); // Hasta que no se sabe quién juega, no se sabe qué preparar.
+  usePausaLarga(jugando || pantalla.tipo === 'resultado', preguntarQuien);
 
   const jugar = (reto: TipoReto) =>
     setPantalla({ tipo: 'juego', reto, partida: Date.now(), antes: conseguidas(leerRecompensas()) });
@@ -100,6 +105,15 @@ export function App() {
 
   return (
     <>
+      {pantalla.tipo === 'quien' && (
+        <PantallaQuien
+          onElegir={(id) => {
+            elegirNino(id);
+            irAlMenu();
+          }}
+        />
+      )}
+
       {pantalla.tipo === 'menu' && (
         <PantallaMenu
           onMision={() => setPantalla({ tipo: 'mision', antes: conseguidas(leerRecompensas()) })}
@@ -107,13 +121,15 @@ export function App() {
           onElegirRango={(juego) => setPantalla({ tipo: 'rango', juego })}
           onFugaz={() => setPantalla({ tipo: 'configFugaz' })}
           onAlbum={abrirAlbum}
-          onPadres={() => setPantalla({ tipo: 'puertaPadres' })}
+          onPadres={() => setPantalla({ tipo: 'padres' })}
+          onCambiarNino={preguntarQuien}
         />
       )}
 
-      {pantalla.tipo === 'puertaPadres' && <PuertaPadres onEntrar={() => setPantalla({ tipo: 'padres' })} onSalir={irAlMenu} />}
-
-      {pantalla.tipo === 'padres' && <PantallaPadres onSalir={irAlMenu} />}
+      {pantalla.tipo === 'padres' && (
+        // El adulto devuelve la tablet, y puede que no a quien la tenía.
+        <ZonaPadres onVolver={irAlMenu} onSalir={() => (leerNinos().length > 1 ? preguntarQuien() : irAlMenu())} />
+      )}
 
       {pantalla.tipo === 'album' && (
         <PantallaAlbum conseguidas={pantalla.conseguidas} nuevas={pantalla.nuevas} onSalir={irAlMenu} />
