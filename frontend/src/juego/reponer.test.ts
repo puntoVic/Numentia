@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Problema, ResultadoReciente, SolicitudLote, SolicitudMision, SolicitudPartidaFugaz } from '../api/contratos';
 import { anotarRespuesta } from '../progreso/misionLocal';
+import { anadirNino, elegirNino } from '../progreso/ninosLocal';
 import { guardarProgreso, leerDominio, leerProgreso } from '../progreso/progresoLocal';
 import { borrarReservaFugaz, gastarDeReserva, leerReserva, leerReservaFugaz, leerReservaMision } from '../progreso/reservaLocal';
 import { reponerReservas } from './reponer';
@@ -51,6 +52,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  elegirNino(1);
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.resetAllMocks();
@@ -140,6 +142,27 @@ describe('reponer la reserva', () => {
 
     expect(retosPedidos()).toEqual([...DEL_MENU, 'Dobles']);
     expect(leerReserva('Dobles')).toHaveLength(10);
+  });
+
+  it('si cambia quién juega mientras llega, no se le guarda al otro: cada uno acaba con lo de su nivel', async () => {
+    guardarProgreso('Dobles', { nivel: 5, recientes: [] });
+    anadirNino('chispa');
+    pedirLote.mockImplementation(async ({ reto, nivel, cantidad }: SolicitudLote) => {
+      if (reto === 'Dobles' && nivel === 5) {
+        elegirNino(2); // El primero le pasa la tablet a su hermana justo ahora.
+        void reponerReservas();
+      }
+      return { nivel: 1, apoyo: 'Abstracto', problemas: Array.from({ length: cantidad }, (_, i) => ({ ...problema(i), nivel: nivel ?? 1 })), dominio: [] };
+    });
+    const niveles = () => [...new Set(leerReserva('Dobles').map((e) => e.problema.nivel))];
+
+    await reponerReservas();
+    expect(niveles()).toEqual([1]);
+    expect(retosPedidos()).toEqual(['AmigosDel10', 'Dobles', ...DEL_MENU]);
+
+    elegirNino(1);
+    expect(leerReserva('AmigosDel10')).toHaveLength(10); // Lo que llegó antes del cambio sí es suyo.
+    expect(leerReserva('Dobles')).toEqual([]);
   });
 
   it('un motor que mandara menos ejercicios de los pedidos no la deja pidiendo sin parar', async () => {

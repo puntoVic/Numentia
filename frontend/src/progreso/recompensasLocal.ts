@@ -1,5 +1,6 @@
 import type { TipoReto } from '../api/contratos';
 import { CANTIDAD_MAXIMA, CANTIDAD_MINIMA, VELOCIDADES } from '../juego/fugaz';
+import { almacen } from './ninosLocal';
 import { PEGATINAS } from './pegatinas';
 import { leerProgreso, NIVEL_MAXIMO } from './progresoLocal';
 import { anotarNivel, type Racha, type Recompensas, SIN_RECOMPENSAS } from './recompensas';
@@ -7,7 +8,7 @@ import { type Juego, JUEGOS, RETOS } from './retos';
 
 // Las recompensas se guardan en la tablet, como el resto del progreso. Lo que no se entienda se descarta.
 
-const CLAVE = 'calculo-mental:recompensas';
+const CLAVE = 'recompensas';
 
 const esEntero = (n: unknown, minimo: number, maximo = Number.MAX_SAFE_INTEGER): n is number =>
   Number.isInteger(n) && (n as number) >= minimo && (n as number) <= maximo;
@@ -32,7 +33,7 @@ function filtrar<K extends string, V>(objeto: unknown, claves: readonly K[], esV
 
 export function leerRecompensas(): Recompensas {
   try {
-    const g = JSON.parse(localStorage.getItem(CLAVE) ?? 'null') as Partial<Recompensas> | null;
+    const g = JSON.parse(almacen.getItem(CLAVE) ?? 'null') as Partial<Recompensas> | null;
     if (g === null || typeof g !== 'object') {
       return SIN_RECOMPENSAS;
     }
@@ -58,7 +59,7 @@ export function leerRecompensas(): Recompensas {
 
 export function guardarRecompensas(recompensas: Recompensas): void {
   try {
-    localStorage.setItem(CLAVE, JSON.stringify(recompensas));
+    almacen.setItem(CLAVE, JSON.stringify(recompensas));
   } catch {
     // Almacenamiento lleno o bloqueado: el juego sigue sin recordar los premios.
   }

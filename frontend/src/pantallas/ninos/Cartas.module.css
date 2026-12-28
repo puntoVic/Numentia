@@ -1,0 +1,84 @@
+.pantalla {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-rows: auto minmax(min-content, 1fr);
+  gap: 2dvh;
+  padding: 4dvh 4vw 5dvh;
+}
+
+.conExplicacion {
+  grid-template-rows: auto auto minmax(min-content, 1fr);
+}
+
+.titulo {
+  margin: 0;
+  text-align: center;
+  font-size: min(clamp(26px, 7dvh, 60px), 8vw);
+  line-height: 1.1;
+}
+
+.explicacion {
+  margin: 0;
+  text-align: center;
+  font-size: 18px;
+  line-height: 1.35;
+  color: var(--tinta-suave);
+}
+
+.cartas {
+  --lado: min(38dvh, 40vw);
+  align-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(12px, 2.4vw, 32px);
+}
+
+.muchas {
+  --lado: min(30dvh, 27vw);
+}
+
+.carta {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1dvh;
+  width: var(--lado);
+  height: var(--lado);
+  padding: 8px;
+  border-radius: var(--radio);
+  font-size: calc(var(--lado) * 0.15);
+  font-weight: 700;
+  line-height: 1.1;
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+  transition: transform 100ms ease;
+}
+
+.carta svg {
+  font-size: calc(var(--lado) * 0.62);
+}
+
+.carta:active {
+  transform: translateY(6px) scale(0.98);
+}
+
+/* El dibujo de otro niño: se ve, para que se entienda por qué falta. */
+.carta:disabled {
+  opacity: 0.4;
+  background: none;
+  box-shadow: inset 0 0 0 3px var(--borde);
+  cursor: default;
+}
+
+@media (orientation: portrait) {
+  .cartas {
+    --lado: min(30dvh, 62vw);
+  }
+
+  .muchas {
+    --lado: min(21.5dvh, 41vw);
+  }
+}

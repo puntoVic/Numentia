@@ -2,6 +2,7 @@ import { type CSSProperties, type ReactNode, useEffect, useReducer } from 'react
 import type { TipoReto } from '../../api/contratos';
 import { marcosDeEjemplo } from '../../juego/puntos';
 import { retosQueFaltan } from '../../progreso/misionLocal';
+import { leerNinos, NOMBRES, quienJuega } from '../../progreso/ninosLocal';
 import { leerConfigFugaz, leerNivel, leerRango } from '../../progreso/progresoLocal';
 import { PEGATINAS } from '../../progreso/pegatinas';
 import { conseguidas, misionHecha, sinVer } from '../../progreso/recompensas';
@@ -11,6 +12,7 @@ import { Pegatina } from '../album/Pegatina';
 import { PuntosNivel } from '../comun/PuntosNivel';
 import { Planeta } from '../fugaz/Planeta';
 import { MarcoDiez } from '../juego/MarcoDiez';
+import { Retrato } from '../ninos/Retrato';
 import css from './PantallaMenu.module.css';
 
 interface Props {
@@ -20,18 +22,21 @@ interface Props {
   onFugaz: () => void;
   onAlbum: () => void;
   onPadres: () => void;
+  onCambiarNino: () => void;
 }
 
-export function PantallaMenu({ onMision, onElegir, onElegirRango, onFugaz, onAlbum, onPadres }: Props) {
+export function PantallaMenu({ onMision, onElegir, onElegirRango, onFugaz, onAlbum, onPadres, onCambiarNino }: Props) {
   const sumas = retoCon('SumasHasta', leerRango('SumasHasta'));
   const restas = retoCon('RestasHasta', leerRango('RestasHasta'));
   const fugaz = leerConfigFugaz();
+  const conHermanos = leerNinos().length > 1;
   useAlVolver();
 
   return (
     <main className={css.menu}>
       <h1 className={css.oculto}>¿Qué practicamos hoy?</h1>
-      <div className={css.cabecera}>
+      <div className={`${css.cabecera} ${conHermanos ? css.conNino : ''}`}>
+        {conHermanos && <BotonNino onClick={onCambiarNino} />}
         <FranjaMision onClick={onMision} />
         <BotonAlbum onClick={onAlbum} />
         <BotonPadres onClick={onPadres} />
@@ -156,6 +161,17 @@ function BotonAlbum({ onClick }: { onClick: () => void }) {
           {nuevas.length}
         </span>
       )}
+    </button>
+  );
+}
+
+/** Quién está jugando. Si no es él, lo cambia de un toque. */
+function BotonNino({ onClick }: { onClick: () => void }) {
+  const { dibujo } = quienJuega();
+  return (
+    <button className={css.nino} onClick={onClick} aria-label={`Juega ${NOMBRES[dibujo]}. Cambiar`}>
+      <Retrato dibujo={dibujo} />
+      <span>{NOMBRES[dibujo]}</span>
     </button>
   );
 }
