@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { TipoReto } from '../api/contratos';
 import type { Punto } from './ayudas';
+import type { Respuesta } from './juego';
 import { ayudaDePuntos, type Dibujo, duracionDestello, marcosDeEjemplo, marcosDePuntos, opciones, type Vista } from './puntos';
 
 const LETRAS: Record<Punto, string> = { vacio: '.', falta: 'o', primero: 'A', segundo: 'B', queda: '?', quitado: '?' };
@@ -8,7 +10,12 @@ const LETRAS: Record<Punto, string> = { vacio: '.', falta: 'o', primero: 'A', se
 const ver = (dibujo: Dibujo, vista: Vista) =>
   marcosDePuntos(dibujo, vista).map((marco) => marco.map((p) => LETRAS[p]).join('').replace(/^(.{5})(?=.)/, '$1 '));
 
-const respuestas = (texto: string) => [...texto].map((c) => ({ correcta: c === '1' }));
+/** «1» y «0» son puntos acertados y fallados; «s» y «n», una suma acertada y otra fallada. */
+const respuestas = (texto: string) =>
+  [...texto].map((c) => {
+    const reto: TipoReto = '10'.includes(c) ? 'PuntosRelampago' : 'SumasHasta20';
+    return { correcta: '1s'.includes(c), problema: { reto } } as Respuesta;
+  });
 
 describe('cuánto dura el destello', () => {
   it.each([
@@ -18,6 +25,9 @@ describe('cuánto dura el destello', () => {
     ['1111111', 1500],
     ['110', 3000],
     ['1101', 2000],
+    ['sss', 3000],
+    ['s1ns', 2000],
+    ['1n1s0s', 3000],
   ])('después de «%s»: %d ms', (texto, ms) => expect(duracionDestello(respuestas(texto))).toBe(ms));
 });
 

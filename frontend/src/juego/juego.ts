@@ -236,6 +236,9 @@ function conCambios(guardadas: DominioHabilidad[], cambiadas: DominioHabilidad[]
 
 export const problemaActual = (estado: EstadoPartida): ProblemaEnCola | undefined => estado.cola[0];
 
+/** Cuál de los ejercicios de la partida está en pantalla, contando desde cero. No cambia al responderlo. */
+export const numeroDeEjercicio = (estado: EstadoPartida): number => estado.respuestas.length - (estado.feedback === 'ninguno' ? 0 : 1);
+
 export const partidaTerminada = (estado: EstadoPartida): boolean =>
   estado.respuestas.length >= PROBLEMAS_POR_PARTIDA && estado.feedback === 'ninguno';
 

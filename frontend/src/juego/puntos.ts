@@ -21,10 +21,13 @@ const MARCO = 2 * FILA;
 const NIVEL_DOS_GRUPOS = 3;
 const NIVEL_FALTAN = 4;
 
-export function duracionDestello(respuestas: readonly Pick<Respuesta, 'correcta'>[]): number {
+/** Solo cuentan los puntos: en la misión, acertar tres sumas no acorta el destello. */
+export function duracionDestello(respuestas: readonly Respuesta[]): number {
   let seguidos = 0;
-  for (const { correcta } of respuestas) {
-    seguidos = correcta ? seguidos + 1 : 0;
+  for (const { correcta, problema } of respuestas) {
+    if (problema.reto === 'PuntosRelampago') {
+      seguidos = correcta ? seguidos + 1 : 0;
+    }
   }
   return DURACIONES_MS[Math.min(seguidos, DURACIONES_MS.length - 1)]!;
 }
