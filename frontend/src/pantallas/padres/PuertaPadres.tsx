@@ -1,0 +1,47 @@
+import { type CSSProperties, useCallback, useState } from 'react';
+import { conDigito } from '../../juego/juego';
+import { useTecladoFisico } from '../../juego/useTecladoFisico';
+import { Cabecera } from '../comun/Cabecera';
+import { Teclado } from '../juego/Teclado';
+import { numeroParaEntrar } from './numeroEnPalabras';
+import css from './PuertaPadres.module.css';
+
+const CIFRAS = 4;
+
+/** Se pide cada vez que se entra. Si se equivoca sale otro número, para que no se acierte probando. */
+export function PuertaPadres({ onEntrar, onSalir }: { onEntrar: () => void; onSalir: () => void }) {
+  const [numero, setNumero] = useState(() => numeroParaEntrar());
+  const [entrada, setEntrada] = useState('');
+  const [fallo, setFallo] = useState(false);
+
+  const teclear = useCallback((digito: number) => {
+    setFallo(false);
+    setEntrada((e) => conDigito(e, digito, CIFRAS));
+  }, []);
+  const borrar = useCallback(() => setEntrada((e) => e.slice(0, -1)), []);
+  const comprobar = useCallback(() => {
+    if (entrada === numero.cifras) {
+      onEntrar();
+    } else if (entrada !== '') {
+      setNumero(numeroParaEntrar());
+      setEntrada('');
+      setFallo(true);
+    }
+  }, [entrada, numero, onEntrar]);
+
+  useTecladoFisico(teclear, borrar, comprobar);
+
+  return (
+    <main className={css.pantalla} style={{ '--color': 'var(--tinta)' } as CSSProperties}>
+      <Cabecera onSalir={onSalir}>Para padres</Cabecera>
+      <section className={css.puerta}>
+        <p className={css.orden}>{fallo ? 'No es ese. Prueba con este otro:' : 'Para entrar, escribe este número con cifras:'}</p>
+        <p className={css.numero}>{numero.palabras}</p>
+        <output className={`${css.visor} ${fallo ? css.fallo : ''}`} aria-label="Lo que has escrito">
+          {entrada}
+        </output>
+        <Teclado clase={css.teclado} entrada={entrada} bloqueado={false} onDigito={teclear} onBorrar={borrar} onComprobar={comprobar} />
+      </section>
+    </main>
+  );
+}

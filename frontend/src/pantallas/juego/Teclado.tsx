@@ -1,6 +1,8 @@
 import css from './PantallaJuego.module.css';
 
 interface Props {
+  /** Para colocar las teclas de otra manera. */
+  clase?: string;
   entrada: string;
   bloqueado: boolean;
   /** Desactiva solo ✓ (se puede seguir tecleando). */
@@ -13,9 +15,9 @@ interface Props {
 /** Distribución de teléfono (1-2-3 arriba): la que el niño ya conoce de móviles y tablets. */
 const DIGITOS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-export function Teclado({ entrada, bloqueado, comprobarDesactivado = false, onDigito, onBorrar, onComprobar }: Props) {
+export function Teclado({ clase = '', entrada, bloqueado, comprobarDesactivado = false, onDigito, onBorrar, onComprobar }: Props) {
   return (
-    <div className={css.teclado}>
+    <div className={`${css.teclado} ${clase}`}>
       {DIGITOS.map((d) => (
         <button key={d} className={css.tecla} disabled={bloqueado} onClick={() => onDigito(d)}>
           {d}

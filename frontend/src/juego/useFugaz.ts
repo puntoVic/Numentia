@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { pedirPartidaFugaz } from '../api/motor';
+import { anotarRondaFugaz } from '../progreso/diarioLocal';
 import { borrarReservaFugaz, leerReservaFugaz } from '../progreso/reservaLocal';
 import {
   type ConfigFugaz,
@@ -61,11 +62,13 @@ export function useFugaz(config: ConfigFugaz) {
     [velocidad],
   );
 
-  // Un sonido al cerrar cada ronda, tanto si se comprueba como si se acaba el tiempo.
+  // Al cerrar cada ronda, un sonido y al diario, tanto si se comprueba como si se acaba el tiempo.
   const ultimaJugada = estado.jugadas[estado.jugadas.length - 1];
   useEffect(() => {
     if (ultimaJugada) {
-      (ultimaJugada.desenlace === 'acierto' ? sonarAcierto : sonarFallo)();
+      const acierto = ultimaJugada.desenlace === 'acierto';
+      (acierto ? sonarAcierto : sonarFallo)();
+      anotarRondaFugaz(acierto);
     }
   }, [ultimaJugada]);
 

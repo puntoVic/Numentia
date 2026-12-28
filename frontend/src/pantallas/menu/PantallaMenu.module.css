@@ -19,11 +19,11 @@
   clip-path: inset(50%);
 }
 
-/* La misión y, a su lado, el álbum. */
+/* La misión y, a su lado, el álbum y la entrada para padres. */
 .cabecera {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2.5vw;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: clamp(8px, 1.6vw, 20px);
 }
 
 /* La misión de hoy: una franja de noche con el botón a la vista. */
@@ -44,7 +44,8 @@
 }
 
 button.mision:active,
-.album:active {
+.album:active,
+.padres:active {
   transform: translateY(4px);
 }
 
@@ -157,6 +158,27 @@ button.mision:active,
   background: var(--oro);
 }
 
+.padres {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 56px;
+  padding: 6px 8px;
+  border-radius: var(--radio);
+  font-size: clamp(13px, 2.1dvh, 17px);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--tinta-suave);
+  background: #fff;
+  box-shadow: var(--sombra);
+  transition: transform 100ms ease;
+}
+
+.padres svg {
+  width: clamp(26px, 4.6dvh, 38px);
+}
+
 /* Los juegos: tarjetas iguales, cuatro por fila. Queda sitio para uno más. */
 .rejilla {
   display: grid;
@@ -234,6 +256,10 @@ button.mision:active,
 
 /* En vertical, de dos en dos. */
 @media (orientation: portrait) {
+  .menu {
+    padding-block: 2.6dvh 3.2dvh;
+  }
+
   .mision,
   .album {
     font-size: clamp(15px, 2.5vw, 23px);
@@ -249,8 +275,27 @@ button.mision:active,
     font-size: clamp(19px, 3.5vw, 38px);
   }
 
+  /* «Empezar» no cabe junto al título: un ▶. Toda la franja es el botón, y la palabra sigue ahí para quien no la ve. */
   .empezar {
+    display: grid;
+    place-items: center;
+    width: 1.8em;
+    aspect-ratio: 1;
+    padding: 0;
     font-size: clamp(17px, 3vw, 28px);
+  }
+
+  .empezar::before {
+    content: '▶';
+    grid-area: 1 / 1;
+  }
+
+  .empezar span {
+    grid-area: 1 / 1;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .rejilla {
@@ -291,7 +336,8 @@ button.mision:active,
   }
 
   .mision {
-    padding: 6px 12px;
+    gap: 8px;
+    padding: 6px 10px;
     font-size: 16px;
   }
 
@@ -312,7 +358,7 @@ button.mision:active,
   }
 
   .cabecera {
-    gap: 10px;
+    gap: 8px;
   }
 
   .album {
@@ -321,6 +367,11 @@ button.mision:active,
 
   .album > svg {
     font-size: 40px;
+  }
+
+  .padres {
+    min-width: 52px;
+    padding: 6px 5px;
   }
 
   /* No se ve, pero el botón se sigue llamando «Mi álbum». */

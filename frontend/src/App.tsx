@@ -18,6 +18,8 @@ import { Planeta } from './pantallas/fugaz/Planeta';
 import { PantallaJuego } from './pantallas/juego/PantallaJuego';
 import { PantallaMenu } from './pantallas/menu/PantallaMenu';
 import { PantallaMision } from './pantallas/juego/PantallaMision';
+import { PantallaPadres } from './pantallas/padres/PantallaPadres';
+import { PuertaPadres } from './pantallas/padres/PuertaPadres';
 import { PantallaPuntos } from './pantallas/puntos/PantallaPuntos';
 import { PantallaElegirRango } from './pantallas/rango/PantallaElegirRango';
 import { type DatoResultado, PantallaResultado } from './pantallas/resultado/PantallaResultado';
@@ -35,6 +37,8 @@ type Pantalla =
   | { tipo: 'menu' }
   | { tipo: 'rango'; juego: JuegoConRango }
   | { tipo: 'album'; conseguidas: IdPegatina[]; nuevas: IdPegatina[] }
+  | { tipo: 'puertaPadres' }
+  | { tipo: 'padres' }
   | { tipo: 'juego'; reto: TipoReto; partida: number; antes: IdPegatina[] }
   | { tipo: 'mision'; antes: IdPegatina[] }
   | { tipo: 'configFugaz' }
@@ -103,8 +107,13 @@ export function App() {
           onElegirRango={(juego) => setPantalla({ tipo: 'rango', juego })}
           onFugaz={() => setPantalla({ tipo: 'configFugaz' })}
           onAlbum={abrirAlbum}
+          onPadres={() => setPantalla({ tipo: 'puertaPadres' })}
         />
       )}
+
+      {pantalla.tipo === 'puertaPadres' && <PuertaPadres onEntrar={() => setPantalla({ tipo: 'padres' })} onSalir={irAlMenu} />}
+
+      {pantalla.tipo === 'padres' && <PantallaPadres onSalir={irAlMenu} />}
 
       {pantalla.tipo === 'album' && (
         <PantallaAlbum conseguidas={pantalla.conseguidas} nuevas={pantalla.nuevas} onSalir={irAlMenu} />
