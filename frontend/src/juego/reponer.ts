@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import type { TipoReto } from '../api/contratos';
 import { pedirLote, pedirMision, pedirPartidaFugaz } from '../api/motor';
 import { respuestasDadas, retosQueFaltan, solicitudDeMision } from '../progreso/misionLocal';
-import { quienJuega } from '../progreso/ninosLocal';
+import { turnoActual } from '../progreso/ninosLocal';
 import { leerConfigFugaz, leerDominio, leerProgreso, leerRango } from '../progreso/progresoLocal';
 import { diaDeHoy } from '../progreso/recompensasLocal';
 import {
@@ -34,11 +34,11 @@ export async function reponerReservas(): Promise<void> {
   try {
     do {
       repetir = false;
-      const nino = quienJuega().id;
+      const turno = turnoActual();
       for (const pedir of loQueFalta()) {
         const guardar = await pedir();
-        if (quienJuega().id !== nino) {
-          repetir = true; // Mientras llegaba ha cambiado quién juega: esto es de otro, y no se le guarda.
+        if (turnoActual() !== turno) {
+          repetir = true; // Mientras llegaba ha cambiado quién juega o se ha recuperado una copia: esto ya no es suyo.
           break;
         }
         guardar();

@@ -33,7 +33,16 @@ function filtrar<K extends string, V>(objeto: unknown, claves: readonly K[], esV
 
 export function leerRecompensas(): Recompensas {
   try {
-    const g = JSON.parse(almacen.getItem(CLAVE) ?? 'null') as Partial<Recompensas> | null;
+    return entenderRecompensas(almacen.getItem(CLAVE));
+  } catch {
+    return SIN_RECOMPENSAS;
+  }
+}
+
+/** Tal como se guardaron: aquí o en una copia de seguridad. */
+export function entenderRecompensas(guardadas: string | null): Recompensas {
+  try {
+    const g = JSON.parse(guardadas ?? 'null') as Partial<Recompensas> | null;
     if (g === null || typeof g !== 'object') {
       return SIN_RECOMPENSAS;
     }

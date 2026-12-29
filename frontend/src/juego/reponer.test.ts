@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Problema, ResultadoReciente, SolicitudLote, SolicitudMision, SolicitudPartidaFugaz } from '../api/contratos';
 import { anotarRespuesta } from '../progreso/misionLocal';
-import { anadirNino, elegirNino } from '../progreso/ninosLocal';
+import { anadirNino, elegirNino, ponerTodo } from '../progreso/ninosLocal';
 import { guardarProgreso, leerDominio, leerProgreso } from '../progreso/progresoLocal';
 import { borrarReservaFugaz, gastarDeReserva, leerReserva, leerReservaFugaz, leerReservaMision } from '../progreso/reservaLocal';
 import { reponerReservas } from './reponer';
@@ -30,6 +30,10 @@ const retosPedidos = () => pedirLote.mock.calls.map(([s]) => (s as SolicitudLote
 beforeEach(() => {
   const guardado = new Map<string, string>();
   vi.stubGlobal('localStorage', {
+    get length() {
+      return guardado.size;
+    },
+    key: (i: number) => [...guardado.keys()][i] ?? null,
     getItem: (clave: string) => guardado.get(clave) ?? null,
     setItem: (clave: string, valor: string) => guardado.set(clave, valor),
     removeItem: (clave: string) => guardado.delete(clave),
@@ -163,6 +167,20 @@ describe('reponer la reserva', () => {
     elegirNino(1);
     expect(leerReserva('AmigosDel10')).toHaveLength(10); // Lo que llegó antes del cambio sí es suyo.
     expect(leerReserva('Dobles')).toEqual([]);
+  });
+
+  it('si mientras llega se recupera una copia, tampoco: es el mismo niño, pero con otro nivel', async () => {
+    guardarProgreso('Dobles', { nivel: 5, recientes: [] });
+    pedirLote.mockImplementation(async ({ reto, nivel, cantidad }: SolicitudLote) => {
+      if (reto === 'Dobles' && nivel === 5) {
+        ponerTodo([{ id: 1, dibujo: 'bip', datos: { 'progreso:Dobles': '{"nivel":2,"recientes":[]}' } }]);
+      }
+      return { nivel: 1, apoyo: 'Abstracto', problemas: Array.from({ length: cantidad }, (_, i) => ({ ...problema(i), nivel: nivel ?? 1 })), dominio: [] };
+    });
+
+    await reponerReservas();
+    expect([...new Set(leerReserva('Dobles').map((e) => e.problema.nivel))]).toEqual([2]);
+    expect(leerReserva('AmigosDel10')).toHaveLength(10);
   });
 
   it('un motor que mandara menos ejercicios de los pedidos no la deja pidiendo sin parar', async () => {

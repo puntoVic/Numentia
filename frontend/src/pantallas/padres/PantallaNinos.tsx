@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react';
 import { DIBUJOS, mirando, type Nino, NOMBRES } from '../../progreso/ninosLocal';
-import { conseguidas } from '../../progreso/recompensas';
 import { leerRecompensas } from '../../progreso/recompensasLocal';
 import { Cabecera } from '../comun/Cabecera';
 import { Retrato } from '../ninos/Retrato';
+import { loConseguido } from './loConseguido';
 import css from './PantallaNinos.module.css';
 
 interface Props {
@@ -31,7 +31,7 @@ export function PantallaNinos({ ninos, onDibujo, onQuitar, onAnadir, onSalir }: 
                 <Retrato dibujo={nino.dibujo} />
                 <span className={css.quien}>
                   <strong>{nombre}</strong>
-                  <small>{loConseguido(nino)}</small>
+                  <small>{loConseguido(mirando(nino.id, leerRecompensas))}</small>
                 </span>
                 <button className={css.accion} onClick={() => onDibujo(nino)} aria-label={`Otro dibujo para ${nombre}`}>
                   Otro dibujo
@@ -53,15 +53,4 @@ export function PantallaNinos({ ninos, onDibujo, onQuitar, onAnadir, onSalir }: 
       </section>
     </main>
   );
-}
-
-/** Para saber quién es quién, sobre todo antes de quitar a alguien. */
-function loConseguido({ id }: Nino): string {
-  const recompensas = mirando(id, leerRecompensas);
-  const { total: dias } = recompensas.dias;
-  if (dias === 0) {
-    return 'Todavía no ha terminado ninguna partida';
-  }
-  const pegatinas = conseguidas(recompensas).length;
-  return `${pegatinas} ${pegatinas === 1 ? 'pegatina' : 'pegatinas'} · ${dias} ${dias === 1 ? 'día' : 'días'} de juego`;
 }

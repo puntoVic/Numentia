@@ -96,15 +96,22 @@ export function quitarNino(id: number): void {
   guardarLista({ ninos: quedan, siguiente });
   if (actual === id) {
     olvidarQuien();
-    actual = quedan[0]!.id;
+    empezarTurno(quedan[0]!.id);
+  }
+}
+
+function clavesQueEmpiezanPor(prefijo: string): string[] {
+  try {
+    return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '').filter((clave) => clave.startsWith(prefijo));
+  } catch {
+    return []; // Almacenamiento bloqueado: no hay nada guardado.
   }
 }
 
 /** El apartado del primero es la raíz, donde también están los de los demás y la lista. */
 function clavesDe(id: number): string[] {
-  const todas = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '');
   const ajena = (clave: string) => id === PRIMERO && (clave === CLAVE_LISTA || clave.startsWith(`${RAIZ}nino:`));
-  return todas.filter((clave) => clave.startsWith(apartado(id)) && !ajena(clave));
+  return clavesQueEmpiezanPor(apartado(id)).filter((clave) => !ajena(clave));
 }
 
 // ── Quién juega ahora ──
@@ -137,6 +144,15 @@ function guardarSesion(sesion: Sesion): void {
 }
 
 let actual = leerSesion()?.id ?? leerNinos()[0]!.id;
+let turno = 0;
+
+function empezarTurno(id: number): void {
+  actual = id;
+  turno++;
+}
+
+/** Cambia cuando lo guardado pasa a ser de otro niño, o de otra copia: lo que se pidió en un turno no vale en el siguiente. */
+export const turnoActual = (): number => turno;
 
 export const quienJuega = (): Nino => {
   const ninos = leerNinos();
@@ -144,7 +160,9 @@ export const quienJuega = (): Nino => {
 };
 
 export function elegirNino(id: number, ahora = Date.now()): void {
-  actual = id;
+  if (id !== actual) {
+    empezarTurno(id);
+  }
   guardarSesion({ id, vistaEn: ahora });
 }
 
@@ -193,4 +211,44 @@ export function mirando<T>(id: number, leer: () => T): T {
   } finally {
     actual = jugaba;
   }
+}
+
+// ── Lo de todos a la vez, para la copia de seguridad ──
+
+export interface Apartado extends Nino {
+  /** Todo lo suyo, tal como está guardado. */
+  datos: Record<string, string>;
+}
+
+/** Las partidas preparadas no van: ocupan casi todo, y se vuelven a pedir. */
+const SE_REPONE = 'reserva:';
+
+export const sacarTodo = (): Apartado[] =>
+  leerNinos().map((nino) => {
+    const raiz = apartado(nino.id);
+    const claves = clavesDe(nino.id).filter((clave) => !clave.startsWith(raiz + SE_REPONE));
+    return { ...nino, datos: Object.fromEntries(claves.map((clave) => [clave.slice(raiz.length), localStorage.getItem(clave) ?? ''])) };
+  });
+
+/** Quita todo lo que hay y pone esto en su lugar. Si no cabe, lo deja como estaba y falla. */
+export function ponerTodo(ninos: readonly Apartado[]): void {
+  const lista: Lista = {
+    ninos: ninos.map(({ id, dibujo }) => ({ id, dibujo })),
+    siguiente: Math.max(leerLista().siguiente, ...ninos.map((n) => n.id + 1)),
+  };
+  const suyo = ninos.flatMap(({ id, datos }) => Object.entries(datos).map(([clave, valor]) => [apartado(id) + clave, valor] as const));
+  const habia = clavesQueEmpiezanPor(RAIZ).map((clave) => [clave, localStorage.getItem(clave) ?? ''] as const);
+
+  const dejarSolo = (guardar: readonly (readonly [string, string])[]) => {
+    clavesQueEmpiezanPor(RAIZ).forEach((clave) => localStorage.removeItem(clave));
+    guardar.forEach(([clave, valor]) => localStorage.setItem(clave, valor));
+  };
+  try {
+    dejarSolo([[CLAVE_LISTA, JSON.stringify(lista)], ...suyo]);
+  } catch (error) {
+    dejarSolo(habia);
+    throw error;
+  }
+  olvidarQuien();
+  empezarTurno(leerNinos()[0]!.id);
 }
