@@ -1,29 +1,42 @@
 import { useState } from 'react';
-import { anadirNino, cambiarDibujo, type Dibujo, leerNinos, type Nino, NOMBRES, quienJuega, quitarNino } from '../../progreso/ninosLocal';
+import { nadaGuardado } from '../../progreso/copiaLocal';
+import { anadirNino, borrarTodo, cambiarDibujo, type Dibujo, leerNinos, type Nino, NOMBRES, quienJuega, quitarNino } from '../../progreso/ninosLocal';
+import { estaInstalada } from '../../pwa/instalacion';
+import { PantallaBienvenida } from '../bienvenida/PantallaBienvenida';
+import { PantallaInstalar } from '../bienvenida/PantallaInstalar';
 import { PantallaDibujo } from '../ninos/PantallaDibujo';
 import { FichasNinos } from './FichasNinos';
 import { PantallaCopia } from './PantallaCopia';
 import { PantallaNinos } from './PantallaNinos';
 import { PantallaPadres } from './PantallaPadres';
 import { PuertaPadres } from './PuertaPadres';
+import { SobreNumentia } from './SobreNumentia';
 
 type Vista =
-  | { tipo: 'puerta' }
+  | { tipo: 'puerta'; luego: 'comoVa' | 'copia' }
   | { tipo: 'comoVa' }
   | { tipo: 'copia' }
   | { tipo: 'ninos' }
   | { tipo: 'dibujo'; de: Nino | 'quienYaJugaba' | 'quienEmpieza' }
-  | { tipo: 'quitar'; nino: Nino };
+  | { tipo: 'quitar'; nino: Nino }
+  | { tipo: 'queEs' }
+  | { tipo: 'instalar'; sinEntrar: boolean }
+  | { tipo: 'borrar' };
 
 interface Props {
   /** Sin haber pasado de la puerta. */
   onVolver: () => void;
   onSalir: () => void;
+  /** Ya no queda nada de nadie. */
+  onBorrado: () => void;
 }
 
-/** Detrás del número escrito con palabras: cómo va cada niño, quiénes juegan aquí y la copia de seguridad. */
-export function ZonaPadres({ onVolver, onSalir }: Props) {
-  const [vista, setVista] = useState<Vista>({ tipo: 'puerta' });
+/**
+ * Detrás del número escrito con palabras: cómo va cada niño, quiénes juegan aquí, la copia de seguridad y borrarlo todo.
+ * Instalar la app no lo pide: no enseña nada de nadie.
+ */
+export function ZonaPadres({ onVolver, onSalir, onBorrado }: Props) {
+  const [vista, setVista] = useState<Vista>({ tipo: 'puerta', luego: 'comoVa' });
   const [visto, setVisto] = useState(() => quienJuega().id);
   const ninos = leerNinos();
   const nino = ninos.find((n) => n.id === visto) ?? ninos[0]!;
@@ -32,7 +45,13 @@ export function ZonaPadres({ onVolver, onSalir }: Props) {
 
   switch (vista.tipo) {
     case 'puerta':
-      return <PuertaPadres onEntrar={verComoVa} onSalir={onVolver} />;
+      return (
+        <PuertaPadres
+          pie={estaInstalada() ? undefined : { texto: 'Instalar la app', onClick: () => setVista({ tipo: 'instalar', sinEntrar: true }) }}
+          onEntrar={() => setVista({ tipo: vista.luego })}
+          onSalir={onVolver}
+        />
+      );
 
     case 'comoVa':
       return (
@@ -40,6 +59,13 @@ export function ZonaPadres({ onVolver, onSalir }: Props) {
           key={nino.id}
           nino={nino.id}
           fichas={<FichasNinos ninos={ninos} visto={nino.id} onVer={setVisto} onGestionar={verNinos} />}
+          pie={
+            <SobreNumentia
+              onQueEs={() => setVista({ tipo: 'queEs' })}
+              onInstalar={() => setVista({ tipo: 'instalar', sinEntrar: false })}
+              onBorrar={() => setVista({ tipo: 'borrar' })}
+            />
+          }
           onCopia={() => setVista({ tipo: 'copia' })}
           onSalir={onSalir}
         />
@@ -98,6 +124,32 @@ export function ZonaPadres({ onVolver, onSalir }: Props) {
             verNinos();
           }}
           onSalir={verNinos}
+        />
+      );
+
+    case 'queEs':
+      return <PantallaBienvenida onVolver={verComoVa} />;
+
+    case 'instalar':
+      return (
+        <PantallaInstalar
+          onCopia={() => setVista(vista.sinEntrar ? { tipo: 'puerta', luego: 'copia' } : { tipo: 'copia' })}
+          onVolver={() => (vista.sinEntrar ? setVista({ tipo: 'puerta', luego: 'comoVa' }) : verComoVa())}
+        />
+      );
+
+    case 'borrar':
+      return (
+        <PuertaPadres
+          titulo="Borrarlo todo"
+          orden="Se borra lo de todos los que juegan aquí. Sin una copia, no se puede recuperar. Si es lo que quieres, escribe:"
+          volver="Volver sin borrar nada"
+          pie={nadaGuardado() ? undefined : { texto: 'Guardar antes una copia', onClick: () => setVista({ tipo: 'copia' }) }}
+          onEntrar={() => {
+            borrarTodo();
+            onBorrado();
+          }}
+          onSalir={verComoVa}
         />
       );
   }

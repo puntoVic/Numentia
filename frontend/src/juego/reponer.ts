@@ -101,6 +101,7 @@ function solicitudDeReserva(reto: TipoReto) {
 
 /** Al abrir la app, al volver a ella, al acabar cada partida y al elegir quién juega. */
 export function useReservas(enPausa: boolean): void {
+  const turno = turnoActual(); // Tras borrarlo todo o recuperar una copia no queda ninguna, y no siempre se pasa por una pausa.
   useEffect(() => {
     if (enPausa) {
       return;
@@ -113,5 +114,5 @@ export function useReservas(enPausa: boolean): void {
     reponer();
     document.addEventListener('visibilitychange', reponer);
     return () => document.removeEventListener('visibilitychange', reponer);
-  }, [enPausa]);
+  }, [enPausa, turno]);
 }

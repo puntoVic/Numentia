@@ -29,7 +29,7 @@ export default defineConfig({
       manifest: {
         name: 'Numentia',
         short_name: 'Numentia',
-        description: 'Retos de cálculo mental para primaria',
+        description: 'Cálculo mental en juegos cortos, para niñas y niños de 6 a 8 años. Gratis, sin cuentas ni anuncios.',
         lang: 'es',
         start_url: '/',
         display: 'fullscreen',
@@ -46,6 +46,8 @@ export default defineConfig({
       workbox: {
         // Código, estilos, fuente e iconos quedan guardados en la tablet: la interfaz nunca espera a la red.
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,ico}'],
+        // La imagen del enlace es para quien recibe el mensaje: la app no la usa.
+        globIgnores: ['compartir.png'],
         // También como revisión: así se piden siempre a la red, y no a lo que el navegador guardó por su cuenta.
         manifestTransforms: [
           async (archivos) => ({

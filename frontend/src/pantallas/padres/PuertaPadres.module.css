@@ -7,6 +7,24 @@
   padding: 3dvh 4vw 4dvh;
 }
 
+.conPie {
+  grid-template-rows: auto minmax(min-content, 1fr) auto;
+  gap: 1dvh;
+  padding-bottom: 1.6dvh;
+}
+
+.pie {
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--tinta-suave);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  background: none;
+}
+
 .puerta {
   place-self: center;
   display: grid;
@@ -82,5 +100,11 @@
 
   .teclado [aria-label='Borrar'] {
     grid-area: auto;
+  }
+
+  /* Que el enlace se vea sin desplazar: al borrar, es el que ofrece guardar una copia. */
+  .conPie .puerta {
+    gap: 8px;
+    padding-block: 10px 14px;
   }
 }

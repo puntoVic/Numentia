@@ -114,6 +114,16 @@ function clavesDe(id: number): string[] {
   return clavesQueEmpiezanPor(apartado(id)).filter((clave) => !ajena(clave));
 }
 
+/** Lo que la app guarda del dispositivo, y no de un niño: las copias y si ya se vio la bienvenida. */
+const RAIZ_DEL_DISPOSITIVO = 'numentia:';
+
+/** Lo deja todo como en un dispositivo nuevo. Sin una copia en otro sitio, no se puede recuperar. */
+export function borrarTodo(): void {
+  [RAIZ, RAIZ_DEL_DISPOSITIVO].flatMap(clavesQueEmpiezanPor).forEach((clave) => localStorage.removeItem(clave));
+  olvidarQuien();
+  empezarTurno(PRIMERO);
+}
+
 // ── Quién juega ahora ──
 
 interface Sesion {

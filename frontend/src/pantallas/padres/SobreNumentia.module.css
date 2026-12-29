@@ -1,0 +1,57 @@
+.tarjeta {
+  padding: 12px 20px 8px;
+  border-radius: 24px;
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+
+.tarjeta h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+/* Una al lado de otra con la pantalla tumbada, y una debajo de otra de pie. */
+.filas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 26px;
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 5px 0;
+  border-top: 2px solid var(--fondo);
+  text-align: left;
+  line-height: 1.25;
+  background: none;
+}
+
+.fila span:first-child {
+  flex: 1;
+}
+
+.fila strong {
+  display: block;
+  font-size: 17px;
+}
+
+.fila small {
+  display: block;
+  font-size: 15px;
+  color: var(--tinta-suave);
+}
+
+.ir {
+  font-size: 24px;
+  color: #b9bcd3;
+}
+
+@media (orientation: portrait), (max-width: 700px) {
+  .filas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

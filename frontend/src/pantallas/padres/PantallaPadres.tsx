@@ -48,18 +48,20 @@ interface Props {
   nino: number;
   /** Para pasar de un niño a otro. */
   fichas: ReactNode;
+  /** Lo que no es de ningún niño. */
+  pie: ReactNode;
   onCopia: () => void;
   onSalir: () => void;
 }
 
 /** Para adultos: si juega, qué le cuesta y qué se puede hacer en casa. Sin notas, sin porcentajes y sin tiempos. */
-export function PantallaPadres({ nino, fichas, onCopia, onSalir }: Props) {
+export function PantallaPadres({ nino, fichas, pie, onCopia, onSalir }: Props) {
   const [resumen] = useState(() => mirando(nino, leerResumen));
   const [abierto, setAbierto] = useState<FilaJuego | null>(null);
 
   if (resumen === null) {
     return (
-      <Marco fichas={fichas} onCopia={onCopia} onSalir={onSalir}>
+      <Marco fichas={fichas} pie={pie} onCopia={onCopia} onSalir={onSalir}>
         <section className={`${css.tarjeta} ${css.vacio}`}>
           <h2>Todavía no hay nada que contar</h2>
           <p>Cuando juegue una partida, aquí verás qué le sale, qué está practicando y cómo ayudar en casa.</p>
@@ -77,7 +79,7 @@ export function PantallaPadres({ nino, fichas, onCopia, onSalir }: Props) {
   }
 
   return (
-    <Marco fichas={fichas} onCopia={onCopia} onSalir={onSalir}>
+    <Marco fichas={fichas} pie={pie} onCopia={onCopia} onSalir={onSalir}>
       <div className={css.columnas}>
         <div className={css.columna}>
           <Semana {...resumen.semana} />
@@ -139,7 +141,7 @@ export function PantallaPadres({ nino, fichas, onCopia, onSalir }: Props) {
   );
 }
 
-const Marco = ({ fichas, onCopia, onSalir, children }: Omit<Props, 'nino'> & { children: ReactNode }) => {
+const Marco = ({ fichas, pie, onCopia, onSalir, children }: Omit<Props, 'nino'> & { children: ReactNode }) => {
   const sinCopia = diasSinCopia();
   return (
     <main className={css.pantalla} style={conColor('var(--tinta)')}>
@@ -160,6 +162,7 @@ const Marco = ({ fichas, onCopia, onSalir, children }: Omit<Props, 'nino'> & { c
         )}
       </div>
       {children}
+      {pie}
     </main>
   );
 };
