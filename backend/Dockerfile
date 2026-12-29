@@ -17,6 +17,7 @@ COPY src/CalculoMental.Application/CalculoMental.Application.csproj       src/Ca
 COPY src/CalculoMental.Infrastructure/CalculoMental.Infrastructure.csproj src/CalculoMental.Infrastructure/
 COPY src/CalculoMental.Api/CalculoMental.Api.csproj                       src/CalculoMental.Api/
 COPY src/CalculoMental.Motor/CalculoMental.Motor.csproj                   src/CalculoMental.Motor/
+COPY src/CalculoMental.Cuentas/CalculoMental.Cuentas.csproj               src/CalculoMental.Cuentas/
 RUN dotnet restore src/CalculoMental.Api/CalculoMental.Api.csproj
 
 COPY src/ src/

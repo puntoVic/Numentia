@@ -13,7 +13,7 @@ internal sealed class ManejadorErroresDeCliente(IProblemDetailsService problemDe
     {
         var (estado, titulo, detalle) = exception switch
         {
-            ExcepcionDeDominio => (StatusCodes.Status400BadRequest, "La solicitud incumple una regla del juego.", exception.Message),
+            ExcepcionDeDominio => (StatusCodes.Status400BadRequest, "La solicitud incumple una regla.", exception.Message),
             BadHttpRequestException e => (e.StatusCode, "La solicitud no tiene el formato esperado.", e.InnerException?.Message ?? e.Message),
             _ => (0, null, null),
         };
