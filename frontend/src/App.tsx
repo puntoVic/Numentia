@@ -5,6 +5,7 @@ import type { ConfigFugaz } from './juego/fugaz';
 import { type Respuesta, type Resumen, resumir } from './juego/juego';
 import { useReservas } from './juego/reponer';
 import { sonarSubidaNivel } from './juego/sonidos';
+import { apuntarBienvenida, hayQueDarLaBienvenida } from './progreso/bienvenidaLocal';
 import { elegirNino, hayQuePreguntar, leerNinos } from './progreso/ninosLocal';
 import type { IdPegatina } from './progreso/pegatinas';
 import { guardarConfigFugaz, guardarRango, leerConfigFugaz } from './progreso/progresoLocal';
@@ -13,6 +14,8 @@ import { diaDeHoy, guardarRecompensas, leerRecompensas, pedirQueNoSeBorre } from
 import { JUEGO_FUGAZ, type JuegoConRango, juegoDe, JUEGOS, MISION, retoCon } from './progreso/retos';
 import { PantallaAlbum } from './pantallas/album/PantallaAlbum';
 import { PantallaBalanza } from './pantallas/balanza/PantallaBalanza';
+import { PantallaBienvenida } from './pantallas/bienvenida/PantallaBienvenida';
+import { PantallaInstalar } from './pantallas/bienvenida/PantallaInstalar';
 import { PantallaDuelo } from './pantallas/duelo/PantallaDuelo';
 import { PantallaConfigFugaz } from './pantallas/fugaz/PantallaConfigFugaz';
 import { PantallaFugaz } from './pantallas/fugaz/PantallaFugaz';
@@ -38,6 +41,8 @@ type Origen =
 // Pocas pantallas: no hace falta un router. `partida` fuerza una partida nueva al pulsar «¡Otra vez!».
 // `antes` son las pegatinas que ya tenía al empezar: las que sobren al terminar se han ganado en la partida.
 type Pantalla =
+  | { tipo: 'bienvenida' }
+  | { tipo: 'instalar' }
   | { tipo: 'quien' }
   | { tipo: 'menu' }
   | { tipo: 'rango'; juego: JuegoConRango }
@@ -49,13 +54,16 @@ type Pantalla =
   | { tipo: 'fugaz'; config: ConfigFugaz; partida: number; antes: IdPegatina[] }
   | { tipo: 'resultado'; origen: Origen; resumen: Resumen; pegatinas: IdPegatina[] };
 
+/** Al abrir la app, y al borrarlo todo. */
+const laPrimera = (): Pantalla => ({ tipo: hayQuePreguntar() ? 'quien' : hayQueDarLaBienvenida() ? 'bienvenida' : 'menu' });
+
 export function App() {
-  const [pantalla, setPantalla] = useState<Pantalla>(() => ({ tipo: hayQuePreguntar() ? 'quien' : 'menu' }));
+  const [pantalla, setPantalla] = useState<Pantalla>(laPrimera);
   const jugando = pantalla.tipo === 'juego' || pantalla.tipo === 'mision' || pantalla.tipo === 'fugaz';
   const preguntarQuien = () => setPantalla({ tipo: 'quien' });
 
   useEffect(mantenerServidorDespierto, []);
-  useActualizacion(pantalla.tipo === 'menu' || pantalla.tipo === 'quien');
+  useActualizacion(pantalla.tipo === 'menu' || pantalla.tipo === 'quien' || pantalla.tipo === 'bienvenida');
   useReservas(jugando || pantalla.tipo === 'quien'); // Hasta que no se sabe quién juega, no se sabe qué preparar.
   usePausaLarga(jugando || pantalla.tipo === 'resultado', preguntarQuien);
 
@@ -101,12 +109,21 @@ export function App() {
 
   const irAlMenu = () => setPantalla({ tipo: 'menu' });
 
+  const empezar = () => {
+    apuntarBienvenida();
+    irAlMenu();
+  };
+
   /** La misión no se repite: mañana hay otra. */
   const otraVez = (origen: Origen) =>
     origen.modo === 'mision' ? undefined : () => (origen.modo === 'reto' ? jugar(origen.reto) : jugarFugaz(origen.config));
 
   return (
     <>
+      {pantalla.tipo === 'bienvenida' && <PantallaBienvenida onEmpezar={empezar} onInstalar={() => setPantalla({ tipo: 'instalar' })} />}
+
+      {pantalla.tipo === 'instalar' && <PantallaInstalar onEmpezar={empezar} onVolver={() => setPantalla({ tipo: 'bienvenida' })} />}
+
       {pantalla.tipo === 'quien' && (
         <PantallaQuien
           onElegir={(id) => {
@@ -130,7 +147,11 @@ export function App() {
 
       {pantalla.tipo === 'padres' && (
         // El adulto devuelve la tablet, y puede que no a quien la tenía.
-        <ZonaPadres onVolver={irAlMenu} onSalir={() => (leerNinos().length > 1 ? preguntarQuien() : irAlMenu())} />
+        <ZonaPadres
+          onVolver={irAlMenu}
+          onSalir={() => (leerNinos().length > 1 ? preguntarQuien() : irAlMenu())}
+          onBorrado={() => setPantalla(laPrimera())}
+        />
       )}
 
       {pantalla.tipo === 'album' && (

@@ -4,7 +4,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   display: grid;
-  grid-template-rows: auto minmax(min-content, 1fr);
+  grid-template-rows: auto minmax(min-content, 1fr) auto;
   gap: 1.6dvh;
   padding: 2dvh clamp(14px, 3vw, 40px) 3dvh;
   font-size: 17px;

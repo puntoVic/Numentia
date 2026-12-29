@@ -5,6 +5,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { reconocerNivelesAnteriores } from './progreso/recompensasLocal';
+import { escucharInstalacion } from './pwa/instalacion';
 
 const raiz = document.getElementById('raiz');
 if (!raiz) {
@@ -12,6 +13,7 @@ if (!raiz) {
 }
 
 reconocerNivelesAnteriores();
+escucharInstalacion();
 
 createRoot(raiz).render(
   <StrictMode>

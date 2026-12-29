@@ -1,4 +1,4 @@
-import { type CSSProperties, useCallback, useState } from 'react';
+import { type CSSProperties, type ReactNode, useCallback, useState } from 'react';
 import { conDigito } from '../../juego/juego';
 import { useTecladoFisico } from '../../juego/useTecladoFisico';
 import { Cabecera } from '../comun/Cabecera';
@@ -12,6 +12,8 @@ interface Props {
   titulo?: string;
   orden?: string;
   volver?: string;
+  /** Un enlace debajo, para lo que se puede hacer sin entrar. */
+  pie?: { texto: ReactNode; onClick: () => void } | undefined;
   onEntrar: () => void;
   onSalir: () => void;
 }
@@ -24,6 +26,7 @@ export function PuertaPadres({
   titulo = 'Para padres',
   orden = 'Para entrar, escribe este número con cifras:',
   volver,
+  pie,
   onEntrar,
   onSalir,
 }: Props) {
@@ -49,7 +52,7 @@ export function PuertaPadres({
   useTecladoFisico(teclear, borrar, comprobar);
 
   return (
-    <main className={css.pantalla} style={{ '--color': 'var(--tinta)' } as CSSProperties}>
+    <main className={`${css.pantalla} ${pie ? css.conPie : ''}`} style={{ '--color': 'var(--tinta)' } as CSSProperties}>
       <Cabecera onSalir={onSalir} volver={volver}>
         {titulo}
       </Cabecera>
@@ -61,6 +64,11 @@ export function PuertaPadres({
         </output>
         <Teclado clase={css.teclado} entrada={entrada} bloqueado={false} onDigito={teclear} onBorrar={borrar} onComprobar={comprobar} />
       </section>
+      {pie && (
+        <button className={css.pie} onClick={pie.onClick}>
+          {pie.texto}
+        </button>
+      )}
     </main>
   );
 }
