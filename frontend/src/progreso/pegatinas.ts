@@ -22,6 +22,9 @@ export type IdPegatina =
   | 'urano'
   | 'pluton'
   | 'libra'
+  | 'osaMenor'
+  | 'osaMayor'
+  | 'giganteRoja'
   | 'estrellaFugaz'
   | 'venus'
   | 'tierra'
@@ -113,6 +116,15 @@ export const ALBUM: readonly FamiliaPegatinas[] = [
       ['urano', 'Urano', 2],
       ['pluton', 'Plutón y Caronte', 3],
       ['libra', 'Libra', 5],
+    ]),
+  },
+  {
+    titulo: JUEGOS.Duelo.titulo,
+    color: JUEGOS.Duelo.color,
+    pegatinas: porNivel('Duelo', [
+      ['osaMenor', 'Osa Menor', 2],
+      ['osaMayor', 'Osa Mayor', 3],
+      ['giganteRoja', 'Gigante roja', 5],
     ]),
   },
   {

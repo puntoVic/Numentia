@@ -11,4 +11,5 @@ public enum Estrategia
     PasarPorLaDecena,     // 8 + 5 = 8 + 2 + 3; 14 - 6 = 14 - 4 - 2
     DescomponerPorPartes, // 67 + 25 = 67 + 20 + 5
     Compensacion,         // 8 + 5 = 10 + 3: lo que gana uno lo pierde el otro
+    Comparacion,          // 8 + 6 o 7 + 8: el 8 empata, y 7 es más que 6
 }

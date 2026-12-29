@@ -59,6 +59,22 @@ const IDEAS = {
     truco: 'El signo «=» quiere decir «lo mismo en los dos lados», no «aquí va el resultado».',
     casa: 'Hagan dos montones: 8 y 5 fichas aquí, 10 y algunas allá. «¿Cuántas pongo para que tengamos lo mismo?».',
   },
+  aOjo: {
+    truco: 'Comparar a ojo, sin contar. Quien lo ve bien nota enseguida cuándo un resultado no puede ser.',
+    casa: 'Agarren cada uno un puñado de frijoles y échenlos a la mesa. Antes de contar: «¿Quién tiene más?». Después lo comprueban.',
+  },
+  decenas: {
+    truco: 'Mirar primero las decenas: 62 es más que 47, porque 6 decenas son más que 4. Si empatan, deciden las unidades.',
+    casa: 'Escriban del 1 al 9 en papelitos. Cada uno voltea dos y forma un número con ellos: «¿Quién tiene el mayor?».',
+  },
+  alcanza: {
+    truco: 'Calcular lo justo: para saber si 8 + 5 pasa de 11, basta ver que al 8 le faltan 3 y le suman 5.',
+    casa: 'En la tienda: «Tenemos 11 pesos. Uno cuesta 8 y otro 5. ¿Nos alcanza?». Que te cuente cómo lo supo.',
+  },
+  comparar: {
+    truco: 'No siempre hay que calcular: en 8 + 6 y 7 + 8, el 8 está en las dos, así que basta comparar 6 y 7.',
+    casa: 'Con una baraja, cada uno voltea dos cartas y las suma. Se las lleva quien tenga más. Pregúntale cómo lo supo.',
+  },
 } satisfies Record<string, Idea>;
 
 type Nivel = readonly [nombre: string, idea: keyof typeof IDEAS];
@@ -120,10 +136,20 @@ const NIVELES: Partial<Record<TipoReto, readonly [Nivel, Nivel, Nivel, Nivel, Ni
     ['Uno más y uno menos', 'igual'],
     ['Todo mezclado', 'igual'],
   ],
+  Duelo: [
+    ['Dónde hay más puntos', 'aOjo'],
+    ['Dos números hasta 100', 'decenas'],
+    ['Una suma y un número', 'alcanza'],
+    ['Dos sumas', 'comparar'],
+    ['Con restas', 'comparar'],
+  ],
 };
 
-/** En el juego se dibujan. */
-const EJEMPLOS_PUNTOS = ['3 y 2', '5 y 2', '4 y 4', '7 de 10', '10 y 4'];
+/** En el juego son dibujos o cartas: aquí, tal como se dicen. */
+const EJEMPLOS_LEIDOS: Partial<Record<TipoReto, readonly string[]>> = {
+  PuntosRelampago: ['3 y 2', '5 y 2', '4 y 4', '7 de 10', '10 y 4'],
+  Duelo: ['8 o 14', '47 o 62', '8 + 5 u 11', '8 + 6 o 7 + 8', '15 − 7 o 4 + 5'],
+};
 
 export function pasoDe(reto: TipoReto, nivel: number): Paso {
   const fijo = NIVELES[reto]?.[nivel - 1];
@@ -132,7 +158,7 @@ export function pasoDe(reto: TipoReto, nivel: number): Paso {
   }
   const [nombre, idea] = fijo;
   const { truco, casa } = IDEAS[idea];
-  const ejemplo = reto === 'PuntosRelampago' ? EJEMPLOS_PUNTOS[nivel - 1]! : ejemploDe(reto, nivel);
+  const ejemplo = EJEMPLOS_LEIDOS[reto]?.[nivel - 1] ?? ejemploDe(reto, nivel);
   return { ejemplo, nombre: juntas(nombre), truco: juntas(truco), casa: juntas(casa) };
 }
 
@@ -201,6 +227,8 @@ export function queEntrena(reto: TipoReto): string {
       return 'Ver cuántos hay sin contarlos.';
     case 'Balanza':
       return 'Que «=» quiere decir «lo mismo en los dos lados».';
+    case 'Duelo':
+      return 'Saber cuál vale más, sin calcular de más.';
     case 'SumasHasta':
       return sumarORestar(reto, ['Sumar sin pasar de 10.', 'Sumar pasando por el 10.', 'Sumar números grandes por partes.']);
     case 'RestasHasta':

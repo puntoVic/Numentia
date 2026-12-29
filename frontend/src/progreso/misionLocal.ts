@@ -16,10 +16,11 @@ const HABILIDADES_DE: Record<Juego, string> = {
   RestasHasta: 'resta-',
   PuntosRelampago: 'puntos-',
   Balanza: 'balanza-',
+  Duelo: 'duelo-',
 };
 
 /** Tienen su propia manera de jugarse, y en la misión nadie la explica: antes tiene que haber jugado una partida entera. */
-const HAY_QUE_CONOCERLO: readonly TipoReto[] = ['PuntosRelampago', 'Balanza'];
+const HAY_QUE_CONOCERLO: readonly TipoReto[] = ['PuntosRelampago', 'Balanza', 'Duelo'];
 
 /** Todo lo que ha respondido de un juego: lo que el motor ya contó y lo que espera en la tablet. */
 const respuestasDe = (reto: TipoReto): number =>

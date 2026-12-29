@@ -1,0 +1,378 @@
+/* Sin teclado: las dos cartas ocupan toda la pantalla. */
+section.cuerpo {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.zona {
+  --suave: color-mix(in srgb, var(--color) 8%, white);
+  --media: color-mix(in srgb, var(--color) 38%, white);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: stretch;
+  align-content: stretch;
+  justify-content: stretch;
+  gap: 2dvh;
+  padding: 2dvh 2vw;
+}
+
+.mensaje {
+  min-height: 1.25em;
+  font-size: min(clamp(22px, 5dvh, 44px), 6.6cqw);
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ── Las dos cartas y, entre ellas, el signo que sale al responder ── */
+
+.duelo {
+  --hueco-signo: clamp(44px, min(9cqw, 13dvh), 104px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--hueco-signo) minmax(0, 1fr);
+  gap: clamp(6px, 1.4cqw, 20px);
+  min-height: 0;
+}
+
+.carta {
+  --alto-borde: 8px;
+  container-type: size;
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  margin-bottom: var(--alto-borde);
+  padding: 0;
+  border-radius: var(--radio);
+  border: 4px solid var(--media);
+  background: var(--suave);
+  box-shadow: 0 var(--alto-borde) 0 var(--media);
+  transition:
+    transform 90ms ease,
+    box-shadow 90ms ease,
+    background 200ms ease,
+    border-color 200ms ease;
+}
+
+.carta + .carta {
+  grid-column: 3;
+}
+
+.carta:active:not(:disabled) {
+  transform: translateY(6px);
+  box-shadow: 0 2px 0 var(--media);
+}
+
+.carta:disabled,
+.iguales:disabled {
+  cursor: default;
+}
+
+.gana {
+  border-color: var(--acierto);
+  background: var(--acierto-suave);
+  box-shadow: 0 var(--alto-borde) 0 var(--acierto);
+}
+
+.tocada {
+  border-color: var(--fallo);
+  background: var(--fallo-suave);
+  box-shadow: 0 var(--alto-borde) 0 color-mix(in srgb, var(--fallo) 45%, white);
+}
+
+.brinca {
+  animation: brincar 420ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.dentro {
+  display: grid;
+  justify-items: center;
+  gap: 2cqh;
+}
+
+.cuenta,
+.numero {
+  font-size: min(27cqw, 46cqh);
+  font-weight: 700;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.numero {
+  font-size: min(48cqw, 62cqh);
+}
+
+.vale {
+  font-size: min(13cqw, 19cqh);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--tinta-suave);
+}
+
+.gana .vale {
+  color: var(--acierto);
+}
+
+.nube {
+  width: min(94cqw, 94cqh);
+  aspect-ratio: 1;
+  fill: var(--color);
+}
+
+/* Deja sitio al número, que sale debajo. */
+.nube.conNumero {
+  width: min(80cqw, 74cqh);
+}
+
+.signo {
+  grid-area: 1 / 2;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px dashed #b9bcd3;
+  font-size: clamp(28px, min(6.4cqw, 9dvh), 72px);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.signo.visto {
+  border: none;
+  color: #fff;
+  background: var(--acierto);
+  animation: brotar 300ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+/* ── Debajo: que valen lo mismo o, tras un fallo, seguir. Tiene sitio siempre, y las cartas no se mueven ── */
+
+.pie {
+  display: grid;
+  place-items: center;
+  min-height: clamp(52px, 10.5dvh, 84px);
+}
+
+.iguales {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: clamp(48px, 10dvh, 80px);
+  margin-bottom: 4px;
+  padding: 0 1.3em 0 0.9em;
+  border-radius: 999px;
+  border: 4px solid var(--media);
+  font-size: clamp(18px, 3.7dvh, 32px);
+  font-weight: 700;
+  color: var(--color);
+  background: var(--suave);
+  box-shadow: 0 6px 0 var(--media);
+  transition:
+    transform 80ms ease,
+    box-shadow 80ms ease;
+}
+
+.iguales b {
+  font-size: 1.6em;
+  line-height: 1;
+}
+
+.iguales:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--media);
+}
+
+.acertado {
+  border-color: var(--acierto);
+  color: #fff;
+  background: var(--acierto);
+  box-shadow: 0 6px 0 #0c5c38;
+}
+
+.apagado {
+  opacity: 0.4;
+}
+
+.pie :global(.boton) {
+  min-height: clamp(44px, 9.5dvh, 72px);
+}
+
+/* ── Tras un fallo: una tira por carta, una encima de la otra y a la misma escala ── */
+
+.conAyuda {
+  grid-template-rows: auto minmax(0, 0.62fr) auto auto;
+}
+
+.tiras {
+  display: grid;
+  gap: clamp(6px, 1.8dvh, 18px);
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: minmax(0, 9.4em) minmax(0, 1fr);
+  align-items: center;
+  gap: 1.4cqw;
+  font-size: min(clamp(17px, 3.5dvh, 30px), 3cqw);
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.masLarga {
+  color: var(--acierto);
+}
+
+.tira {
+  --linea: 2px;
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: var(--linea);
+  padding: var(--linea);
+  border-radius: 8px;
+  background: #c9cbdd;
+  overflow: hidden;
+}
+
+.decenas {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+
+.casilla {
+  position: relative;
+  height: clamp(18px, min(5.6dvh, 4.4cqw), 46px);
+  background: var(--superficie);
+}
+
+/* Una marca cada cinco, y más gruesa en el 10. */
+.casilla:nth-child(5n):not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--linea) * -1) 0 auto;
+  width: var(--linea);
+  background: var(--tinta-suave);
+}
+
+.casilla:nth-child(10n):not(:last-child)::after {
+  width: calc(var(--linea) * 2);
+  background: var(--tinta);
+}
+
+.decenas .casilla::after {
+  display: none;
+}
+
+.primero {
+  background: var(--color);
+}
+
+.segundo {
+  background: var(--oro);
+}
+
+.quitado {
+  background: repeating-linear-gradient(135deg, #fff 0 4px, color-mix(in srgb, var(--color) 34%, white) 4px 7px);
+}
+
+/* Una decena a medias: 47 son cuatro casillas y siete décimas de otra. */
+.parte {
+  background: linear-gradient(90deg, var(--color) var(--lleno), #fff var(--lleno));
+}
+
+/* Lo que tiene de más: un marco verde, con un filo blanco para que se vea sobre los dos colores. */
+.sobra {
+  box-shadow:
+    inset 0 0 0 2px #fff,
+    inset 0 0 0 max(5px, 0.26em) var(--acierto);
+}
+
+/* ── De pie: cartas menos altas, y cada cuenta encima de su tira ── */
+
+@media (orientation: portrait) {
+  .duelo {
+    align-self: center;
+    height: min(62cqw, 100%);
+  }
+
+  .conAyuda {
+    grid-template-rows: repeat(4, auto);
+    align-content: space-evenly;
+  }
+
+  .conAyuda .duelo {
+    height: min(40cqw, 30dvh);
+  }
+
+  .fila {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.3dvh;
+    font-size: min(clamp(17px, 2.4dvh, 28px), 5.4cqw);
+    text-align: left;
+  }
+
+  .casilla {
+    height: clamp(20px, 3.6dvh, 46px);
+  }
+}
+
+@media (max-width: 480px) {
+  .zona {
+    padding: 1.4dvh 10px;
+  }
+
+  .duelo {
+    height: min(78cqw, 100%);
+  }
+
+  .conAyuda .duelo {
+    height: min(46cqw, 26dvh);
+  }
+
+  .carta {
+    border-width: 3px;
+  }
+}
+
+/* ── Móvil tumbado ── */
+
+@media (max-height: 480px) {
+  .zona {
+    gap: 6px;
+    padding: 6px 10px;
+  }
+
+  .mensaje {
+    font-size: 20px;
+  }
+
+  .carta {
+    --alto-borde: 5px;
+    border-width: 3px;
+  }
+
+  .iguales {
+    border-width: 3px;
+    font-size: 17px;
+    box-shadow: 0 4px 0 var(--media);
+  }
+
+  .fila {
+    font-size: 17px;
+  }
+
+  .casilla {
+    height: 18px;
+  }
+}
+
+@keyframes brincar {
+  40% {
+    transform: translateY(-14px) scale(1.03);
+  }
+}
+
+@keyframes brotar {
+  from {
+    transform: scale(0.2);
+  }
+}

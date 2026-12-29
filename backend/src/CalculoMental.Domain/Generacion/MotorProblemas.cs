@@ -56,6 +56,7 @@ public sealed class MotorProblemas
         new RestasHastaGenerador(TipoReto.RestasHasta1000, 1000),
         new PuntosRelampagoGenerador(),
         new BalanzaGenerador(),
+        new DueloGenerador(),
     ]);
 
     public int NumeroMayor(TipoReto reto) => Generador(reto).NumeroMayor;

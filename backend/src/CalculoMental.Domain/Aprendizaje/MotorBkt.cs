@@ -8,7 +8,8 @@ namespace CalculoMental.Domain.Aprendizaje;
 /// </summary>
 public sealed class MotorBkt
 {
-    private readonly ParametrosBkt _parametros;
+    private readonly ParametrosBkt _alTeclear;
+    private readonly ParametrosBkt _alElegir;
 
     public MotorBkt(ReglasBkt reglas)
     {
@@ -31,16 +32,17 @@ public sealed class MotorBkt
         }
 
         Reglas = reglas;
-        _parametros = new ParametrosBkt(reglas.Inicial, reglas.Aprendizaje, reglas.Descuido, reglas.Adivinar);
+        _alTeclear = new ParametrosBkt(reglas.Inicial, reglas.Aprendizaje, reglas.Descuido, reglas.Adivinar);
+        _alElegir = new ParametrosBkt(reglas.Inicial, reglas.Aprendizaje, reglas.Descuido, reglas.AdivinarAlElegir);
     }
 
     public ReglasBkt Reglas { get; }
 
-    public SkillMastery Iniciar(SkillId skillId) => SkillMastery.Iniciar(skillId, _parametros);
+    public SkillMastery Iniciar(SkillId skillId) => SkillMastery.Iniciar(skillId, Parametros(skillId));
 
     /// <summary>Estado guardado antes. Los parámetros son siempre los de ahora: al calibrarlos, valen para todos.</summary>
     public SkillMastery Recuperar(SkillId skillId, double dominio, int respuestas, DateTimeOffset? practicadaEn) =>
-        new(skillId, _parametros, dominio, respuestas, practicadaEn);
+        new(skillId, Parametros(skillId), dominio, respuestas, practicadaEn);
 
     /// <param name="estado">Dominio antes de esta respuesta.</param>
     /// <param name="acierto">Si acertó a la primera.</param>
@@ -94,6 +96,9 @@ public sealed class MotorBkt
 
         return estado.Dominio >= Reglas.UmbralSemitransparente ? NivelApoyoVisual.Semitransparente : NivelApoyoVisual.Completo;
     }
+
+    private ParametrosBkt Parametros(SkillId skillId) =>
+        CatalogoHabilidades.SeEligeEntreOpciones(skillId) ? _alElegir : _alTeclear;
 
     /// <summary>0 si respondió rápido, 1 si tardó lo que se tarda contando, y proporcional en medio.</summary>
     private double SospechaDeConteo(TimeSpan tiempo, TimeSpan rapido) =>

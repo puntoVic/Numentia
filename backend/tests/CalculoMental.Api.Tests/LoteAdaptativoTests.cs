@@ -152,6 +152,22 @@ public sealed class LoteAdaptativoTests : IDisposable
     }
 
     [Fact]
+    public async Task El_duelo_manda_las_dos_cartas_y_sube_mas_despacio()
+    {
+        var cinco = await PedirAsync(new { reto = "Duelo", nivel = 3, cantidad = 5, recientes = Respuestas(3, 5, correcto: true) });
+        var ocho = await PedirAsync(new { reto = "Duelo", nivel = 3, cantidad = 5, recientes = Respuestas(3, 8, correcto: true) });
+
+        Assert.Equal((3, "SeMantiene", "duelo-suma-y-numero"), (cinco.Nivel, cinco.Cambio, Assert.Single(cinco.Dominio).Habilidad));
+        Assert.Equal((4, "Sube", "Abstracto"), (ocho.Nivel, ocho.Cambio, ocho.Apoyo));
+        Assert.All([.. cinco.Problemas, .. ocho.Problemas], p =>
+        {
+            Assert.Equal("Signo", p.Incognita);
+            Assert.Contains(" ? ", p.Enunciado, StringComparison.Ordinal);
+            Assert.Equal(Math.Sign(p.Resultado - (p.OtroLado!.A + p.OtroLado.B)), p.RespuestaCorrecta == 2 ? -1 : p.RespuestaCorrecta);
+        });
+    }
+
+    [Fact]
     public async Task Los_demas_retos_no_mandan_el_otro_lado()
     {
         using var cliente = _api.CreateClient();

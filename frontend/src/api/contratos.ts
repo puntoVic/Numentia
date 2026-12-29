@@ -11,11 +11,13 @@ export type TipoReto =
   | `SumasHasta${Rango}`
   | `RestasHasta${Rango}`
   | 'PuntosRelampago'
-  | 'Balanza';
+  | 'Balanza'
+  | 'Duelo';
 
 export type Operador = 'Suma' | 'Resta';
 
-export type Incognita = 'Resultado' | 'PrimerTermino' | 'SegundoTermino';
+/** `Signo` pregunta cuál de los dos lados vale más: 1, el primero; 2, el segundo; 0, valen lo mismo. */
+export type Incognita = 'Resultado' | 'PrimerTermino' | 'SegundoTermino' | 'Signo';
 
 export type CambioNivel = 'SeMantiene' | 'Sube' | 'Baja';
 
@@ -31,7 +33,7 @@ export interface DominioHabilidad {
   practicadaEn: string;
 }
 
-/** La cuenta que se ve en lugar del resultado: en 8 + 5 = 10 + ?, la de 8 y 5. */
+/** La cuenta que se ve en lugar del resultado: en 8 + 5 = 10 + ?, la de 8 y 5. En un duelo, la segunda carta. */
 export interface OtroLado {
   a: number;
   operador: Operador;
@@ -47,7 +49,7 @@ export interface Problema {
   nivel: number;
   enunciado: string;
   respuestaCorrecta: number;
-  /** Solo en «La balanza». */
+  /** Solo en «La balanza» y en «Duelo de cantidades». */
   otroLado?: OtroLado;
 }
 

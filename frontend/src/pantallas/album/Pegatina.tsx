@@ -200,6 +200,42 @@ const DIBUJOS: Record<IdPegatina, ReactNode> = {
       {estrella(24, 38, 0.26, '#fff')}
     </>
   ),
+  // La misma figura en pequeño y en grande. En la menor, la estrella de la punta es la que señala el norte.
+  osaMenor: (
+    <>
+      <path d="M36.5 10.5L31 15.5l-4.5 5.5-3.5 5.5-8 3.5 3.5 8 9-4-4.5-7.5" stroke="#8FA0E8" strokeWidth="1.8" strokeLinejoin="round" fill="none" />
+      {estrella(36.5, 10.5, 0.52, '#FFC22E')}
+      {estrella(31, 15.5, 0.24, '#fff')}
+      {estrella(26.5, 21, 0.24, '#fff')}
+      {estrella(23, 26.5, 0.26, '#fff')}
+      {estrella(15, 30, 0.36, '#FF8FB4')}
+      {estrella(18.5, 38, 0.3, '#fff')}
+      {estrella(27.5, 34, 0.24, '#fff')}
+    </>
+  ),
+  osaMayor: (
+    <>
+      <path d="M5.5 21.5l7.5-6 7 3.5 7.5 3.5 2.5 9.5 11.5-1.5 1-12-15 4" stroke="#8FA0E8" strokeWidth="1.8" strokeLinejoin="round" fill="none" />
+      {estrella(5.5, 21.5, 0.36, '#fff')}
+      {estrella(13, 15.5, 0.38, '#FFC22E')}
+      {estrella(20, 19, 0.38, '#fff')}
+      {estrella(27.5, 22.5, 0.3, '#fff')}
+      {estrella(30, 32, 0.36, '#fff')}
+      {estrella(41.5, 30.5, 0.38, '#fff')}
+      {estrella(42.5, 18.5, 0.42, '#FFC22E')}
+    </>
+  ),
+  // A su lado, una estrella como el Sol.
+  giganteRoja: (
+    <>
+      <circle cx="21" cy="25" r="16.5" fill="#FF7A4D" opacity="0.3" />
+      <circle cx="21" cy="25" r="14" fill="#E5482D" />
+      <path d="M11 20c3-4 7-6 11-6M27 35.5c3-1.4 5-3.6 6-6.5" stroke="#FF9A6B" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+      <ellipse cx="17" cy="28" rx="4" ry="2.6" fill="#C43520" />
+      <ellipse cx="26" cy="22" rx="2.8" ry="1.9" fill="#C43520" />
+      <circle cx="40.5" cy="13" r="2.4" fill="#FFC22E" />
+    </>
+  ),
   estrellaFugaz: (
     <>
       <path d="M8.5 38l12-12M8 28.5l8.5-7M18 41l8-9.5" stroke="#FFE08A" strokeWidth="2.6" strokeLinecap="round" />

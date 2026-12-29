@@ -257,6 +257,18 @@ button.mision:active,
   gap: 0.15em;
 }
 
+/* El primer nivel del duelo: dos nubes de puntos. */
+.nubes {
+  gap: 0.2em;
+  align-items: center;
+}
+
+.nubes svg {
+  width: 1.6em;
+  margin: -0.2em 0;
+  fill: var(--color);
+}
+
 .nombre {
   font-size: min(clamp(19px, 4.2dvh, 36px), 10.5cqw);
   font-weight: 700;

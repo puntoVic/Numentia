@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { explicar, faseDe, montar } from '../../juego/balanza';
-import { conDigito, PAUSA_BALANZA_MS, type ProblemaEnCola, type Respuesta } from '../../juego/juego';
+import { conDigito, PAUSA_PARA_MIRAR_MS, type ProblemaEnCola, type Respuesta } from '../../juego/juego';
 import { sonarAcierto, sonarFallo } from '../../juego/sonidos';
 import type { PartidaEnCurso } from '../../juego/usePartida';
 import { useTecladoFisico } from '../../juego/useTecladoFisico';
@@ -45,7 +45,7 @@ export function EjercicioBalanza({ partida, problema }: { partida: PartidaEnCurs
     if (!aLaSegunda) {
       return;
     }
-    const temporizador = setTimeout(siguiente, PAUSA_BALANZA_MS);
+    const temporizador = setTimeout(siguiente, PAUSA_PARA_MIRAR_MS);
     return () => clearTimeout(temporizador);
   }, [aLaSegunda, siguiente]);
 

@@ -23,8 +23,8 @@
   gap: 2.4dvh 2vw;
 }
 
-/* Tumbada y con sitio: las nueve familias, de tres en tres. */
-@media (orientation: landscape) and (min-height: 481px) {
+/* Tumbada y con sitio: las diez familias en cuatro filas, de tres, tres, dos y dos. Más juntas, los nombres no se leerían. */
+@media (orientation: landscape) and (min-height: 560px) {
   .pantalla {
     grid-template-rows: auto minmax(min-content, 1fr);
     padding: 2dvh 4vw 2.6dvh;
@@ -42,17 +42,31 @@
   }
 
   .familias {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.8dvh 1.6vw;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1.4dvh 1.6vw;
   }
 
-  .familia {
-    gap: 0.8dvh;
-    padding: 1dvh 8px 1.2dvh;
+  .familias .familia {
+    grid-column: span 2;
+    gap: 0.6dvh;
+    padding: 0.8dvh 8px 1dvh;
+  }
+
+  .familias .familia:nth-last-child(-n + 4) {
+    grid-column: span 3;
+  }
+
+  .familias .titulo {
+    font-size: clamp(16px, 2.7dvh, 26px);
+  }
+
+  .familias .casilla {
+    gap: 0.5dvh;
+    font-size: max(13px, min(2.2dvh, 20px));
   }
 
   .familias .dibujo {
-    font-size: min(10.5dvh, 82cqw / var(--cuantas));
+    font-size: min(7.8dvh, 82cqw / var(--cuantas));
   }
 }
 

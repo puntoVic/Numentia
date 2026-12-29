@@ -70,8 +70,17 @@
   background: var(--fondo);
 }
 
+/* En dos filas el 0 va detrás del 9, y borrar después. En tres columnas se queda en medio, como en los juegos. */
+.teclado [aria-label='Borrar'] {
+  grid-area: 2 / 5;
+}
+
 @media (max-width: 520px) {
   .puerta .teclado {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .teclado [aria-label='Borrar'] {
+    grid-area: auto;
   }
 }

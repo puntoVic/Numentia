@@ -100,8 +100,8 @@ const esOtroLado = (o: Partial<OtroLado> | null): boolean => [o?.a, o?.b].every(
 const esProblema = (p: Partial<Problema> | null | undefined): p is Problema =>
   [p?.a, p?.b, p?.resultado, p?.nivel, p?.respuestaCorrecta].every(Number.isInteger) &&
   esOperador(p!.operador) &&
-  ['Resultado', 'PrimerTermino', 'SegundoTermino'].includes(p!.incognita ?? '') &&
-  (p!.otroLado === undefined || esOtroLado(p!.otroLado)) &&
+  ['Resultado', 'PrimerTermino', 'SegundoTermino', 'Signo'].includes(p!.incognita ?? '') &&
+  (p!.otroLado === undefined ? p!.incognita !== 'Signo' : esOtroLado(p!.otroLado)) &&
   typeof p!.enunciado === 'string';
 
 const esEjercicio = (e: Partial<EjercicioMision> | null): e is EjercicioMision =>

@@ -99,6 +99,40 @@ public sealed class GeneradoresTests
     }
 
     [Theory]
+    [InlineData(1, 114, 1.00)] // con puntos no hay números a la vista
+    [InlineData(2, 4500, 0.50)]
+    [InlineData(3, 900, 0.50)]
+    [InlineData(4, 850, 0.40)]
+    [InlineData(5, 2500, 0.50)]
+    public void En_el_duelo_no_se_acierta_sin_comparar(int valorNivel, int minimoDeDistintos, double maximoConElAtajo)
+    {
+        const int Cuantos = 20_000;
+        var azar = new Random(valorNivel);
+        var nivel = new NivelDificultad(valorNivel);
+        var generador = new DueloGenerador();
+        var duelos = Enumerable.Range(0, Cuantos).Select(_ => generador.Generar(nivel, azar)).ToList();
+
+        double Parte(Func<Problema, bool> cuales) => (double)duelos.Count(cuales) / Cuantos;
+
+        Assert.True(duelos.Select(d => d.Huella).Distinct().Count() >= minimoDeDistintos);
+        Assert.InRange(Parte(TocandoElNumeroMayorSeAcierta), 0, maximoConElAtajo);
+
+        // Tocar siempre el mismo lado tampoco sirve, y un empate no es una rareza ni lo normal.
+        var empates = valorNivel < 3 ? 0 : 0.20;
+        Assert.InRange(Parte(d => d.RespuestaCorrecta == 0), empates * 0.9, empates * 1.1);
+        Assert.InRange(Parte(d => d.RespuestaCorrecta == 1) - Parte(d => d.RespuestaCorrecta == 2), -0.03, 0.03);
+    }
+
+    /// <summary>El atajo de quien no compara: con dos cifras, la mayor de las cuatro; con cuentas, el número mayor.</summary>
+    private static bool TocandoElNumeroMayorSeAcierta(Problema p)
+    {
+        static int Mayor(int nivel, int a, int b) => nivel == 2 ? Math.Max(a / 10, a % 10) : Math.Max(a, b);
+
+        var (uno, otro) = (Mayor(p.Nivel.Valor, p.A, p.B), Mayor(p.Nivel.Valor, p.OtroLado!.A, p.OtroLado.B));
+        return uno != otro && p.RespuestaCorrecta == (uno > otro ? 1 : 2);
+    }
+
+    [Theory]
     [InlineData("Sumas")]
     [InlineData("Restas")]
     public void Sumas_y_restas_ofrecen_los_mismos_rangos(string operacion)
@@ -168,6 +202,8 @@ public sealed class GeneradoresTests
 
             TipoReto.Balanza => CumpleReglasDeBalanza(p),
 
+            TipoReto.Duelo => CumpleReglasDeDuelo(p),
+
             _ => CumpleReglasDeRango(reto, p),
         };
     }
@@ -195,6 +231,27 @@ public sealed class GeneradoresTests
                 5 => p.Resultado is >= 11 and <= 20 && visible != otro.A && visible != otro.B,           // nunca se copia
                 _ => false,
             };
+    }
+
+    private static bool CumpleReglasDeDuelo(Problema p)
+    {
+        if (p.Incognita != Incognita.Signo || p.OtroLado is not { } otro)
+        {
+            return false;
+        }
+
+        var (menor, mayor) = (Math.Min(p.Resultado, otro.Valor), Math.Max(p.Resultado, otro.Valor));
+        var numeros = (p.B == 0 ? 1 : 0) + (otro.B == 0 ? 1 : 0);
+        var restas = (p.Operador == Operador.Resta ? 1 : 0) + (otro.Operador == Operador.Resta ? 1 : 0);
+        return p.Nivel.Valor switch
+        {
+            1 => numeros == 2 && menor >= 5 && mayor <= 20 && menor <= 0.75 * mayor,         // se ve sin contar
+            2 => numeros == 2 && menor >= 11 && mayor <= 99 && menor < mayor,
+            3 => numeros == 1 && restas == 0 && menor >= 4 && mayor <= 20 && mayor - menor <= 4,
+            4 => numeros == 0 && restas == 0 && menor > 10 && mayor <= 18 && mayor - menor <= 4,
+            _ => numeros == 0 && restas >= 1 && menor >= 3 && mayor <= 13 && mayor - menor <= 3
+                && (p.A, p.Operador, p.B) != (otro.A, otro.Operador, otro.B),
+        };
     }
 
     /// <summary>Rangos de 30 a 1000. «Llevar» se comprueba sumando las cifras, sin repetir la fórmula del generador.</summary>
