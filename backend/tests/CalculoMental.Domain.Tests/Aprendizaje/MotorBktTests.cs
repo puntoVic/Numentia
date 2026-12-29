@@ -58,9 +58,10 @@ public sealed class MotorBktTests
     }
 
     [Fact]
-    public void En_la_balanza_hay_mas_tiempo_porque_son_dos_cuentas()
+    public void Donde_hay_mas_que_leer_hay_mas_tiempo()
     {
         Assert.Equal(TimeSpan.FromSeconds(8), Motor.Reglas.TiempoRapido(TipoReto.Balanza, 20));
+        Assert.Equal(TimeSpan.FromSeconds(10), Motor.Reglas.TiempoRapido(TipoReto.Maquina, 20));
         Assert.Equal(TimeSpan.FromSeconds(5), Motor.Reglas.TiempoRapido(TipoReto.SumasHasta20, 20));
     }
 

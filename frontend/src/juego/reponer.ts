@@ -13,7 +13,7 @@ import {
   leerReservaFugaz,
   leerReservaMision,
 } from '../progreso/reservaLocal';
-import { RETOS, retoCon } from '../progreso/retos';
+import { type Juego, JUEGOS, RETOS, retoCon } from '../progreso/retos';
 import { RONDAS_POR_PARTIDA } from './fugaz';
 import { estadoInicial, PROBLEMAS_POR_PARTIDA, solicitudParaMotor } from './juego';
 
@@ -88,15 +88,8 @@ function loQueFalta(): Pedido[] {
 
 /** Los que ya ha jugado y los que tiene a la vista en el menú, aunque sean nuevos para él. */
 function retosConReserva(): TipoReto[] {
-  const enElMenu: TipoReto[] = [
-    'AmigosDel10',
-    'Dobles',
-    retoCon('SumasHasta', leerRango('SumasHasta')),
-    retoCon('RestasHasta', leerRango('RestasHasta')),
-    'PuntosRelampago',
-    'Balanza',
-    'Duelo',
-  ];
+  const juegos = Object.keys(JUEGOS) as Juego[];
+  const enElMenu = juegos.map((j) => (j === 'SumasHasta' || j === 'RestasHasta' ? retoCon(j, leerRango(j)) : j));
   return RETOS.filter((reto) => enElMenu.includes(reto) || leerProgreso(reto).nivel !== null);
 }
 

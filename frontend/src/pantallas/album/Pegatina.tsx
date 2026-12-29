@@ -236,6 +236,51 @@ const DIBUJOS: Record<IdPegatina, ReactNode> = {
       <circle cx="40.5" cy="13" r="2.4" fill="#FFC22E" />
     </>
   ),
+  // Escucha el espacio, plantada en la Luna.
+  antena: (
+    <>
+      <path d="M4.5 35.5c9-3 30-3 39 0a21.7 21.7 0 0 1-39 0z" fill="#BFC6E8" />
+      <path d="M22.5 26L16 37.5M22.5 26l6.5 11.5" stroke="#8A90B5" strokeWidth="2.8" strokeLinecap="round" />
+      <g transform="rotate(38 23 22)">
+        <path d="M9.5 18a13.5 10 0 0 0 27 0z" fill="#DDE1F2" />
+        <path d="M23 18V9.5" stroke="#8A90B5" strokeWidth="2" />
+        <ellipse cx="23" cy="18" rx="13.5" ry="3.4" fill="#fff" />
+        <circle cx="23" cy="8.5" r="2.5" fill="#E0601B" />
+      </g>
+      <path d="M36.5 7.5a7 7 0 0 1 4.5 6M34.5 11.5a3.4 3.4 0 0 1 2.4 3.2" stroke="#FFC22E" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+    </>
+  ),
+  vehiculoLunar: (
+    <>
+      <path d="M4.5 34.5c9-2.5 30-2.5 39 0a21.7 21.7 0 0 1-39 0z" fill="#BFC6E8" />
+      <ellipse cx="24" cy="39.5" rx="4" ry="1.6" fill="#959DC8" />
+      <path d="M35 25l1.8-10.5" stroke="#8A90B5" strokeWidth="2" />
+      <path d="M31 11.8a6 4 12 0 0 11 2.4z" fill="#FFC22E" />
+      <g transform="translate(20.5 15.5) scale(0.62)">{casco(0, 0, '#4BA0F0')}</g>
+      <path d="M12 18v8h15" stroke="#E0601B" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <path d="M31 27l-2.5-7" stroke="#DDE1F2" strokeWidth="2" strokeLinecap="round" />
+      <rect x="7" y="26" width="34" height="4" rx="2" fill="#DDE1F2" />
+      <g fill="#23264A" stroke="#fff" strokeWidth="2.6">
+        <circle cx="13" cy="32" r="4.6" />
+        <circle cx="35" cy="32" r="4.6" />
+      </g>
+    </>
+  ),
+  // El mismo de la máquina, contento.
+  robot: (
+    <>
+      <path d="M24 13V8" stroke="#DDE1F2" strokeWidth="2.4" />
+      <circle cx="24" cy="7.5" r="2.6" fill="#FFC22E" />
+      <path d="M8.5 20v6M39.5 20v6" stroke="#8A90B5" strokeWidth="3" strokeLinecap="round" />
+      <rect x="10.5" y="12" width="27" height="20" rx="6.5" fill="#8FA0E8" />
+      <rect x="14" y="16" width="20" height="12.5" rx="5" fill="#fff" />
+      <circle cx="19.5" cy="20.8" r="1.9" fill="#23264A" />
+      <circle cx="28.5" cy="20.8" r="1.9" fill="#23264A" />
+      <path d="M20.5 24.3c1.8 2 5.2 2 7 0" stroke="#23264A" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+      <path d="M14.5 42.5V38a3.5 3.5 0 0 1 3.5-3.5h12a3.5 3.5 0 0 1 3.5 3.5v4.5a21.7 21.7 0 0 1-19 0z" fill="#8FA0E8" />
+      <circle cx="24" cy="39" r="2" fill="#FFC22E" />
+    </>
+  ),
   estrellaFugaz: (
     <>
       <path d="M8.5 38l12-12M8 28.5l8.5-7M18 41l8-9.5" stroke="#FFE08A" strokeWidth="2.6" strokeLinecap="round" />

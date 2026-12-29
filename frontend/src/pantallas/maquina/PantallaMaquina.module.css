@@ -1,0 +1,52 @@
+/* Todo lo de dentro se mide con el hueco que hay: así la máquina cabe entera en cualquier pantalla. */
+.zona {
+  container-type: size;
+  display: block;
+}
+
+.dentro {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 1.6cqh;
+  padding: 2cqh 2cqw 2.4cqh;
+}
+
+.mensaje {
+  min-height: 1.25em;
+  margin: 0;
+  font-size: min(clamp(20px, 7.4cqh, 44px), 6.2cqw);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Con la explicación solo queda la fila de la pregunta: la máquina se hace pequeña y deja sitio al camino. */
+.conAyuda {
+  --fila: min(clamp(40px, 17cqh, 132px), 17cqw);
+}
+
+.pie {
+  display: grid;
+  justify-items: center;
+  gap: 2cqh;
+  width: 100%;
+}
+
+.pie :global(.boton) {
+  min-height: clamp(48px, 9.5dvh, 72px);
+}
+
+@media (max-height: 480px) {
+  .dentro {
+    gap: 4px;
+    padding: 4px 10px 8px;
+  }
+
+  .pie :global(.boton) {
+    min-height: 44px;
+    font-size: 18px;
+  }
+}

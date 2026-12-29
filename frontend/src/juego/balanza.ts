@@ -1,6 +1,5 @@
 import type { Problema } from '../api/contratos';
 import type { Punto } from './ayudas';
-import type { Feedback } from './juego';
 
 // «La balanza»: qué hay en cada plato, cuánto se inclina y cómo se explica. Lógica pura (sin React): balanza.test.ts.
 
@@ -18,20 +17,6 @@ export interface Explicacion {
   pasos: string[];
   /** El plato completo, número a número: en «segundo», los puntos que llegan; en «falta», los que se van. */
   puntos: Punto[][];
-}
-
-/** «otraVez» es el segundo intento: la respuesta ya está contada, y es solo para aprender. */
-export type Fase = 'pregunta' | 'otraVez' | 'acierto' | 'ayuda';
-
-/** `feedback` es el de la primera respuesta, y `segunda`, lo que puso después si falló. */
-export function faseDe(feedback: Feedback, segunda: number | null, correcta: number): Fase {
-  if (feedback === 'ninguno') {
-    return 'pregunta';
-  }
-  if (feedback === 'acierto' || segunda === correcta) {
-    return 'acierto';
-  }
-  return segunda === null ? 'otraVez' : 'ayuda';
 }
 
 const NIVEL_MEZCLA = 5;

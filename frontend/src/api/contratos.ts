@@ -12,7 +12,8 @@ export type TipoReto =
   | `RestasHasta${Rango}`
   | 'PuntosRelampago'
   | 'Balanza'
-  | 'Duelo';
+  | 'Duelo'
+  | 'Maquina';
 
 export type Operador = 'Suma' | 'Resta';
 

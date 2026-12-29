@@ -44,6 +44,9 @@ public sealed record ReglasBkt
     /// <summary>Sus números son pequeños, pero hay que leer tres y hacer dos cuentas.</summary>
     public TimeSpan TiempoRapidoBalanza { get; init; } = TimeSpan.FromSeconds(8);
 
+    /// <summary>Hay que leer los ejemplos, comparar lo que entra con lo que sale y hacer la cuenta.</summary>
+    public TimeSpan TiempoRapidoMaquina { get; init; } = TimeSpan.FromSeconds(10);
+
     /// <summary>A partir de tantas veces el tiempo rápido, se entiende que ha contado con los dedos.</summary>
     public double FactorConteo { get; init; } = 2;
 
@@ -59,6 +62,7 @@ public sealed record ReglasBkt
     public TimeSpan TiempoRapido(TipoReto reto, int numeroMayor) => (reto, numeroMayor) switch
     {
         (TipoReto.Balanza, _) => TiempoRapidoBalanza,
+        (TipoReto.Maquina, _) => TiempoRapidoMaquina,
         (_, <= IGeneradorReto.NumeroMayorBase) => TiempoRapidoHasta20,
         (_, <= 100) => TiempoRapidoHasta100,
         _ => TiempoRapidoDesde100,

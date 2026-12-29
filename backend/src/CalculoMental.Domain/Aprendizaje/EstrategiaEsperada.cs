@@ -15,6 +15,7 @@ public static class EstrategiaEsperada
             TipoReto.Dobles => problema.A == problema.B ? Estrategia.Dobles : Estrategia.CasiDobles,
             TipoReto.PuntosRelampago => Estrategia.Subitizacion,
             TipoReto.Duelo => Estrategia.Comparacion,
+            TipoReto.Maquina => problema.A == problema.B ? Estrategia.Dobles : Estrategia.DescubrirRegla,
             TipoReto.Balanza when problema.OtroLado is not null => Estrategia.Compensacion,
             _ => PorSusCifras(problema),
         };

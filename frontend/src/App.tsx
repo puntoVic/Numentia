@@ -23,6 +23,7 @@ import { PantallaMision } from './pantallas/juego/PantallaMision';
 import { PantallaQuien } from './pantallas/ninos/PantallaQuien';
 import { usePausaLarga } from './pantallas/ninos/usePausaLarga';
 import { ZonaPadres } from './pantallas/padres/ZonaPadres';
+import { PantallaMaquina } from './pantallas/maquina/PantallaMaquina';
 import { PantallaPuntos } from './pantallas/puntos/PantallaPuntos';
 import { PantallaElegirRango } from './pantallas/rango/PantallaElegirRango';
 import { type DatoResultado, PantallaResultado } from './pantallas/resultado/PantallaResultado';
@@ -189,6 +190,7 @@ const CON_PANTALLA_PROPIA: Partial<Record<TipoReto, ComponentType<Omit<Component
   PuntosRelampago: PantallaPuntos,
   Balanza: PantallaBalanza,
   Duelo: PantallaDuelo,
+  Maquina: PantallaMaquina,
 };
 
 function Reto({ reto, ...resto }: ComponentProps<typeof PantallaJuego>) {

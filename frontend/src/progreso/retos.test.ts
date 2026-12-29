@@ -35,7 +35,7 @@ describe('retos con rango', () => {
 
 describe('ejemplos de las tarjetas', () => {
   it('hay uno distinto por nivel en cada reto', () => {
-    for (const reto of ['AmigosDel10', 'Dobles', 'Balanza', 'Duelo', ...JUEGOS_CON_RANGO.flatMap((j) => RANGOS.map((r) => retoCon(j, r)))] as const) {
+    for (const reto of ['AmigosDel10', 'Dobles', 'Balanza', 'Duelo', 'Maquina', ...JUEGOS_CON_RANGO.flatMap((j) => RANGOS.map((r) => retoCon(j, r)))] as const) {
       const ejemplos = NIVELES.map((n) => ejemploDe(reto, n));
       expect(ejemplos.every((e) => e !== ''), reto).toBe(true);
       expect(new Set(ejemplos).size, reto).toBe(NIVELES.length);

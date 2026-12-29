@@ -1,7 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { NivelApoyo } from '../../api/contratos';
 import { HUECOS_POR_MARCO, type Punto } from '../../juego/ayudas';
-import { type Balanza as Pesada, describir, type Explicacion, type Fase, inclinacion, numeroQueFalta, puntos } from '../../juego/balanza';
+import { type Balanza as Pesada, describir, type Explicacion, inclinacion, numeroQueFalta, puntos } from '../../juego/balanza';
+import type { Fase } from '../../juego/segundoIntento';
 import { MarcoDiez } from '../juego/MarcoDiez';
 import css from './Balanza.module.css';
 

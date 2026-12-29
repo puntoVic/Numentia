@@ -4,12 +4,13 @@ import { useMision } from '../../juego/useMision';
 import type { PartidaEnCurso } from '../../juego/usePartida';
 import { MISION } from '../../progreso/retos';
 import { EjercicioBalanza } from '../balanza/PantallaBalanza';
-import cssBalanza from '../balanza/PantallaBalanza.module.css';
 import { EjercicioDuelo } from '../duelo/PantallaDuelo';
 import cssDuelo from '../duelo/PantallaDuelo.module.css';
+import { EjercicioMaquina } from '../maquina/PantallaMaquina';
 import { EjercicioPuntos } from '../puntos/PantallaPuntos';
 import cssPuntos from '../puntos/PantallaPuntos.module.css';
 import { Cuenta } from './Cuenta';
+import juego from './PantallaJuego.module.css';
 import { Partida } from './Partida';
 
 interface Props {
@@ -17,7 +18,12 @@ interface Props {
   onTerminar: (respuestas: readonly Respuesta[]) => void;
 }
 
-const CLASES: Partial<Record<TipoReto, string>> = { PuntosRelampago: cssPuntos.cuerpo, Balanza: cssBalanza.cuerpo, Duelo: cssDuelo.cuerpo };
+const CLASES: Partial<Record<TipoReto, string>> = {
+  PuntosRelampago: cssPuntos.cuerpo,
+  Balanza: juego.tecladoEstrecho,
+  Duelo: cssDuelo.cuerpo,
+  Maquina: juego.tecladoEstrecho,
+};
 
 /** La misión de hoy: cada ejercicio, con la pantalla, el color y la ayuda del juego del que viene. */
 export function PantallaMision({ onSalir, onTerminar }: Props) {
@@ -46,6 +52,8 @@ function Ejercicio({ partida }: { partida: PartidaEnCurso }) {
       return <EjercicioBalanza key={numeroDeEjercicio(estado)} partida={partida} problema={actual} />;
     case 'Duelo':
       return <EjercicioDuelo key={numeroDeEjercicio(estado)} partida={partida} problema={actual} />;
+    case 'Maquina':
+      return <EjercicioMaquina key={numeroDeEjercicio(estado)} partida={partida} problema={actual} />;
     default:
       return <Cuenta partida={partida} espera="Preparando la misión" />;
   }

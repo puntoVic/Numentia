@@ -23,9 +23,6 @@ import { Seguir } from '../juego/Seguir';
 import { NubeDePuntos } from './NubeDePuntos';
 import css from './PantallaDuelo.module.css';
 
-/** Lo que tarda en verse la explicación. También evita que un doble toque se la salte. */
-const MIRAR_MS = 900;
-
 const LADOS = [IZQUIERDA, DERECHA] as const;
 const SIGNOS = { [IGUALES]: '=', [IZQUIERDA]: '>', [DERECHA]: '<' } as Record<number, string>;
 
@@ -113,7 +110,7 @@ export function EjercicioDuelo({ partida, problema }: { partida: PartidaEnCurso;
 
       <div className={css.pie}>
         {fallo ? (
-          <Seguir esperaMs={MIRAR_MS} onClick={partida.siguiente} />
+          <Seguir onClick={partida.siguiente} />
         ) : (
           puedenValerLoMismo(problema) && (
             <button

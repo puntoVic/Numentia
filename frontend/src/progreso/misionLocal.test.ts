@@ -62,7 +62,7 @@ describe('cuándo hay misión', () => {
 
     beforeEach(() => guardarProgreso('Dobles', { nivel: 3, recientes: [respuesta(900)] }));
 
-    it.each(['PuntosRelampago', 'Balanza', 'Duelo'] as const)('%s: con nueve respuestas no, con diez sí', (reto) => {
+    it.each(['PuntosRelampago', 'Balanza', 'Duelo', 'Maquina'] as const)('%s: con nueve respuestas no, con diez sí', (reto) => {
       guardarProgreso(reto, { nivel: 1, recientes: esperando(9) });
       expect([retosQueFaltan(), enLaMision()]).toEqual([1, ['Dobles']]);
 

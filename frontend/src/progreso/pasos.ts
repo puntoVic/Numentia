@@ -75,6 +75,14 @@ const IDEAS = {
     truco: 'No siempre hay que calcular: en 8 + 6 y 7 + 8, el 8 está en las dos, así que basta comparar 6 y 7.',
     casa: 'Con una baraja, cada uno voltea dos cartas y las suma. Se las lleva quien tenga más. Pregúntale cómo lo supo.',
   },
+  regla: {
+    truco: 'Comparar lo que entra con lo que sale: de 6 a 8 hay 2 más, y de 1 a 3 también. Entonces, suma 2.',
+    casa: 'Uno hace de máquina y piensa una regla, como «suma 2». El otro le dice números, oye lo que sale y la adivina. Luego se cambian.',
+  },
+  deshacer: {
+    truco: 'Volver hacia atrás: si la máquina suma 3 y salió 8, entró 8 − 3.',
+    casa: 'Uno piensa un número y dice solo el final: «Le sumé 3 y salió 8. ¿Cuál era?». El otro lo averigua. Luego se cambian.',
+  },
 } satisfies Record<string, Idea>;
 
 type Nivel = readonly [nombre: string, idea: keyof typeof IDEAS];
@@ -142,6 +150,13 @@ const NIVELES: Partial<Record<TipoReto, readonly [Nivel, Nivel, Nivel, Nivel, Ni
     ['Una suma y un número', 'alcanza'],
     ['Dos sumas', 'comparar'],
     ['Con restas', 'comparar'],
+  ],
+  Maquina: [
+    ['Suma o quita 1 o 2', 'regla'],
+    ['Suma o quita de 3 a 5', 'regla'],
+    ['Qué número entró', 'deshacer'],
+    ['Hasta 20', 'regla'],
+    ['Todo mezclado, y el doble', 'regla'],
   ],
 };
 
@@ -229,6 +244,8 @@ export function queEntrena(reto: TipoReto): string {
       return 'Que «=» quiere decir «lo mismo en los dos lados».';
     case 'Duelo':
       return 'Saber cuál vale más, sin calcular de más.';
+    case 'Maquina':
+      return 'Descubrir qué cambia siempre igual.';
     case 'SumasHasta':
       return sumarORestar(reto, ['Sumar sin pasar de 10.', 'Sumar pasando por el 10.', 'Sumar números grandes por partes.']);
     case 'RestasHasta':

@@ -31,6 +31,7 @@ public static class CatalogoHabilidades
         TipoReto.PuntosRelampago => Niveles("puntos", "hasta-5", "hasta-10", "dos-grupos", "faltan-para-10", "hasta-20"),
         TipoReto.Balanza => Niveles("balanza", "un-numero", "hasta-10", "llegar-a-10", "uno-mas-uno-menos", "hasta-20"),
         TipoReto.Duelo => Niveles("duelo", "puntos", "dos-cifras", "suma-y-numero", "dos-sumas", "con-restas"),
+        TipoReto.Maquina => Niveles("maquina", "cambia-1-o-2", "cambia-de-3-a-5", "que-entro", "hasta-20", "mezcla"),
         TipoReto.SumasHasta10 => Niveles("suma-10", "contar-1-o-2", "contar-hasta-3", "directa", "sumando-que-falta", "mezcla"),
         TipoReto.SumasHasta20 => Niveles("suma-20", "decena-y-unidades", "al-9", "al-8-o-9", "pasar-decena", "mezcla"),
         TipoReto.RestasHasta10 => Niveles("resta-10", "contar-1-o-2", "desde-10", "directa", "sustraendo-que-falta", "mezcla"),

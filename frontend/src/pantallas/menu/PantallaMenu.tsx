@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useEffect, useReducer } from 'react';
+import { Children, type CSSProperties, type ReactNode, useEffect, useReducer } from 'react';
 import type { TipoReto } from '../../api/contratos';
 import { nubes } from '../../juego/duelo';
 import { marcosDeEjemplo } from '../../juego/puntos';
@@ -14,6 +14,7 @@ import { PuntosNivel } from '../comun/PuntosNivel';
 import { NubeDePuntos } from '../duelo/NubeDePuntos';
 import { Planeta } from '../fugaz/Planeta';
 import { MarcoDiez } from '../juego/MarcoDiez';
+import { Robot } from '../maquina/Robot';
 import { Retrato } from '../ninos/Retrato';
 import css from './PantallaMenu.module.css';
 
@@ -44,28 +45,43 @@ export function PantallaMenu({ onMision, onElegir, onElegirRango, onFugaz, onAlb
         <BotonPadres onClick={onPadres} />
       </div>
 
-      <div className={css.rejilla}>
-        <TarjetaReto info={JUEGOS.AmigosDel10} reto="AmigosDel10" onClick={() => onElegir('AmigosDel10')} />
-        <TarjetaReto info={JUEGOS.Dobles} reto="Dobles" onClick={() => onElegir('Dobles')} />
-        <TarjetaReto info={JUEGOS.SumasHasta} reto={sumas} onClick={() => onElegirRango('SumasHasta')} />
-        <TarjetaReto info={JUEGOS.RestasHasta} reto={restas} onClick={() => onElegirRango('RestasHasta')} />
-        <TarjetaReto info={JUEGOS.PuntosRelampago} reto="PuntosRelampago" onClick={() => onElegir('PuntosRelampago')} />
-        <Tarjeta
-          info={JUEGO_FUGAZ}
-          ejemplo="3 … 7 … 5"
-          pie={
-            <>
-              <Planeta planeta={fugaz.velocidad} /> {fugaz.cantidad} números
-            </>
-          }
-          onClick={onFugaz}
-        />
-        <TarjetaReto info={JUEGOS.Balanza} reto="Balanza" onClick={() => onElegir('Balanza')} />
-        <TarjetaReto info={JUEGOS.Duelo} reto="Duelo" onClick={() => onElegir('Duelo')} />
+      <div className={css.grupos}>
+        <Grupo titulo="Calcula">
+          <TarjetaReto info={JUEGOS.AmigosDel10} reto="AmigosDel10" onClick={() => onElegir('AmigosDel10')} />
+          <TarjetaReto info={JUEGOS.Dobles} reto="Dobles" onClick={() => onElegir('Dobles')} />
+          <TarjetaReto info={JUEGOS.SumasHasta} reto={sumas} onClick={() => onElegirRango('SumasHasta')} />
+          <TarjetaReto info={JUEGOS.RestasHasta} reto={restas} onClick={() => onElegirRango('RestasHasta')} />
+          <Tarjeta
+            info={JUEGO_FUGAZ}
+            ejemplo="3 … 7 … 5"
+            pie={
+              <>
+                <Planeta planeta={fugaz.velocidad} /> {fugaz.cantidad} números
+              </>
+            }
+            onClick={onFugaz}
+          />
+        </Grupo>
+        <Grupo titulo="Observa y descubre">
+          <TarjetaReto info={JUEGOS.PuntosRelampago} reto="PuntosRelampago" onClick={() => onElegir('PuntosRelampago')} />
+          <TarjetaReto info={JUEGOS.Balanza} reto="Balanza" onClick={() => onElegir('Balanza')} />
+          <TarjetaReto info={JUEGOS.Duelo} reto="Duelo" onClick={() => onElegir('Duelo')} />
+          <TarjetaReto info={JUEGOS.Maquina} reto="Maquina" onClick={() => onElegir('Maquina')} />
+        </Grupo>
       </div>
     </main>
   );
 }
+
+/** Una fila de juegos parecidos. Con más de cinco, las tarjetas serían demasiado estrechas. */
+const Grupo = ({ titulo, children }: { titulo: string; children: ReactNode }) => (
+  <section className={css.grupo}>
+    <h2>{titulo}</h2>
+    <div className={css.fila} style={{ '--cuantos': Children.count(children) } as CSSProperties}>
+      {children}
+    </div>
+  </section>
+);
 
 /** Si la tablet se quedó en el menú desde ayer, al encenderla ya toca otra misión. */
 function useAlVolver() {
@@ -131,8 +147,18 @@ function TarjetaReto({ info, reto, onClick }: { info: InfoJuego; reto: TipoReto;
 }
 
 /** Lo que en el juego se ve dibujado, dibujado también aquí. */
-const dibujoDe = (reto: TipoReto, nivel: number): ReactNode =>
-  reto === 'PuntosRelampago' ? <EjemploPuntos nivel={nivel} /> : reto === 'Duelo' && nivel === 1 ? <EjemploNubes /> : null;
+function dibujoDe(reto: TipoReto, nivel: number): ReactNode {
+  switch (reto) {
+    case 'PuntosRelampago':
+      return <EjemploPuntos nivel={nivel} />;
+    case 'Duelo':
+      return nivel === 1 ? <EjemploNubes /> : null;
+    case 'Maquina':
+      return <EjemploMaquina nivel={nivel} />;
+    default:
+      return null;
+  }
+}
 
 const NUBES = nubes([
   { a: 5, operador: 'Suma', b: 0 },
@@ -152,6 +178,16 @@ const EjemploPuntos = ({ nivel }: { nivel: number }) => (
     ))}
   </span>
 );
+
+/** «3 → 5», con la máquina en el lugar de la flecha. */
+function EjemploMaquina({ nivel }: { nivel: number }) {
+  const [entra, sale] = ejemploDe('Maquina', nivel).split(' → ');
+  return (
+    <span className={`${css.dibujo} ${css.robot}`} aria-hidden="true">
+      {entra} <Robot /> {sale}
+    </span>
+  );
+}
 
 /** No es un juego: arriba y en color de noche, para que no se confunda con ellos. En el móvil queda solo el dibujo. */
 function BotonAlbum({ onClick }: { onClick: () => void }) {

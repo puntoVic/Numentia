@@ -82,6 +82,11 @@
   min-height: 0;
 }
 
+/* La balanza y la máquina necesitan más sitio que una cuenta. */
+.tecladoEstrecho {
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 32%);
+}
+
 /* Nada se encoge para caber: un texto encogido queda tapado por lo que tiene debajo. */
 :where(.zonaProblema) > * {
   flex: none;
@@ -278,6 +283,10 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) minmax(0, 44%);
     gap: 2.2dvh;
+  }
+
+  .tecladoEstrecho {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 40%);
   }
 
   .teclado {

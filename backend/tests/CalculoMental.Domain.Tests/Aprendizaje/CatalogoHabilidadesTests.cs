@@ -25,6 +25,7 @@ public sealed class CatalogoHabilidadesTests
     [InlineData(TipoReto.PuntosRelampago, TipoReto.AmigosDel10, false)]
     [InlineData(TipoReto.Balanza, TipoReto.SumasHasta20, false)]
     [InlineData(TipoReto.Duelo, TipoReto.Balanza, false)]
+    [InlineData(TipoReto.Maquina, TipoReto.SumasHasta20, false)]
     public void Solo_los_rangos_parecidos_comparten_habilidad(TipoReto uno, TipoReto otro, bool comparten)
     {
         var nivel = new NivelDificultad(3);
@@ -37,6 +38,8 @@ public sealed class CatalogoHabilidadesTests
     [InlineData(TipoReto.Dobles, 6, Operador.Suma, 6, Estrategia.Dobles)]
     [InlineData(TipoReto.Dobles, 7, Operador.Suma, 6, Estrategia.CasiDobles)]
     [InlineData(TipoReto.PuntosRelampago, 5, Operador.Suma, 3, Estrategia.Subitizacion)]
+    [InlineData(TipoReto.Maquina, 6, Operador.Suma, 2, Estrategia.DescubrirRegla)]
+    [InlineData(TipoReto.Maquina, 6, Operador.Suma, 6, Estrategia.Dobles)]
     [InlineData(TipoReto.SumasHasta10, 5, Operador.Suma, 3, Estrategia.CalculoDirecto)]
     [InlineData(TipoReto.SumasHasta20, 10, Operador.Suma, 4, Estrategia.CalculoDirecto)]
     [InlineData(TipoReto.SumasHasta20, 8, Operador.Suma, 5, Estrategia.PasarPorLaDecena)]

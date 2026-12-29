@@ -1,0 +1,74 @@
+/* Cada casilla mide como mucho 74 px. En pantallas bajas manda el alto. */
+.fila {
+  width: min(100%, calc(var(--casillas) * 74px), calc(var(--casillas) * 12.5cqh));
+  overflow: visible;
+  font-weight: 700;
+}
+
+.fila text {
+  text-anchor: middle;
+}
+
+.casilla,
+.salida,
+.llegada {
+  --relleno: #fff;
+  --borde-casilla: var(--color);
+  --letra: var(--tinta);
+  font-size: 20px;
+}
+
+.salida {
+  --relleno: var(--color);
+  --letra: #fff;
+}
+
+.llegada {
+  --relleno: var(--acierto);
+  --borde-casilla: var(--acierto);
+  --letra: #fff;
+}
+
+.fila rect {
+  fill: var(--relleno);
+  stroke: var(--borde-casilla);
+  stroke-width: 2;
+}
+
+.fila g text {
+  fill: var(--letra);
+}
+
+.salto {
+  --letra: var(--fallo);
+}
+
+.salto path {
+  fill: none;
+  stroke: var(--fallo);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dosFilas {
+  display: grid;
+  gap: 1.2cqh;
+  font-size: min(8cqh, 6.6cqw);
+}
+
+.dosFilas div {
+  display: flex;
+  gap: 0.28em;
+}
+
+.dosFilas span {
+  width: 1em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color);
+}
+
+.dosFilas div + div span {
+  background: var(--oro);
+}

@@ -23,7 +23,7 @@
   gap: 2.4dvh 2vw;
 }
 
-/* Tumbada y con sitio: las diez familias en cuatro filas, de tres, tres, dos y dos. Más juntas, los nombres no se leerían. */
+/* Tumbada y con sitio: las once familias en cuatro filas, tres de tres y una de dos. Más juntas, los nombres no se leerían. */
 @media (orientation: landscape) and (min-height: 560px) {
   .pantalla {
     grid-template-rows: auto minmax(min-content, 1fr);
@@ -52,7 +52,7 @@
     padding: 0.8dvh 8px 1dvh;
   }
 
-  .familias .familia:nth-last-child(-n + 4) {
+  .familias .familia:nth-last-child(-n + 2) {
     grid-column: span 3;
   }
 
