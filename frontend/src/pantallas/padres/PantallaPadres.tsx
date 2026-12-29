@@ -1,4 +1,5 @@
 import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { diasSinCopia, nadieHaTerminado } from '../../progreso/copiaLocal';
 import { leerDiario } from '../../progreso/diarioLocal';
 import { mirando } from '../../progreso/ninosLocal';
 import { leerDominio, leerProgreso, leerRango } from '../../progreso/progresoLocal';
@@ -47,27 +48,36 @@ interface Props {
   nino: number;
   /** Para pasar de un niño a otro. */
   fichas: ReactNode;
+  onCopia: () => void;
   onSalir: () => void;
 }
 
 /** Para adultos: si juega, qué le cuesta y qué se puede hacer en casa. Sin notas, sin porcentajes y sin tiempos. */
-export function PantallaPadres({ nino, fichas, onSalir }: Props) {
+export function PantallaPadres({ nino, fichas, onCopia, onSalir }: Props) {
   const [resumen] = useState(() => mirando(nino, leerResumen));
   const [abierto, setAbierto] = useState<FilaJuego | null>(null);
 
   if (resumen === null) {
     return (
-      <Marco fichas={fichas} onSalir={onSalir}>
+      <Marco fichas={fichas} onCopia={onCopia} onSalir={onSalir}>
         <section className={`${css.tarjeta} ${css.vacio}`}>
           <h2>Todavía no hay nada que contar</h2>
           <p>Cuando juegue una partida, aquí verás qué le sale, qué está practicando y cómo ayudar en casa.</p>
+          {nadieHaTerminado() && (
+            <p className={css.otroDispositivo}>
+              ¿Ya jugaba en otro dispositivo?{' '}
+              <button className={css.copia} onClick={onCopia}>
+                Recuperar una copia
+              </button>
+            </p>
+          )}
         </section>
       </Marco>
     );
   }
 
   return (
-    <Marco fichas={fichas} onSalir={onSalir}>
+    <Marco fichas={fichas} onCopia={onCopia} onSalir={onSalir}>
       <div className={css.columnas}>
         <div className={css.columna}>
           <Semana {...resumen.semana} />
@@ -116,7 +126,10 @@ export function PantallaPadres({ nino, fichas, onSalir }: Props) {
             </span>
           </div>
           <p className={css.nota}>
-            Es lo que calcula el juego con sus respuestas: no es una nota ni un examen. Solo se guarda en este dispositivo.
+            Es lo que calcula el juego con sus respuestas: no es una nota ni un examen. Solo se guarda en este dispositivo.{' '}
+            <button className={css.copia} onClick={onCopia}>
+              Copia de seguridad
+            </button>
           </p>
         </section>
       </div>
@@ -126,15 +139,30 @@ export function PantallaPadres({ nino, fichas, onSalir }: Props) {
   );
 }
 
-const Marco = ({ fichas, onSalir, children }: { fichas: ReactNode; onSalir: () => void; children: ReactNode }) => (
-  <main className={css.pantalla} style={conColor('var(--tinta)')}>
-    <div className={css.arriba}>
-      <Cabecera onSalir={onSalir}>Cómo va</Cabecera>
-      {fichas}
-    </div>
-    {children}
-  </main>
-);
+const Marco = ({ fichas, onCopia, onSalir, children }: Omit<Props, 'nino'> & { children: ReactNode }) => {
+  const sinCopia = diasSinCopia();
+  return (
+    <main className={css.pantalla} style={conColor('var(--tinta)')}>
+      <div className={css.arriba}>
+        <div className={css.quien}>
+          <Cabecera onSalir={onSalir}>Cómo va</Cabecera>
+          {fichas}
+        </div>
+        {sinCopia !== null && (
+          <p className={css.sinCopia}>
+            <span>
+              Hay <strong>{sinCopia} días de juego</strong> que no están en ninguna copia. Si este dispositivo se rompe, se pierden.
+            </span>
+            <button className={css.copia} onClick={onCopia}>
+              Hacer una copia
+            </button>
+          </p>
+        )}
+      </div>
+      {children}
+    </main>
+  );
+};
 
 function Semana({ dias, ejercicios, aciertos }: ResumenPadres['semana']) {
   const textos = { jugo: 'jugó', no: 'no jugó', falta: 'por venir' };

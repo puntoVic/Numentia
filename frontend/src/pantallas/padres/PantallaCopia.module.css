@@ -1,0 +1,136 @@
+/* La lee un adulto: letra de texto normal, y se desplaza si no cabe. */
+.pantalla {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-rows: auto minmax(min-content, 1fr);
+  gap: 2dvh;
+  padding: 2dvh clamp(14px, 3vw, 40px) 3dvh;
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.pantalla :is(h2, p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.titulo {
+  margin: 0;
+  text-align: center;
+  font-size: min(clamp(26px, 7dvh, 48px), 8vw);
+  line-height: 1.2;
+}
+
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 22px;
+  width: min(1040px, 100%);
+  margin: 0 auto;
+  place-content: start stretch;
+  align-items: start;
+}
+
+.tarjeta {
+  display: grid;
+  gap: 12px;
+  padding: 16px 22px 20px;
+  border-radius: 24px;
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+
+.tarjeta h2 {
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.una {
+  grid-template-columns: minmax(0, 1fr);
+  width: min(560px, 100%);
+}
+
+.decidir {
+  grid-column: 1 / -1;
+  width: min(560px, 100%);
+  margin: 0 auto;
+}
+
+.boton {
+  min-height: 56px;
+  padding: 8px 20px;
+  border-radius: 22px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  background: var(--fondo);
+}
+
+.boton small {
+  display: block;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.principal {
+  color: #fff;
+  background: var(--acierto);
+}
+
+.nota {
+  font-size: 16px;
+  color: var(--tinta-suave);
+}
+
+.pantalla :is(.bien, .problema) {
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 16px;
+}
+
+.bien {
+  background: var(--acierto-suave);
+}
+
+.problema {
+  background: var(--fallo-suave);
+}
+
+.antes {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 2px solid var(--fondo);
+  font-size: 16px;
+}
+
+.ninos li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 0;
+}
+
+.ninos svg {
+  flex: none;
+  font-size: 44px;
+}
+
+.ninos strong {
+  display: block;
+  line-height: 1.1;
+}
+
+@media (orientation: portrait), (max-width: 700px) {
+  .tarjetas {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(620px, 100%);
+  }
+
+  .decidir {
+    width: 100%;
+  }
+}

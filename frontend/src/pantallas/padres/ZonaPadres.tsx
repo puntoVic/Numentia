@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { anadirNino, cambiarDibujo, type Dibujo, leerNinos, type Nino, NOMBRES, quienJuega, quitarNino } from '../../progreso/ninosLocal';
 import { PantallaDibujo } from '../ninos/PantallaDibujo';
 import { FichasNinos } from './FichasNinos';
+import { PantallaCopia } from './PantallaCopia';
 import { PantallaNinos } from './PantallaNinos';
 import { PantallaPadres } from './PantallaPadres';
 import { PuertaPadres } from './PuertaPadres';
@@ -9,6 +10,7 @@ import { PuertaPadres } from './PuertaPadres';
 type Vista =
   | { tipo: 'puerta' }
   | { tipo: 'comoVa' }
+  | { tipo: 'copia' }
   | { tipo: 'ninos' }
   | { tipo: 'dibujo'; de: Nino | 'quienYaJugaba' | 'quienEmpieza' }
   | { tipo: 'quitar'; nino: Nino };
@@ -19,17 +21,18 @@ interface Props {
   onSalir: () => void;
 }
 
-/** Detrás del número escrito con palabras: cómo va cada niño, y quiénes juegan en esta tablet. */
+/** Detrás del número escrito con palabras: cómo va cada niño, quiénes juegan aquí y la copia de seguridad. */
 export function ZonaPadres({ onVolver, onSalir }: Props) {
   const [vista, setVista] = useState<Vista>({ tipo: 'puerta' });
   const [visto, setVisto] = useState(() => quienJuega().id);
   const ninos = leerNinos();
   const nino = ninos.find((n) => n.id === visto) ?? ninos[0]!;
+  const verComoVa = () => setVista({ tipo: 'comoVa' });
   const verNinos = () => setVista({ tipo: 'ninos' });
 
   switch (vista.tipo) {
     case 'puerta':
-      return <PuertaPadres onEntrar={() => setVista({ tipo: 'comoVa' })} onSalir={onVolver} />;
+      return <PuertaPadres onEntrar={verComoVa} onSalir={onVolver} />;
 
     case 'comoVa':
       return (
@@ -37,9 +40,13 @@ export function ZonaPadres({ onVolver, onSalir }: Props) {
           key={nino.id}
           nino={nino.id}
           fichas={<FichasNinos ninos={ninos} visto={nino.id} onVer={setVisto} onGestionar={verNinos} />}
+          onCopia={() => setVista({ tipo: 'copia' })}
           onSalir={onSalir}
         />
       );
+
+    case 'copia':
+      return <PantallaCopia onVolver={verComoVa} onRecuperada={onSalir} />;
 
     case 'ninos':
       return (
@@ -48,7 +55,7 @@ export function ZonaPadres({ onVolver, onSalir }: Props) {
           onDibujo={(de) => setVista({ tipo: 'dibujo', de })}
           onQuitar={(quien) => setVista({ tipo: 'quitar', nino: quien })}
           onAnadir={() => setVista({ tipo: 'dibujo', de: ninos.length === 1 ? 'quienYaJugaba' : 'quienEmpieza' })}
-          onSalir={() => setVista({ tipo: 'comoVa' })}
+          onSalir={verComoVa}
         />
       );
 
