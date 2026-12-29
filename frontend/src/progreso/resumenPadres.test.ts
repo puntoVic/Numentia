@@ -170,6 +170,7 @@ describe('qué le va saliendo', () => {
       'Puntos relámpago',
       'La balanza',
       'Duelo de cantidades',
+      'La máquina misteriosa',
     ]);
     expect(new Set(juegos.flatMap((f) => f.pasos.map((p) => p.estado)))).toEqual(new Set(['descubrir']));
   });

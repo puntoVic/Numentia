@@ -25,6 +25,9 @@ export type IdPegatina =
   | 'osaMenor'
   | 'osaMayor'
   | 'giganteRoja'
+  | 'antena'
+  | 'vehiculoLunar'
+  | 'robot'
   | 'estrellaFugaz'
   | 'venus'
   | 'tierra'
@@ -125,6 +128,15 @@ export const ALBUM: readonly FamiliaPegatinas[] = [
       ['osaMenor', 'Osa Menor', 2],
       ['osaMayor', 'Osa Mayor', 3],
       ['giganteRoja', 'Gigante roja', 5],
+    ]),
+  },
+  {
+    titulo: JUEGOS.Maquina.titulo,
+    color: JUEGOS.Maquina.color,
+    pegatinas: porNivel('Maquina', [
+      ['antena', 'Antena', 2],
+      ['vehiculoLunar', 'Vehículo lunar', 3],
+      ['robot', 'Robot', 5],
     ]),
   },
   {

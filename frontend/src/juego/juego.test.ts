@@ -145,7 +145,7 @@ describe('avance tras responder', () => {
     expect(pausaAntesDeSeguir('ninguno')).toBeNull();
   });
 
-  it.each(['Balanza', 'Duelo'] as const)('en %s la pausa es más larga: hay algo que mirar', (reto) => {
+  it.each(['Balanza', 'Duelo', 'Maquina'] as const)('en %s la pausa es más larga: hay algo que mirar', (reto) => {
     expect(pausaAntesDeSeguir('acierto', reto)).toBeGreaterThan(pausaAntesDeSeguir('acierto', 'Dobles')!);
     expect(pausaAntesDeSeguir('fallo', reto)).toBeNull();
   });

@@ -16,6 +16,7 @@ export const GRUPOS: Record<TipoReto, readonly [string, Pasos]> = {
   PuntosRelampago: ['puntos', ['hasta-5', 'hasta-10', 'dos-grupos', 'faltan-para-10', 'hasta-20']],
   Balanza: ['balanza', ['un-numero', 'hasta-10', 'llegar-a-10', 'uno-mas-uno-menos', 'hasta-20']],
   Duelo: ['duelo', ['puntos', 'dos-cifras', 'suma-y-numero', 'dos-sumas', 'con-restas']],
+  Maquina: ['maquina', ['cambia-1-o-2', 'cambia-de-3-a-5', 'que-entro', 'hasta-20', 'mezcla']],
   SumasHasta10: ['suma-10', ['contar-1-o-2', 'contar-hasta-3', 'directa', 'sumando-que-falta', 'mezcla']],
   SumasHasta20: ['suma-20', ['decena-y-unidades', 'al-9', 'al-8-o-9', 'pasar-decena', 'mezcla']],
   RestasHasta10: ['resta-10', ['contar-1-o-2', 'desde-10', 'directa', 'sustraendo-que-falta', 'mezcla']],

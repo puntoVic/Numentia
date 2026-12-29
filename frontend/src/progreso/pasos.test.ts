@@ -61,6 +61,7 @@ it('los títulos dicen hasta qué número', () => {
   expect(tituloDe('SumasHasta50')).toBe('Sumas hasta 50');
   expect(tituloDe('Balanza')).toBe('La balanza');
   expect(tituloDe('Duelo')).toBe('Duelo de cantidades');
+  expect(tituloDe('Maquina')).toBe('La máquina misteriosa');
   expect(queEntrena('RestasHasta20')).toBe('Quitar bajando de 10.');
   expect(queEntrena('SumasHasta200')).toBe('Sumar números grandes por partes.');
 });

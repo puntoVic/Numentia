@@ -35,17 +35,15 @@ export type Feedback = 'ninguno' | 'acierto' | 'fallo';
 
 export const PAUSA_TRAS_ACIERTO_MS = 800;
 
-/** Donde hay algo que mirar tras acertar: cómo se nivelan los platos, o cuánto valía cada carta. */
-export const PAUSA_PARA_MIRAR_MS = 1500;
-
-const CON_ALGO_QUE_MIRAR: readonly (TipoReto | undefined)[] = ['Balanza', 'Duelo'];
+/** Donde hay algo que mirar tras acertar: cómo se nivelan los platos, cuánto valía cada carta o qué hacía la máquina. */
+const PAUSAS_PARA_MIRAR_MS: Partial<Record<TipoReto, number>> = { Balanza: 1500, Duelo: 1500, Maquina: 1900 };
 
 /**
  * Tras un acierto se sigue solo, tras una pausa breve. Tras un fallo no hay prisa: se espera
  * a que el niño mire la ayuda visual y pulse «Seguir» (devuelve null).
  */
 export const pausaAntesDeSeguir = (feedback: Feedback, reto?: TipoReto): number | null =>
-  feedback !== 'acierto' ? null : CON_ALGO_QUE_MIRAR.includes(reto) ? PAUSA_PARA_MIRAR_MS : PAUSA_TRAS_ACIERTO_MS;
+  feedback !== 'acierto' ? null : ((reto && PAUSAS_PARA_MIRAR_MS[reto]) ?? PAUSA_TRAS_ACIERTO_MS);
 
 export interface Respuesta {
   problema: ProblemaEnCola;

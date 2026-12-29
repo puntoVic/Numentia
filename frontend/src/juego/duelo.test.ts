@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Problema } from '../api/contratos';
-import { type Carta, cartasDe, explicar, IGUALES, IZQUIERDA, DERECHA, nubes, puedenValerLoMismo, textoDe, type Tira, tiras, valor } from './duelo';
+import { type Carta, cartasDe, explicar, IGUALES, IZQUIERDA, DERECHA, nubes, puedenValerLoMismo, RADIO_PUNTO, textoDe, type Tira, tiras, valor } from './duelo';
 
 const carta = (texto: string): Carta => {
   const [a = 0, b = 0] = texto.split(/ [+−] /).map(Number);
@@ -43,11 +43,11 @@ describe('las nubes de puntos', () => {
 
   it('no falta ninguno, no se tocan y no se salen del círculo', () => {
     for (const duelo of todas) {
-      nubes(duelo).forEach(({ radio, puntos }, i) => {
+      nubes(duelo).forEach((puntos, i) => {
         expect(puntos).toHaveLength(duelo[i]!.a);
         for (const [n, [x, y]] of puntos.entries()) {
-          expect(Math.hypot(x - 50, y - 50) + radio).toBeLessThanOrEqual(50);
-          expect(puntos.slice(n + 1).every(([px, py]) => Math.hypot(px - x, py - y) > 2 * radio)).toBe(true);
+          expect(Math.hypot(x - 50, y - 50) + RADIO_PUNTO).toBeLessThanOrEqual(50);
+          expect(puntos.slice(n + 1).every(([px, py]) => Math.hypot(px - x, py - y) > 2 * RADIO_PUNTO)).toBe(true);
         }
       });
     }
@@ -56,20 +56,7 @@ describe('las nubes de puntos', () => {
   it('los mismos números se dibujan siempre igual, y en cada lado de una manera', () => {
     expect(nubes([carta('8'), carta('14')])).toEqual(nubes([carta('8'), carta('14')]));
     const [una, otra] = nubes([carta('8'), carta('8')]);
-    expect(una.puntos).not.toEqual(otra.puntos);
-  });
-
-  it('la mitad de las veces, los puntos son más grandes donde hay menos, con la misma tinta en las dos', () => {
-    const conTruco = todas.filter((duelo) => {
-      const [una, otra] = nubes(duelo);
-      if (una.radio === otra.radio) {
-        return false;
-      }
-      expect(una.radio > otra.radio).toBe(duelo[0].a < duelo[1].a);
-      expect(una.radio ** 2 * duelo[0].a).toBeCloseTo(otra.radio ** 2 * duelo[1].a);
-      return true;
-    });
-    expect(conTruco.length / todas.length).toBeCloseTo(0.5, 1);
+    expect(una).not.toEqual(otra);
   });
 });
 

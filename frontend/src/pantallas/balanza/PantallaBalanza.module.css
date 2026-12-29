@@ -27,19 +27,6 @@
   gap: 1dvh 24px;
 }
 
-/* El teclado, algo más estrecho que en los demás juegos: la balanza necesita el ancho. */
-@media (orientation: landscape) {
-  section.cuerpo {
-    grid-template-columns: minmax(0, 1fr) minmax(250px, 32%);
-  }
-}
-
-@media (orientation: portrait) {
-  section.cuerpo {
-    grid-template-rows: minmax(0, 1fr) minmax(0, 40%);
-  }
-}
-
 @media (max-width: 480px) {
   .zona {
     padding: 1dvh 6px;

@@ -57,6 +57,7 @@ public sealed class MotorProblemas
         new PuntosRelampagoGenerador(),
         new BalanzaGenerador(),
         new DueloGenerador(),
+        new MaquinaGenerador(),
     ]);
 
     public int NumeroMayor(TipoReto reto) => Generador(reto).NumeroMayor;
@@ -81,16 +82,14 @@ public sealed class MotorProblemas
         }
 
         var generador = Generador(reto);
-        var vistos = new HashSet<HuellaProblema>(evitar ?? []);
-        HuellaProblema? anterior = evitar is { Count: > 0 } ? evitar[^1] : null;
+        var anteriores = new List<HuellaProblema>(evitar ?? []);
 
         var lote = new List<Problema>(cantidad);
         for (var i = 0; i < cantidad; i++)
         {
-            var problema = SiguienteSinRepetir(generador, nivel, azar, vistos, anterior);
+            var problema = SiguienteSinRepetir(generador, nivel, azar, anteriores);
             lote.Add(problema);
-            vistos.Add(problema.Huella);
-            anterior = problema.Huella;
+            anteriores.Add(problema.Huella);
         }
 
         return lote;
@@ -103,27 +102,28 @@ public sealed class MotorProblemas
 
     /// <summary>
     /// Evita lo ya visto, dentro del lote o antes. En niveles con pocos hechos posibles
-    /// (p. ej. dobles hasta 5) se acaba repitiendo, pero nunca dos veces seguidas.
+    /// (p. ej. dobles hasta 5) se acaba repitiendo, pero nunca dos veces seguidas ni saltándose el reparto del reto.
     /// </summary>
     private static Problema SiguienteSinRepetir(
         IGeneradorReto generador,
         NivelDificultad nivel,
         Random azar,
-        HashSet<HuellaProblema> vistos,
-        HuellaProblema? anterior)
+        List<HuellaProblema> anteriores)
     {
         var candidato = generador.Generar(nivel, azar);
 
-        for (var i = 0; i < ReintentosAntiRepeticion && vistos.Contains(candidato.Huella); i++)
+        for (var i = 0; i < ReintentosAntiRepeticion && (anteriores.Contains(candidato.Huella) || !Encaja()); i++)
         {
             candidato = generador.Generar(nivel, azar);
         }
 
-        for (var i = 0; i < ReintentosAntiRepeticion && candidato.Huella == anterior; i++)
+        for (var i = 0; i < ReintentosAntiRepeticion && (candidato.Huella == anteriores.LastOrDefault() || !Encaja()); i++)
         {
             candidato = generador.Generar(nivel, azar);
         }
 
         return candidato;
+
+        bool Encaja() => generador.Encaja(candidato.Huella, anteriores);
     }
 }

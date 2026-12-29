@@ -12,4 +12,5 @@ public enum Estrategia
     DescomponerPorPartes, // 67 + 25 = 67 + 20 + 5
     Compensacion,         // 8 + 5 = 10 + 3: lo que gana uno lo pierde el otro
     Comparacion,          // 8 + 6 o 7 + 8: el 8 empata, y 7 es más que 6
+    DescubrirRegla,       // 6 → 8 y 1 → 3: suma 2
 }

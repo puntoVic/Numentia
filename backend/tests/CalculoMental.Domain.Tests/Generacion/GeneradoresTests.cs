@@ -133,6 +133,55 @@ public sealed class GeneradoresTests
     }
 
     [Theory]
+    [InlineData(1, 32)]
+    [InlineData(2, 33)]
+    [InlineData(3, 45)]
+    [InlineData(4, 99)]
+    [InlineData(5, 185)]
+    public void La_maquina_usa_todos_los_ejercicios_de_cada_nivel(int valorNivel, int ejercicios)
+    {
+        var azar = new Random(valorNivel);
+        var nivel = new NivelDificultad(valorNivel);
+        var generador = new MaquinaGenerador();
+
+        Assert.Equal(ejercicios, Enumerable.Range(0, 20_000).Select(_ => generador.Generar(nivel, azar).Huella).Distinct().Count());
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    public void En_la_maquina_no_se_encadenan_aciertos_sumando_siempre(int valorNivel)
+    {
+        var azar = new Random(valorNivel);
+        var nivel = new NivelDificultad(valorNivel);
+
+        for (var partida = 0; partida < 500; partida++)
+        {
+            // Como lo pide la app: en lotes, cada uno con lo que ya ha salido.
+            var salieron = new List<Problema>();
+            foreach (var cantidad in new[] { 4, 4, 2 })
+            {
+                salieron.AddRange(Motor.GenerarLote(TipoReto.Maquina, nivel, cantidad, azar, [.. salieron.Select(p => p.Huella)]));
+            }
+
+            var suben = salieron.Select(p => p.RespuestaCorrecta > (p.Incognita == Incognita.Resultado ? p.A : p.Resultado)).ToList();
+            Assert.All(Enumerable.Range(0, 6), i => Assert.InRange(suben.Skip(i).Take(5).Count(sube => sube), 2, 3));
+            Assert.All(Enumerable.Range(0, 8), i => Assert.InRange(suben.Skip(i).Take(3).Count(sube => sube), 1, 2));
+        }
+    }
+
+    [Fact]
+    public void Uno_de_cada_cuatro_ejercicios_del_ultimo_nivel_de_la_maquina_es_el_doble()
+    {
+        var problemas = Generar(TipoReto.Maquina, new NivelDificultad(NivelDificultad.Maximo));
+
+        Assert.InRange((double)problemas.Count(p => p.A == p.B) / problemas.Count, 0.18, 0.30);
+    }
+
+    [Theory]
     [InlineData("Sumas")]
     [InlineData("Restas")]
     public void Sumas_y_restas_ofrecen_los_mismos_rangos(string operacion)
@@ -204,6 +253,8 @@ public sealed class GeneradoresTests
 
             TipoReto.Duelo => CumpleReglasDeDuelo(p),
 
+            TipoReto.Maquina => CumpleReglasDeMaquina(p),
+
             _ => CumpleReglasDeRango(reto, p),
         };
     }
@@ -231,6 +282,28 @@ public sealed class GeneradoresTests
                 5 => p.Resultado is >= 11 and <= 20 && visible != otro.A && visible != otro.B,           // nunca se copia
                 _ => false,
             };
+    }
+
+    private static bool CumpleReglasDeMaquina(Problema p)
+    {
+        var (menor, mayor) = (Math.Min(p.A, p.Resultado), Math.Max(p.A, p.Resultado));
+        var hasta10 = menor >= 1 && mayor <= 10;
+        var hasta20 = menor >= 1 && mayor is > 10 and <= 20;
+        var preguntaQueSale = p.Incognita == Incognita.Resultado;
+
+        if (p.A == p.B)
+        {
+            return p.Nivel.Valor == 5 && p.Operador == Operador.Suma && preguntaQueSale && p.A is >= 1 and <= 10;
+        }
+
+        return p.OtroLado is null && p.Nivel.Valor switch
+        {
+            1 => hasta10 && preguntaQueSale && p.B is 1 or 2,
+            2 => hasta10 && preguntaQueSale && p.B is >= 3 and <= 5,
+            3 => hasta10 && p.Incognita == Incognita.PrimerTermino && p.B is >= 1 and <= 3,
+            4 => hasta20 && preguntaQueSale && p.B is (>= 2 and <= 5) or 10,
+            _ => hasta20 && (preguntaQueSale ? p.B is >= 6 and <= 9 : p.Incognita == Incognita.PrimerTermino && p.B is (>= 2 and <= 5) or 10),
+        };
     }
 
     private static bool CumpleReglasDeDuelo(Problema p)

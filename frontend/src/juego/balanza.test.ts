@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Incognita, Problema } from '../api/contratos';
 import type { Punto } from './ayudas';
-import { describir, explicar, faseDe, inclinacion, montar, numeroQueFalta, platoCompleto } from './balanza';
+import { describir, explicar, inclinacion, montar, numeroQueFalta, platoCompleto } from './balanza';
 
 /** «8 + 5 = 10 + ?» → el problema que manda el motor. */
 function problema(texto: string, respuesta: number, nivel = 3): Problema {
@@ -91,14 +91,6 @@ describe('la explicación', () => {
       }
     }
   });
-});
-
-it('solo hay un segundo intento, y solo si falla el primero', () => {
-  expect(faseDe('ninguno', null, 3)).toBe('pregunta');
-  expect(faseDe('acierto', null, 3)).toBe('acierto');
-  expect(faseDe('fallo', null, 3)).toBe('otraVez');
-  expect(faseDe('fallo', 3, 3)).toBe('acierto');
-  expect(faseDe('fallo', 4, 3)).toBe('ayuda');
 });
 
 it('se puede leer sin verla', () => {

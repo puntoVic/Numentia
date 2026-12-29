@@ -39,40 +39,30 @@ export const textoDe = ({ a, operador, b }: Carta): string => (b === 0 ? `${a}` 
 
 // ── Los puntos del nivel 1 ──
 
-/** En un círculo de radio 50 centrado en (50, 50). */
-export interface Nube {
-  radio: number;
-  puntos: readonly (readonly [x: number, y: number])[];
-}
+/** El centro de cada punto, en un círculo de radio 50 centrado en (50, 50). */
+export type Nube = readonly (readonly [x: number, y: number])[];
 
-const RADIO = 5.4;
+/** El mismo en las dos cartas y en todos los ejercicios: si cambiara, el tamaño diría dónde hay más. */
+export const RADIO_PUNTO = 5.4;
 
-/**
- * Las dos nubes. La mitad de las veces, los puntos son más grandes donde hay menos: así, donde hay más tinta no
- * es donde hay más puntos. Los mismos números se dibujan siempre igual.
- */
-export function nubes([una, otra]: Duelo): readonly [Nube, Nube] {
-  const [pocos, muchos] = una.a < otra.a ? [una.a, otra.a] : [otra.a, una.a];
-  const conTruco = (una.a + otra.a) % 2 === 0;
-  const radio = (cuantos: number) => (conTruco && cuantos === pocos ? RADIO * Math.sqrt(muchos / pocos) : RADIO);
-  return [repartir(una.a, radio(una.a), una.a * 31), repartir(otra.a, radio(otra.a), otra.a * 31 + 1)];
-}
+/** Las dos nubes. Los mismos números se dibujan siempre igual. */
+export const nubes = ([una, otra]: Duelo): readonly [Nube, Nube] => [repartir(una.a, una.a * 31), repartir(otra.a, otra.a * 31 + 1)];
 
 /** Al azar, sin que se toquen. Si no caben, se prueba otra vez con menos sitio entre ellos. */
-export function repartir(cuantos: number, radio: number, semilla: number): Nube {
+function repartir(cuantos: number, semilla: number): Nube {
   const azar = generador(semilla);
-  for (let hueco = radio * 0.75; ; hueco *= 0.93) {
+  for (let hueco = RADIO_PUNTO * 0.75; ; hueco *= 0.93) {
     const puntos: [number, number][] = [];
     for (let intento = 0; intento < 900 && puntos.length < cuantos; intento++) {
       const angulo = azar() * 2 * Math.PI;
-      const lejos = Math.sqrt(azar()) * (48 - radio);
+      const lejos = Math.sqrt(azar()) * (48 - RADIO_PUNTO);
       const [x, y] = [50 + Math.cos(angulo) * lejos, 50 + Math.sin(angulo) * lejos];
-      if (puntos.every(([px, py]) => Math.hypot(px - x, py - y) >= 2 * radio + hueco)) {
+      if (puntos.every(([px, py]) => Math.hypot(px - x, py - y) >= 2 * RADIO_PUNTO + hueco)) {
         puntos.push([x, y]);
       }
     }
     if (puntos.length === cuantos) {
-      return { radio, puntos };
+      return puntos;
     }
   }
 }

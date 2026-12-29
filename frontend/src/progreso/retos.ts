@@ -3,7 +3,7 @@ import { type Rango, RANGOS, type TipoReto } from '../api/contratos';
 /** Los juegos con rango: al entrar se elige hasta qué número. Cada rango es un reto distinto para el motor. */
 export type JuegoConRango = 'SumasHasta' | 'RestasHasta';
 
-export type Juego = 'AmigosDel10' | 'Dobles' | 'PuntosRelampago' | 'Balanza' | 'Duelo' | JuegoConRango;
+export type Juego = 'AmigosDel10' | 'Dobles' | 'PuntosRelampago' | 'Balanza' | 'Duelo' | 'Maquina' | JuegoConRango;
 
 export interface InfoJuego {
   titulo: string;
@@ -21,6 +21,7 @@ export const JUEGOS: Record<Juego, InfoJuego> = {
   PuntosRelampago: { titulo: 'Puntos relámpago', frase: '¿Cuántos había?', color: '#1273D4' },
   Balanza: { titulo: 'La balanza', frase: 'Que los dos lados pesen igual', color: '#96600A' },
   Duelo: { titulo: 'Duelo de cantidades', frase: 'Toca el que vale más', color: '#A32FA8' },
+  Maquina: { titulo: 'La máquina misteriosa', frase: 'Descubre qué hace', color: '#4F5D75' },
 };
 
 export const JUEGO_FUGAZ: InfoJuego = {
@@ -43,6 +44,7 @@ export function juegoDe(reto: TipoReto): Juego {
     case 'PuntosRelampago':
     case 'Balanza':
     case 'Duelo':
+    case 'Maquina':
       return reto;
     default:
       return reto.startsWith('Sumas') ? 'SumasHasta' : 'RestasHasta';
@@ -60,6 +62,7 @@ export const RETOS: readonly TipoReto[] = [
   'PuntosRelampago',
   'Balanza',
   'Duelo',
+  'Maquina',
 ];
 
 /** Hasta qué número llega el reto. Los que no tienen rango no pasan de 20, salvo el duelo, que no se teclea. */
@@ -83,6 +86,7 @@ const EJEMPLOS: Partial<Record<TipoReto, Ejemplos>> = {
   RestasHasta20: ['14 − 4', '15 − 3', '13 − 4', '14 − 6', '13 − ? = 7'],
   Balanza: ['7 = 5 + ?', '4 + 3 = 5 + ?', '8 + 5 = 10 + ?', '9 + 6 = ? + 7', '? + 5 = 9 + 4'],
   Duelo: ['8 ? 14', '47 ? 62', '8 + 5 ? 11', '8 + 6 ? 7 + 8', '15 − 7 ? 4 + 5'],
+  Maquina: ['3 → 5', '8 → 4', '? → 7', '8 → 13', '6 → 12'],
 };
 
 type Pareja = readonly [number, number];

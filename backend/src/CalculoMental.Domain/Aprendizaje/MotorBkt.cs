@@ -23,6 +23,7 @@ public sealed class MotorBkt
             || reglas.TiempoRapidoHasta100 <= TimeSpan.Zero
             || reglas.TiempoRapidoDesde100 <= TimeSpan.Zero
             || reglas.TiempoRapidoBalanza <= TimeSpan.Zero
+            || reglas.TiempoRapidoMaquina <= TimeSpan.Zero
             || reglas.FactorConteo is not > 1
             || reglas.RespuestasParaBajar < 1
             || !(reglas.TopeDelNivelAnterior >= reglas.Inicial) // rebajar nunca deja peor que empezar

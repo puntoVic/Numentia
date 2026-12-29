@@ -18,4 +18,7 @@ public interface IGeneradorReto
 
     /// <param name="azar">Inyectado para que las pruebas sean reproducibles con una semilla fija.</param>
     Problema Generar(NivelDificultad nivel, Random azar);
+
+    /// <summary>Si puede ir detrás de los anteriores, en orden. Para los retos en los que importa cómo se reparten los ejercicios.</summary>
+    bool Encaja(HuellaProblema candidato, IReadOnlyList<HuellaProblema> anteriores) => true;
 }

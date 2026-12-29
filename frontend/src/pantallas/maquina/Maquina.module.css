@@ -1,0 +1,203 @@
+/* --fila: lo que mide una fila. De ahí salen todas las demás medidas. */
+.maquina {
+  --alto-fila: var(--fila, min(clamp(38px, calc(74cqh / (var(--filas) + 0.9)), 132px), 17cqw));
+  align-self: center;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr) minmax(0, 1fr);
+  grid-template-rows: calc(var(--alto-fila) * 0.9) repeat(var(--filas), var(--alto-fila));
+  width: min(100%, calc(var(--alto-fila) * 6.4));
+  font-weight: 700;
+}
+
+.caja {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  position: relative;
+  margin-top: calc(var(--alto-fila) * 0.2);
+  border-radius: calc(var(--alto-fila) * 0.3);
+  background: var(--color);
+  box-shadow: inset 0 calc(var(--alto-fila) * -0.1) 0 rgb(0 0 0 / 0.16), var(--sombra);
+}
+
+.cara {
+  grid-column: 2;
+  grid-row: 1;
+  z-index: 1;
+  align-self: end;
+  justify-self: center;
+  height: 100%;
+  overflow: visible;
+}
+
+.ojos {
+  animation: parpadeo 4.2s infinite;
+}
+
+.titulo {
+  grid-row: 1;
+  align-self: end;
+  padding-bottom: 0.2em;
+  font-size: calc(var(--alto-fila) * 0.3);
+  line-height: 1.1;
+  text-align: center;
+  color: var(--tinta-suave);
+}
+
+/* La fila que hay que completar. */
+.foco {
+  grid-column: 1 / -1;
+  grid-row: -2;
+  margin: calc(var(--alto-fila) * 0.03) 0;
+  border-radius: calc(var(--alto-fila) * 0.5);
+  background: color-mix(in srgb, var(--oro) 26%, white);
+}
+
+.lado {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+
+.entra {
+  grid-column: 1;
+}
+
+.sale {
+  grid-column: 3;
+}
+
+/* El tubo que une cada número con la máquina. */
+.lado::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - var(--alto-fila) * 0.07);
+  height: calc(var(--alto-fila) * 0.14);
+  background: color-mix(in srgb, var(--color) 34%, white);
+}
+
+.entra::before {
+  left: 50%;
+  right: -2px;
+}
+
+.sale::before {
+  left: -2px;
+  right: 50%;
+}
+
+.bola {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--alto-fila) * 0.84);
+  aspect-ratio: 1;
+  border: calc(var(--alto-fila) * 0.05) solid var(--color);
+  border-radius: 50%;
+  font-size: calc(var(--alto-fila) * 0.5);
+  line-height: 1;
+  background: var(--superficie);
+}
+
+/* Al empezar, los números van saliendo de la máquina, de arriba abajo. */
+.sale .bola {
+  animation: salir 340ms calc(var(--orden) * 260ms + 120ms) cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+
+.lado .falta {
+  border-style: dashed;
+  color: var(--color);
+  animation: none;
+}
+
+.lado .mal {
+  border-color: var(--fallo);
+  color: var(--fallo);
+  background: var(--fallo-suave);
+  animation: sacudir 380ms;
+}
+
+.lado .bien {
+  border-style: solid;
+  border-color: var(--acierto);
+  color: #fff;
+  background: var(--acierto);
+  animation: brotar 380ms cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+.cursor {
+  width: 0.08em;
+  height: 0.8em;
+  border-radius: 9px;
+  background: var(--color);
+  animation: cursor 1s steps(1) infinite;
+}
+
+/* Dentro no se sabe qué pasa: engranajes. Al abrirse, en todas las filas pone lo mismo. */
+.paso {
+  grid-column: 2;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+
+.ventana {
+  display: grid;
+  place-items: center;
+  width: 74%;
+  height: calc(var(--alto-fila) * 0.68);
+  border-radius: calc(var(--alto-fila) * 0.2);
+  font-size: calc(var(--alto-fila) * 0.46);
+  line-height: 1;
+  white-space: nowrap;
+  background: rgb(255 255 255 / 0.16);
+}
+
+.ventana svg {
+  height: calc(var(--alto-fila) * 0.52);
+  fill: #fff;
+  opacity: 0.85;
+  animation: girar 900ms calc(var(--orden) * 260ms) ease-out;
+}
+
+.abierta {
+  color: var(--tinta);
+  background: var(--oro);
+  animation: abrir 320ms cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+.palabra {
+  font-size: calc(var(--alto-fila) * 0.34);
+}
+
+@keyframes parpadeo {
+  0%, 94%, 100% { opacity: 1; }
+  97% { opacity: 0.15; }
+}
+
+@keyframes salir {
+  from { transform: translateX(-90%) scale(0.2); opacity: 0; }
+}
+
+@keyframes sacudir {
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+@keyframes brotar {
+  from { transform: scale(0.3); }
+}
+
+@keyframes cursor {
+  50% { opacity: 0; }
+}
+
+@keyframes girar {
+  from { transform: rotate(-200deg); }
+}
+
+@keyframes abrir {
+  from { transform: scaleY(0.1); }
+}

@@ -24,7 +24,7 @@ const problema = (n: number): Problema => ({
 
 const respuesta: ResultadoReciente = { nivel: 1, correcto: true, tiempoMs: 900, respondidoEn: '2026-12-24T17:00:00.000Z' };
 
-const DEL_MENU = ['AmigosDel10', 'Dobles', 'SumasHasta10', 'RestasHasta10', 'PuntosRelampago', 'Balanza', 'Duelo'];
+const DEL_MENU = ['AmigosDel10', 'Dobles', 'SumasHasta10', 'RestasHasta10', 'PuntosRelampago', 'Balanza', 'Duelo', 'Maquina'];
 const retosPedidos = () => pedirLote.mock.calls.map(([s]) => (s as SolicitudLote).reto);
 
 beforeEach(() => {

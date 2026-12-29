@@ -168,6 +168,15 @@ public sealed class LoteAdaptativoTests : IDisposable
     }
 
     [Fact]
+    public async Task La_maquina_es_un_reto_como_los_demas_y_da_mas_tiempo()
+    {
+        var lote = await PedirAsync(new { reto = "Maquina", nivel = 2, cantidad = 4, recientes = Respuestas(2, 5, correcto: true, tiempoMs: 10_000) });
+
+        Assert.Equal((3, "Sube", "maquina-cambia-de-3-a-5"), (lote.Nivel, lote.Cambio, Assert.Single(lote.Dominio).Habilidad));
+        Assert.All(lote.Problemas, p => Assert.Equal(("PrimerTermino", p.A), (p.Incognita, p.RespuestaCorrecta)));
+    }
+
+    [Fact]
     public async Task Los_demas_retos_no_mandan_el_otro_lado()
     {
         using var cliente = _api.CreateClient();
@@ -234,8 +243,8 @@ public sealed class LoteAdaptativoTests : IDisposable
         return (await respuesta.Content.ReadFromJsonAsync<Lote>(TestContext.Current.CancellationToken))!;
     }
 
-    private static object[] Respuestas(int nivel, int veces, bool correcto) =>
-        [.. Enumerable.Repeat(new { nivel, correcto, tiempoMs = 3000 }, veces)];
+    private static object[] Respuestas(int nivel, int veces, bool correcto, int tiempoMs = 3000) =>
+        [.. Enumerable.Repeat(new { nivel, correcto, tiempoMs }, veces)];
 
     private static object Dominio(string habilidad, double probabilidad) =>
         new { habilidad, probabilidad, respuestas = 8, practicadaEn = Ahora };
