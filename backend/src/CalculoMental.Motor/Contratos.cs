@@ -46,7 +46,7 @@ public sealed record ProblemaVistoDto(int A, Operador Operador, int B, Incognita
     public HuellaProblema AHuella() => new(A, Operador, B, Incognita, OtroLado?.AOtroLado());
 }
 
-/// <summary>La cuenta que se ve en lugar del resultado: en 8 + 5 = 10 + ?, la de 8 y 5.</summary>
+/// <summary>La cuenta que se ve en lugar del resultado: en 8 + 5 = 10 + ?, la de 8 y 5. En un duelo, la segunda carta; un número solo lleva <c>B</c> = 0.</summary>
 public sealed record OtroLadoDto(int A, Operador Operador, int B)
 {
     public static OtroLadoDto? Desde(OtroLado? otroLado) =>

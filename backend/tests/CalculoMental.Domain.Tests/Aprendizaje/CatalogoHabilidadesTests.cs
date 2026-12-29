@@ -24,6 +24,7 @@ public sealed class CatalogoHabilidadesTests
     [InlineData(TipoReto.SumasHasta100, TipoReto.RestasHasta100, false)]
     [InlineData(TipoReto.PuntosRelampago, TipoReto.AmigosDel10, false)]
     [InlineData(TipoReto.Balanza, TipoReto.SumasHasta20, false)]
+    [InlineData(TipoReto.Duelo, TipoReto.Balanza, false)]
     public void Solo_los_rangos_parecidos_comparten_habilidad(TipoReto uno, TipoReto otro, bool comparten)
     {
         var nivel = new NivelDificultad(3);
@@ -62,5 +63,17 @@ public sealed class CatalogoHabilidadesTests
 
         Assert.Equal(Estrategia.Compensacion, EstrategiaEsperada.Para(TipoReto.Balanza, dosCuentas));
         Assert.Equal(Estrategia.CalculoDirecto, EstrategiaEsperada.Para(TipoReto.Balanza, unNumero));
+    }
+
+    [Fact]
+    public void En_un_duelo_se_compara_y_se_elige_entre_opciones()
+    {
+        var duelo = Problema.Suma(8, 6, NivelDificultad.Inicial, Incognita.Signo, new OtroLado(7, Operador.Suma, 8));
+
+        Assert.Equal(Estrategia.Comparacion, EstrategiaEsperada.Para(TipoReto.Duelo, duelo));
+        foreach (var reto in Enum.GetValues<TipoReto>())
+        {
+            Assert.Equal(reto == TipoReto.Duelo, CatalogoHabilidades.SeEligeEntreOpciones(CatalogoHabilidades.De(reto, NivelDificultad.Inicial)));
+        }
     }
 }

@@ -1,7 +1,8 @@
-import { type CSSProperties, useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 import type { Ayuda } from '../../juego/ayudas';
 import css from './AyudaVisual.module.css';
 import { type Hueco, MarcoDiez } from './MarcoDiez';
+import { Seguir } from './Seguir';
 
 // Ritmo de la animación: los puntos aparecen de uno en uno (como al contar), luego se tachan
 // los que se quitan, después aparecen los pasos y por último el botón para seguir.
@@ -23,12 +24,6 @@ interface Props {
 export function AyudaVisual({ ayuda, onSeguir }: Props) {
   const { marcos, finPuntos } = programarAnimacion(ayuda);
   const esperaSeguir = Math.min(finPuntos + ayuda.pasos.length * ENTRE_PASOS_MS, ESPERA_MAXIMA_SEGUIR_MS);
-  const [listo, setListo] = useState(false);
-
-  useEffect(() => {
-    const temporizador = setTimeout(() => setListo(true), esperaSeguir);
-    return () => clearTimeout(temporizador);
-  }, [esperaSeguir]);
 
   return (
     <div className={css.ayuda}>
@@ -54,9 +49,7 @@ export function AyudaVisual({ ayuda, onSeguir }: Props) {
         </ol>
       )}
 
-      <button className={`boton boton-principal ${css.seguir} ${listo ? css.visible : ''}`} disabled={!listo} onClick={onSeguir}>
-        Seguir →
-      </button>
+      <Seguir esperaMs={esperaSeguir} onClick={onSeguir} />
     </div>
   );
 }

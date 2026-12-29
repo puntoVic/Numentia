@@ -7,6 +7,7 @@ public sealed class MotorBktTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 12, 22, 17, 0, 0, TimeSpan.Zero);
     private static readonly SkillId Habilidad = new("suma-20-pasar-decena");
+    private static readonly SkillId Duelo = new("duelo-dos-cifras");
     private static readonly MotorBkt Motor = new(new ReglasBkt());
     private static readonly TimeSpan Rapido = Motor.Reglas.TiempoRapidoHasta20;
 
@@ -64,6 +65,18 @@ public sealed class MotorBktTests
     }
 
     [Fact]
+    public void Acertar_eligiendo_entre_opciones_demuestra_menos_que_tecleando()
+    {
+        // 0,10·0,90 / (0,10·0,90 + 0,90·0,50) = 0,1667 → 0,1667 + 0,8333·0,05 = 0,2083
+        var duelo = Motor.Actualizar(Motor.Iniciar(Duelo), acierto: true, TimeSpan.FromSeconds(3), Rapido, T0);
+
+        Assert.Equal(0.2083, duelo.Dominio, precision: 4);
+        Assert.Equal(Motor.Iniciar(Duelo).Parametros, Motor.Recuperar(Duelo, 0.5, 1, T0).Parametros); // también al volver otro día
+        Assert.Equal(8, AciertosHastaDominar(Duelo));
+        Assert.Equal(5, AciertosHastaDominar(Habilidad));
+    }
+
+    [Fact]
     public void Con_aciertos_rapidos_el_dibujo_se_retira_antes_de_dominarla()
     {
         var estado = Motor.Iniciar(Habilidad);
@@ -112,7 +125,7 @@ public sealed class MotorBktTests
         {
             foreach (var adivinar in valores.Where(g => g + descuido < 1))
             {
-                var motor = new MotorBkt(new ReglasBkt { Descuido = descuido, Adivinar = adivinar });
+                var motor = new MotorBkt(new ReglasBkt { Descuido = descuido, Adivinar = adivinar, AdivinarAlElegir = adivinar });
                 foreach (var dominio in valores)
                 {
                     foreach (var acierto in new[] { true, false })
@@ -135,6 +148,17 @@ public sealed class MotorBktTests
         Assert.Throws<ArgumentException>(() => new MotorBkt(new ReglasBkt { TopeDelNivelAnterior = 0.95 }));
         Assert.Throws<ArgumentException>(() => new MotorBkt(new ReglasBkt { Inicial = 0.5 }));
         Assert.Throws<ArgumentException>(() => new MotorBkt(new ReglasBkt { TiempoRapidoHasta20 = TimeSpan.Zero }));
+    }
+
+    private static int AciertosHastaDominar(SkillId habilidad)
+    {
+        var (estado, aciertos) = (Motor.Iniciar(habilidad), 0);
+        for (; !Motor.EstaDominada(estado); aciertos++)
+        {
+            estado = Motor.Actualizar(estado, acierto: true, TimeSpan.FromSeconds(3), Rapido, T0);
+        }
+
+        return aciertos;
     }
 
     private static SkillMastery Con(double dominio) => Motor.Recuperar(Habilidad, dominio, 1, T0);

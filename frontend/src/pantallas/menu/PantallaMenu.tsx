@@ -1,5 +1,6 @@
 import { type CSSProperties, type ReactNode, useEffect, useReducer } from 'react';
 import type { TipoReto } from '../../api/contratos';
+import { nubes } from '../../juego/duelo';
 import { marcosDeEjemplo } from '../../juego/puntos';
 import { retosQueFaltan } from '../../progreso/misionLocal';
 import { leerNinos, NOMBRES, quienJuega } from '../../progreso/ninosLocal';
@@ -10,6 +11,7 @@ import { diaDeHoy, leerRecompensas } from '../../progreso/recompensasLocal';
 import { ejemploDe, type InfoJuego, JUEGO_FUGAZ, JUEGOS, type JuegoConRango, MISION, retoCon } from '../../progreso/retos';
 import { Pegatina } from '../album/Pegatina';
 import { PuntosNivel } from '../comun/PuntosNivel';
+import { NubeDePuntos } from '../duelo/NubeDePuntos';
 import { Planeta } from '../fugaz/Planeta';
 import { MarcoDiez } from '../juego/MarcoDiez';
 import { Retrato } from '../ninos/Retrato';
@@ -59,6 +61,7 @@ export function PantallaMenu({ onMision, onElegir, onElegirRango, onFugaz, onAlb
           onClick={onFugaz}
         />
         <TarjetaReto info={JUEGOS.Balanza} reto="Balanza" onClick={() => onElegir('Balanza')} />
+        <TarjetaReto info={JUEGOS.Duelo} reto="Duelo" onClick={() => onElegir('Duelo')} />
       </div>
     </main>
   );
@@ -120,12 +123,27 @@ function TarjetaReto({ info, reto, onClick }: { info: InfoJuego; reto: TipoReto;
   return (
     <Tarjeta
       info={info}
-      ejemplo={reto === 'PuntosRelampago' ? <EjemploPuntos nivel={nivel} /> : ejemploDe(reto, nivel)}
+      ejemplo={dibujoDe(reto, nivel) ?? ejemploDe(reto, nivel)}
       pie={<PuntosNivel nivel={nivel} />}
       onClick={onClick}
     />
   );
 }
+
+/** Lo que en el juego se ve dibujado, dibujado también aquí. */
+const dibujoDe = (reto: TipoReto, nivel: number): ReactNode =>
+  reto === 'PuntosRelampago' ? <EjemploPuntos nivel={nivel} /> : reto === 'Duelo' && nivel === 1 ? <EjemploNubes /> : null;
+
+const NUBES = nubes([
+  { a: 5, operador: 'Suma', b: 0 },
+  { a: 9, operador: 'Suma', b: 0 },
+]);
+
+const EjemploNubes = () => (
+  <span className={`${css.dibujo} ${css.nubes}`} aria-hidden="true">
+    <NubeDePuntos nube={NUBES[0]} /> ? <NubeDePuntos nube={NUBES[1]} />
+  </span>
+);
 
 const EjemploPuntos = ({ nivel }: { nivel: number }) => (
   <span className={css.dibujo} aria-hidden="true">

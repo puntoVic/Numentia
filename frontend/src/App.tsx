@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode, useEffect, useState } from 'react';
+import { type ComponentProps, type ComponentType, type ReactNode, useEffect, useState } from 'react';
 import type { TipoReto } from './api/contratos';
 import { mantenerServidorDespierto } from './api/cliente';
 import type { ConfigFugaz } from './juego/fugaz';
@@ -13,6 +13,7 @@ import { diaDeHoy, guardarRecompensas, leerRecompensas, pedirQueNoSeBorre } from
 import { JUEGO_FUGAZ, type JuegoConRango, juegoDe, JUEGOS, MISION, retoCon } from './progreso/retos';
 import { PantallaAlbum } from './pantallas/album/PantallaAlbum';
 import { PantallaBalanza } from './pantallas/balanza/PantallaBalanza';
+import { PantallaDuelo } from './pantallas/duelo/PantallaDuelo';
 import { PantallaConfigFugaz } from './pantallas/fugaz/PantallaConfigFugaz';
 import { PantallaFugaz } from './pantallas/fugaz/PantallaFugaz';
 import { Planeta } from './pantallas/fugaz/Planeta';
@@ -146,24 +147,8 @@ export function App() {
         />
       )}
 
-      {pantalla.tipo === 'juego' && pantalla.reto === 'PuntosRelampago' && (
-        <PantallaPuntos
-          key={pantalla.partida}
-          onSalir={irAlMenu}
-          onTerminar={(respuestas) => terminarPartida(pantalla.reto, respuestas, pantalla.antes)}
-        />
-      )}
-
-      {pantalla.tipo === 'juego' && pantalla.reto === 'Balanza' && (
-        <PantallaBalanza
-          key={pantalla.partida}
-          onSalir={irAlMenu}
-          onTerminar={(respuestas) => terminarPartida(pantalla.reto, respuestas, pantalla.antes)}
-        />
-      )}
-
-      {pantalla.tipo === 'juego' && pantalla.reto !== 'PuntosRelampago' && pantalla.reto !== 'Balanza' && (
-        <PantallaJuego
+      {pantalla.tipo === 'juego' && (
+        <Reto
           key={pantalla.partida}
           reto={pantalla.reto}
           onSalir={irAlMenu}
@@ -197,6 +182,18 @@ export function App() {
       )}
     </>
   );
+}
+
+/** Los retos que no se juegan leyendo una cuenta y tecleando el resultado. */
+const CON_PANTALLA_PROPIA: Partial<Record<TipoReto, ComponentType<Omit<ComponentProps<typeof PantallaJuego>, 'reto'>>>> = {
+  PuntosRelampago: PantallaPuntos,
+  Balanza: PantallaBalanza,
+  Duelo: PantallaDuelo,
+};
+
+function Reto({ reto, ...resto }: ComponentProps<typeof PantallaJuego>) {
+  const Propia = CON_PANTALLA_PROPIA[reto];
+  return Propia ? <Propia {...resto} /> : <PantallaJuego reto={reto} {...resto} />;
 }
 
 type Presentacion = Pick<ComponentProps<typeof PantallaResultado>, 'color' | 'titulo' | 'datos' | 'despues'>;

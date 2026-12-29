@@ -60,6 +60,7 @@ describe('desde 30, los textos se escriben con los números del ejemplo', () => 
 it('los títulos dicen hasta qué número', () => {
   expect(tituloDe('SumasHasta50')).toBe('Sumas hasta 50');
   expect(tituloDe('Balanza')).toBe('La balanza');
+  expect(tituloDe('Duelo')).toBe('Duelo de cantidades');
   expect(queEntrena('RestasHasta20')).toBe('Quitar bajando de 10.');
   expect(queEntrena('SumasHasta200')).toBe('Sumar números grandes por partes.');
 });

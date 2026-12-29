@@ -21,6 +21,12 @@ public sealed record ReglasBkt
     /// <summary>P(G). Aquí no es azar puro: también acierta quien sabe ese caso de memoria pero no la estrategia.</summary>
     public double Adivinar { get; init; } = 0.30;
 
+    /// <summary>
+    /// P(G) si la respuesta se elige entre dos o tres en vez de teclearla. Con el valor general, quien toca al azar
+    /// subiría de nivel; con este, subir pide más aciertos seguidos.
+    /// </summary>
+    public double AdivinarAlElegir { get; init; } = 0.50;
+
     public double UmbralSemitransparente { get; init; } = 0.65;
 
     public double UmbralAbstracto { get; init; } = 0.85;

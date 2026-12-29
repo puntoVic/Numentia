@@ -35,5 +35,24 @@ public sealed class ProblemaTests
         Assert.Throws<ExcepcionDeDominio>(() => Problema.Suma(10, 4, Nivel, Incognita.SegundoTermino, OchoYCinco));
         Assert.Throws<ExcepcionDeDominio>(() => Problema.Suma(10, 3, Nivel, Incognita.Resultado, OchoYCinco));
         Assert.Throws<ExcepcionDeDominio>(() => new OtroLado(-1, Operador.Suma, 5));
+        Assert.Throws<ExcepcionDeDominio>(() => new OtroLado(5, Operador.Resta, 8));
+    }
+
+    [Theory]
+    [InlineData(8, Operador.Suma, 5, 11, 0, "8 + 5 ? 11", 1)]
+    [InlineData(8, Operador.Suma, 0, 14, 0, "8 ? 14", 2)]
+    [InlineData(15, Operador.Resta, 7, 4, 5, "15 - 7 ? 4 + 5", 2)]
+    [InlineData(8, Operador.Suma, 5, 9, 4, "8 + 5 ? 9 + 4", 0)]
+    public void En_un_duelo_se_pregunta_cual_vale_mas(int a, Operador operador, int b, int c, int d, string enunciado, int respuesta)
+    {
+        var problema = new Problema(a, operador, b, Incognita.Signo, Nivel, new OtroLado(c, Operador.Suma, d));
+
+        Assert.Equal((enunciado, respuesta), (problema.Enunciado, problema.RespuestaCorrecta));
+    }
+
+    [Fact]
+    public void Un_duelo_necesita_dos_lados()
+    {
+        Assert.Throws<ExcepcionDeDominio>(() => Problema.Suma(8, 5, Nivel, Incognita.Signo));
     }
 }

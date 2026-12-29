@@ -3,7 +3,7 @@ import { type Rango, RANGOS, type TipoReto } from '../api/contratos';
 /** Los juegos con rango: al entrar se elige hasta qué número. Cada rango es un reto distinto para el motor. */
 export type JuegoConRango = 'SumasHasta' | 'RestasHasta';
 
-export type Juego = 'AmigosDel10' | 'Dobles' | 'PuntosRelampago' | 'Balanza' | JuegoConRango;
+export type Juego = 'AmigosDel10' | 'Dobles' | 'PuntosRelampago' | 'Balanza' | 'Duelo' | JuegoConRango;
 
 export interface InfoJuego {
   titulo: string;
@@ -20,6 +20,7 @@ export const JUEGOS: Record<Juego, InfoJuego> = {
   RestasHasta: { titulo: 'Restas hasta …', frase: 'Elige el número y resta', color: '#D42F66' },
   PuntosRelampago: { titulo: 'Puntos relámpago', frase: '¿Cuántos había?', color: '#1273D4' },
   Balanza: { titulo: 'La balanza', frase: 'Que los dos lados pesen igual', color: '#96600A' },
+  Duelo: { titulo: 'Duelo de cantidades', frase: 'Toca el que vale más', color: '#A32FA8' },
 };
 
 export const JUEGO_FUGAZ: InfoJuego = {
@@ -41,6 +42,7 @@ export function juegoDe(reto: TipoReto): Juego {
     case 'Dobles':
     case 'PuntosRelampago':
     case 'Balanza':
+    case 'Duelo':
       return reto;
     default:
       return reto.startsWith('Sumas') ? 'SumasHasta' : 'RestasHasta';
@@ -57,9 +59,10 @@ export const RETOS: readonly TipoReto[] = [
   ...RANGOS.map((rango) => retoCon('RestasHasta', rango)),
   'PuntosRelampago',
   'Balanza',
+  'Duelo',
 ];
 
-/** Hasta qué número llega el reto. Los que no tienen rango no pasan de 20. */
+/** Hasta qué número llega el reto. Los que no tienen rango no pasan de 20, salvo el duelo, que no se teclea. */
 export function numeroMayor(reto: TipoReto): number {
   const juego = juegoDe(reto);
   return juego === 'SumasHasta' || juego === 'RestasHasta' ? Number(reto.slice(juego.length)) : 20;
@@ -79,6 +82,7 @@ const EJEMPLOS: Partial<Record<TipoReto, Ejemplos>> = {
   RestasHasta10: ['7 − 2', '10 − 4', '9 − 5', '9 − ? = 4', '? − 5 = 4'],
   RestasHasta20: ['14 − 4', '15 − 3', '13 − 4', '14 − 6', '13 − ? = 7'],
   Balanza: ['7 = 5 + ?', '4 + 3 = 5 + ?', '8 + 5 = 10 + ?', '9 + 6 = ? + 7', '? + 5 = 9 + 4'],
+  Duelo: ['8 ? 14', '47 ? 62', '8 + 5 ? 11', '8 + 6 ? 7 + 8', '15 − 7 ? 4 + 5'],
 };
 
 type Pareja = readonly [number, number];
@@ -95,7 +99,7 @@ const PAREJAS: Partial<Record<number, readonly [Pareja, Pareja, Pareja, Pareja, 
   1000: [[620, 50], [670, 50], [620, 200], [624, 135], [667, 258]],
 };
 
-/** Lo que el niño se va a encontrar en su nivel actual. «Puntos relámpago» no se escribe: se dibuja. */
+/** Lo que el niño se va a encontrar en su nivel actual. «Puntos relámpago» no se escribe: se dibuja, y el primer nivel del duelo también. */
 export function ejemploDe(reto: TipoReto, nivel: number): string {
   const indice = Math.min(Math.max(nivel, 1), 5) - 1;
   const pareja = PAREJAS[numeroMayor(reto)]?.[indice];

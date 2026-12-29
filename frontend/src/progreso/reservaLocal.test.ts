@@ -62,6 +62,13 @@ describe('reserva de un reto', () => {
     expect(leerReserva('Balanza').map((e) => e.problema)).toEqual([balanza]);
   });
 
+  it('un duelo guarda sus dos cartas, y sin la segunda se descarta', () => {
+    const duelo: Problema = { ...problema(8, 5), incognita: 'Signo', respuestaCorrecta: 1, otroLado: { a: 11, operador: 'Suma', b: 0 } };
+    guardarReserva('Duelo', { apoyo: 'Abstracto', problemas: [duelo, { ...duelo, otroLado: undefined }] });
+
+    expect(leerReserva('Duelo').map((e) => e.problema)).toEqual([duelo]);
+  });
+
   it('descarta lo que no se entiende: el juego no podría enseñarlo', () => {
     const bueno = { reto: 'Dobles', apoyo: 'Completo', problema: problema(4, 4) };
     guardado.set(

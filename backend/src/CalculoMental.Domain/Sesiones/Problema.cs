@@ -32,7 +32,14 @@ public sealed record Problema
             throw new ExcepcionDeDominio("En primaria las restas no dan resultados negativos.");
         }
 
-        if (otroLado is not null && (otroLado.Valor != (operador == Operador.Suma ? a + b : a - b) || incognita == Incognita.Resultado))
+        if (incognita == Incognita.Signo)
+        {
+            if (otroLado is null)
+            {
+                throw new ExcepcionDeDominio("Para preguntar cuál vale más hacen falta dos lados.");
+            }
+        }
+        else if (otroLado is not null && (otroLado.Valor != (operador == Operador.Suma ? a + b : a - b) || incognita == Incognita.Resultado))
         {
             throw new ExcepcionDeDominio("Los dos lados tienen que valer lo mismo, y el número que falta no puede ser el resultado.");
         }
@@ -55,7 +62,10 @@ public sealed record Problema
 
     public NivelDificultad Nivel { get; }
 
-    /// <summary>La cuenta que se ve en lugar del resultado, o nulo si se ve el número. Hoy solo la usa «La balanza».</summary>
+    /// <summary>
+    /// La cuenta que se ve en lugar del resultado, o nulo si se ve el número. La usan «La balanza», donde los dos lados
+    /// valen lo mismo, y «Duelo de cantidades», donde se pregunta cuál vale más.
+    /// </summary>
     public OtroLado? OtroLado { get; }
 
     public int Resultado => Operador == Operador.Suma ? A + B : A - B;
@@ -63,15 +73,22 @@ public sealed record Problema
     /// <summary>Lo que ve el niño, sin el nivel: sirve para no repetirle el mismo problema.</summary>
     public HuellaProblema Huella => new(A, Operador, B, Incognita, OtroLado);
 
+    /// <summary>El número que falta. Si se pregunta el signo: 1 si gana el primer lado, 2 si gana el segundo y 0 si valen lo mismo.</summary>
     public int RespuestaCorrecta => Incognita switch
     {
         Incognita.PrimerTermino => A,
         Incognita.SegundoTermino => B,
+        Incognita.Signo => Resultado == OtroLado!.Valor ? 0 : Resultado > OtroLado.Valor ? 1 : 2,
         _ => Resultado,
     };
 
-    /// <summary>Texto con la incógnita como "?", p. ej. "7 + ? = 10" o "8 + 5 = 10 + ?".</summary>
-    public string Enunciado => OtroLado is null ? $"{Cuenta} = {Mostrar(Resultado, Incognita.Resultado)}" : $"{OtroLado} = {Cuenta}";
+    /// <summary>Texto con la incógnita como "?", p. ej. "7 + ? = 10", "8 + 5 = 10 + ?" o "8 + 5 ? 11".</summary>
+    public string Enunciado => (Incognita, OtroLado) switch
+    {
+        (Incognita.Signo, _) => $"{new OtroLado(A, Operador, B)} ? {OtroLado}",
+        (_, null) => $"{Cuenta} = {Mostrar(Resultado, Incognita.Resultado)}",
+        _ => $"{OtroLado} = {Cuenta}",
+    };
 
     private string Cuenta =>
         $"{Mostrar(A, Incognita.PrimerTermino)} {(Operador == Operador.Suma ? '+' : '-')} {Mostrar(B, Incognita.SegundoTermino)}";
