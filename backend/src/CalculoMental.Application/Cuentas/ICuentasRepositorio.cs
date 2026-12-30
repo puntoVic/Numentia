@@ -34,6 +34,15 @@ public interface ICuentasRepositorio
 
     Task CerrarSesionAsync(string familia, string id, CancellationToken cancelacion);
 
-    /// <summary>Borra todo lo de una familia: cuenta, sesiones y lo que se añada en su apartado.</summary>
+    /// <summary>También los quitados, mientras dure su marca.</summary>
+    Task<IReadOnlyList<ResumenDeNino>> LeerNinosAsync(string familia, CancellationToken cancelacion);
+
+    Task<NinoGuardado?> LeerNinoAsync(string familia, string id, CancellationToken cancelacion);
+
+    /// <summary>Lo guarda solo si lo que hay es justo la versión anterior; la 1, solo si no hay ninguna.</summary>
+    /// <returns><c>false</c> si hay otra, o si la cuenta ya no existe: guardar no puede dejar nada de una cuenta borrada.</returns>
+    Task<bool> GuardarNinoAsync(string familia, NinoGuardado nino, CancellationToken cancelacion);
+
+    /// <summary>Borra todo lo de una familia: cuenta, sesiones, niños y lo que se añada en su apartado.</summary>
     Task BorrarFamiliaAsync(string familia, CancellationToken cancelacion);
 }

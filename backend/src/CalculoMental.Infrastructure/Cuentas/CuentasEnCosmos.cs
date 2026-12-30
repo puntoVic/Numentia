@@ -16,6 +16,7 @@ public sealed class CuentasEnCosmos(Container cuentas) : ICuentasRepositorio
     private const string IdAcceso = "acceso";
     private const string IdCuenta = "cuenta";
     private const string PrefijoSesion = "sesion:";
+    private const string PrefijoNino = "nino:";
 
     /// <summary>No es de ninguna familia: el nombre de las suyas son 32 cifras hexadecimales.</summary>
     private const string ParticionCorreos = "correos";
@@ -106,6 +107,41 @@ public sealed class CuentasEnCosmos(Container cuentas) : ICuentasRepositorio
         {
             respuesta.EnsureSuccessStatusCode();
         }
+    }
+
+    public async Task<IReadOnlyList<ResumenDeNino>> LeerNinosAsync(string familia, CancellationToken cancelacion)
+    {
+        var consulta = new QueryDefinition("SELECT c.id, c.version, c.guardadoEn, c.quitado FROM c WHERE STARTSWITH(c.id, @prefijo)")
+            .WithParameter("@prefijo", PrefijoNino);
+        return [.. (await BuscarAsync<ResumenDeNino>(familia, consulta, cancelacion)).Select(n => n with { Id = n.Id[PrefijoNino.Length..] })];
+    }
+
+    public async Task<NinoGuardado?> LeerNinoAsync(string familia, string id, CancellationToken cancelacion) =>
+        (await LeerAsync<DocNino>(familia, PrefijoNino + id, cancelacion))?.Resource.ANino();
+
+    public async Task<bool> GuardarNinoAsync(string familia, NinoGuardado nino, CancellationToken cancelacion)
+    {
+        var doc = DocNino.Desde(familia, nino);
+        var hay = await LeerAsync<DocNino>(familia, doc.Id, cancelacion);
+        if ((hay?.Resource.Version ?? 0) != nino.Version - 1)
+        {
+            return false;
+        }
+
+        // Leer la cuenta es la condición: si la han borrado, falla, y con ella todo.
+        var tanda = cuentas.CreateTransactionalBatch(new PartitionKey(familia)).ReadItem(IdCuenta);
+        tanda = hay is null
+            ? tanda.CreateItem(doc)
+            : tanda.ReplaceItem(doc.Id, doc, new TransactionalBatchItemRequestOptions { IfMatchEtag = hay.ETag });
+
+        using var respuesta = await tanda.ExecuteAsync(cancelacion);
+        if (respuesta.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.PreconditionFailed or HttpStatusCode.NotFound)
+        {
+            return false; // Otro dispositivo se ha adelantado, o la cuenta ya no está.
+        }
+
+        Exigir(respuesta);
+        return true;
     }
 
     public async Task BorrarFamiliaAsync(string familia, CancellationToken cancelacion)
@@ -223,5 +259,31 @@ public sealed class CuentasEnCosmos(Container cuentas) : ICuentasRepositorio
             new(PrefijoSesion + s.Id, familia, s.Huella, s.Dispositivo, s.AbiertaEn, s.VistaEn, Segundos(SesionDeCuenta.Duracion));
 
         public SesionDeCuenta ASesion() => new(Id[PrefijoSesion.Length..], Huella, Dispositivo, AbiertaEn, VistaEn);
+    }
+    /// <param name="Ttl">Solo caduca la marca de los quitados.</param>
+    private sealed record DocNino(
+        string Id,
+        string Familia,
+        int Version,
+        DateTimeOffset GuardadoEn,
+        bool Quitado,
+        string? Dibujo,
+        IReadOnlyDictionary<string, string>? Datos,
+        int Ttl)
+    {
+        private const int NoCaduca = -1;
+
+        public static DocNino Desde(string familia, NinoGuardado n) => new(
+            PrefijoNino + n.Id,
+            familia,
+            n.Version,
+            n.GuardadoEn,
+            Quitado: n.Progreso is null,
+            n.Progreso?.Dibujo,
+            n.Progreso?.Datos,
+            n.Progreso is null ? Segundos(NinoGuardado.MemoriaDeQuitado) : NoCaduca);
+
+        public NinoGuardado ANino() =>
+            new(Id[PrefijoNino.Length..], Version, GuardadoEn, Quitado ? null : new Progreso(Dibujo!, Datos!));
     }
 }

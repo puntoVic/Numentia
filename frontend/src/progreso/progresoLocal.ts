@@ -5,8 +5,8 @@ import { almacen } from './ninosLocal';
 import type { JuegoConRango } from './retos';
 
 /**
- * Lo que la tablet guarda de cada reto, para quien está jugando. Cuando exista la API de perfiles y sesiones (Cosmos DB),
- * este progreso vivirá en el servidor.
+ * Lo que la tablet guarda de cada reto, para quien está jugando. Aquí está siempre el progreso con el que se juega: la cuenta,
+ * si un adulto la abre, solo guarda una copia y la lleva a otros dispositivos (src/cuenta).
  */
 export interface ProgresoReto {
   /** Nulo si nunca ha jugado a este reto. */

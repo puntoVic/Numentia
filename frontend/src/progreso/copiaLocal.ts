@@ -50,7 +50,8 @@ const esFecha = (f: unknown): f is string => typeof f === 'string' && !Number.is
 const sonApartados = (ninos: unknown): ninos is Apartado[] =>
   Array.isArray(ninos) && ninos.length > 0 && ninos.every(esApartado) && new Set(ninos.map((n) => n.id)).size === ninos.length;
 
-const esApartado = (a: Partial<Apartado> | null): a is Apartado =>
+/** También lo que llega de la cuenta: antes de ponerlo aquí tiene que tener la forma de lo de un niño. */
+export const esApartado = (a: Partial<Apartado> | null): a is Apartado =>
   Number.isInteger(a?.id) &&
   a!.id! > 0 &&
   typeof a!.dibujo === 'string' &&
@@ -143,14 +144,24 @@ export function loDeAntes(): Antes | null {
  * apague a medias. Si no cabe, lo deja todo como estaba y devuelve `false`.
  */
 export function recuperar(copia: Copia | Antes): boolean {
-  const antes: Antes = { hecha: new Date().toISOString(), ninos: sacarTodo(), ultima: ultimaCopia() };
+  if (!apartandoLoDeAntes(nadaGuardado() ? null : sacarTodo(), () => ponerTodo(copia.ninos))) {
+    return false;
+  }
+  // Lo que viene de una copia ya está en una copia.
+  guardarUltima('ultima' in copia ? copia.ultima : loQueLleva(copia));
+  return true;
+}
+
+/** Guarda lo que se va a dejar, para poder volver a ello, y hace el cambio. Si algo no cabe, no cambia nada. */
+export function apartandoLoDeAntes(ninos: Apartado[] | null, cambiar: () => void): boolean {
   const guardarAntes = (texto: string | null) =>
     texto === null ? localStorage.removeItem(CLAVE_ANTES) : localStorage.setItem(CLAVE_ANTES, texto);
   try {
     const anterior = localStorage.getItem(CLAVE_ANTES);
-    guardarAntes(nadaGuardado() ? null : JSON.stringify(antes));
+    guardarAntes(ninos && JSON.stringify({ hecha: new Date().toISOString(), ninos, ultima: ultimaCopia() } satisfies Antes));
     try {
-      ponerTodo(copia.ninos);
+      cambiar();
+      return true;
     } catch {
       guardarAntes(anterior);
       return false;
@@ -158,7 +169,4 @@ export function recuperar(copia: Copia | Antes): boolean {
   } catch {
     return false;
   }
-  // Lo que viene de una copia ya está en una copia.
-  guardarUltima('ultima' in copia ? copia.ultima : loQueLleva(copia));
-  return true;
 }

@@ -1,5 +1,5 @@
 // Quién juega en esta tablet. Cada niño tiene su apartado, y todo lo que la app guarda pasa por aquí. No se guarda
-// ningún nombre, solo el dibujo que eligió, y nada de esto sale de la tablet.
+// ningún nombre, solo el dibujo que eligió. Nada de esto sale de la tablet si un adulto no abre una cuenta (src/cuenta).
 
 const RAIZ = 'calculo-mental:';
 const CLAVE_LISTA = `${RAIZ}ninos`;
@@ -21,6 +21,8 @@ interface Lista {
   ninos: Nino[];
   /** El número del próximo que se añada. El de uno que se quitó no se reutiliza. */
   siguiente: number;
+  /** Los que quitó un adulto: la cuenta no los vuelve a traer. Que uno falte no basta para saberlo, la lista podría haberse estropeado. */
+  quitados?: number[];
 }
 
 /** Quien ya jugaba cuando solo cabía uno: su progreso sigue donde estaba, sin copiarlo ni moverlo. */
@@ -35,7 +37,12 @@ function leerLista(): Lista {
     const guardada = JSON.parse(localStorage.getItem(CLAVE_LISTA) ?? 'null') as Partial<Lista> | null;
     const ninos = Array.isArray(guardada?.ninos) ? admitidos(guardada.ninos) : [];
     if (ninos.length > 0) {
-      return { ninos, siguiente: Math.max(Number(guardada!.siguiente) || 0, ...ninos.map((n) => n.id + 1)) };
+      const quitados = Array.isArray(guardada!.quitados) ? guardada!.quitados.filter((id) => !ninos.some((n) => n.id === id)) : [];
+      return {
+        ninos,
+        siguiente: Math.max(Number(guardada!.siguiente) || 0, ...ninos.map((n) => n.id + 1)),
+        ...(quitados.length > 0 && { quitados }),
+      };
     }
   } catch {
     // Sin almacenamiento, o con la lista rota: juega el de siempre.
@@ -70,30 +77,35 @@ function guardarLista(lista: Lista): void {
 /** Siempre hay al menos uno. */
 export const leerNinos = (): Nino[] => leerLista().ninos;
 
+export const leerQuitados = (): number[] => leerLista().quitados ?? [];
+
+/** El número que le tocaría a otro niño. */
+export const siguienteNino = (): number => leerLista().siguiente;
+
 /** Empieza de cero. */
 export function anadirNino(dibujo: Dibujo): void {
-  const { ninos, siguiente } = leerLista();
+  const { ninos, siguiente, ...resto } = leerLista();
   if (!ninos.some((n) => n.dibujo === dibujo)) {
-    guardarLista({ ninos: [...ninos, { id: siguiente, dibujo }], siguiente: siguiente + 1 });
+    guardarLista({ ...resto, ninos: [...ninos, { id: siguiente, dibujo }], siguiente: siguiente + 1 });
   }
 }
 
 export function cambiarDibujo(id: number, dibujo: Dibujo): void {
-  const { ninos, siguiente } = leerLista();
+  const { ninos, ...resto } = leerLista();
   if (!ninos.some((n) => n.dibujo === dibujo)) {
-    guardarLista({ ninos: ninos.map((n) => (n.id === id ? { id, dibujo } : n)), siguiente });
+    guardarLista({ ...resto, ninos: ninos.map((n) => (n.id === id ? { id, dibujo } : n)) });
   }
 }
 
 /** Borra todo lo suyo, y no se puede recuperar. Al último no se le puede quitar. */
 export function quitarNino(id: number): void {
-  const { ninos, siguiente } = leerLista();
+  const { ninos, siguiente, quitados = [] } = leerLista();
   const quedan = ninos.filter((n) => n.id !== id);
   if (quedan.length === 0 || quedan.length === ninos.length) {
     return;
   }
   clavesDe(id).forEach((clave) => localStorage.removeItem(clave));
-  guardarLista({ ninos: quedan, siguiente });
+  guardarLista({ ninos: quedan, siguiente, quitados: [...quitados, id] });
   if (actual === id) {
     olvidarQuien();
     empezarTurno(quedan[0]!.id);
@@ -223,7 +235,7 @@ export function mirando<T>(id: number, leer: () => T): T {
   }
 }
 
-// ── Lo de todos a la vez, para la copia de seguridad ──
+// ── Todo lo de un niño, o lo de todos a la vez: para la copia de seguridad y para la cuenta ──
 
 export interface Apartado extends Nino {
   /** Todo lo suyo, tal como está guardado. */
@@ -242,23 +254,51 @@ export const sacarTodo = (): Apartado[] =>
 
 /** Quita todo lo que hay y pone esto en su lugar. Si no cabe, lo deja como estaba y falla. */
 export function ponerTodo(ninos: readonly Apartado[]): void {
+  const { siguiente, ...resto } = leerLista();
   const lista: Lista = {
+    ...resto,
     ninos: ninos.map(({ id, dibujo }) => ({ id, dibujo })),
-    siguiente: Math.max(leerLista().siguiente, ...ninos.map((n) => n.id + 1)),
+    siguiente: Math.max(siguiente, ...ninos.map((n) => n.id + 1)),
   };
-  const suyo = ninos.flatMap(({ id, datos }) => Object.entries(datos).map(([clave, valor]) => [apartado(id) + clave, valor] as const));
-  const habia = clavesQueEmpiezanPor(RAIZ).map((clave) => [clave, localStorage.getItem(clave) ?? ''] as const);
-
-  const dejarSolo = (guardar: readonly (readonly [string, string])[]) => {
-    clavesQueEmpiezanPor(RAIZ).forEach((clave) => localStorage.removeItem(clave));
-    guardar.forEach(([clave, valor]) => localStorage.setItem(clave, valor));
-  };
-  try {
-    dejarSolo([[CLAVE_LISTA, JSON.stringify(lista)], ...suyo]);
-  } catch (error) {
-    dejarSolo(habia);
-    throw error;
-  }
+  cambiarPor(() => clavesQueEmpiezanPor(RAIZ), lista, ninos.flatMap(entradasDe));
   olvidarQuien();
   empezarTurno(leerNinos()[0]!.id);
+}
+
+/** Cambia todo lo de un niño, o lo añade si no estaba. No toca a los demás ni a quién juega. Si no cabe, falla sin cambiar nada. */
+export function ponerNino(nino: Apartado): void {
+  const { id, dibujo } = nino;
+  const { ninos, siguiente, ...resto } = leerLista();
+  const lista: Lista = {
+    ...resto,
+    ninos: ninos.some((n) => n.id === id) ? ninos.map((n) => (n.id === id ? { id, dibujo } : n)) : [...ninos, { id, dibujo }],
+    siguiente: Math.max(siguiente, id + 1),
+  };
+  cambiarPor(() => clavesDe(id), lista, entradasDe(nino));
+  if (id === actual) {
+    empezarTurno(id); // Lo que se estaba preparando para él era con sus niveles de antes.
+  }
+}
+
+type Entrada = readonly [clave: string, valor: string];
+
+const entradasDe = ({ id, datos }: Apartado): Entrada[] => Object.entries(datos).map(([clave, valor]) => [apartado(id) + clave, valor]);
+
+/** Quita lo que haya en esas claves y pone lo nuevo: o entra todo, o se queda como estaba y falla. */
+function cambiarPor(claves: () => string[], lista: Lista, nuevas: readonly Entrada[]): void {
+  const listaDeAntes = localStorage.getItem(CLAVE_LISTA);
+  const habia = claves().map((clave): Entrada => [clave, localStorage.getItem(clave) ?? '']);
+  const poner = (entradas: readonly Entrada[]) => {
+    claves().forEach((clave) => localStorage.removeItem(clave));
+    entradas.forEach(([clave, valor]) => localStorage.setItem(clave, valor));
+  };
+  try {
+    poner([...nuevas, [CLAVE_LISTA, JSON.stringify(lista)]]);
+  } catch (error) {
+    poner(habia);
+    if (listaDeAntes !== null) {
+      localStorage.setItem(CLAVE_LISTA, listaDeAntes);
+    }
+    throw error;
+  }
 }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { enviarJson, ErrorApi, mantenerServidorDespierto, PAUSAS_REINTENTO_MS } from './cliente';
+import { enviarJson, ErrorApi, mantenerServidorDespierto, PAUSAS_REINTENTO_MS, pedirJson } from './cliente';
 
 const ARRANQUE_EN_FRIO_MS = 40_000;
 
@@ -62,6 +62,26 @@ describe('cortes breves', () => {
 
     await expect(enviarJson('/api/motor/problemas/lote', {})).rejects.toMatchObject({ estado: 400 });
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('lo que se manda', () => {
+  const pedido = (fetch: ReturnType<typeof vi.fn>) => fetch.mock.calls[0]![1] as RequestInit;
+
+  it('al motor no le llega ninguna llave', async () => {
+    const fetch = vi.fn().mockResolvedValue(Response.json({}));
+    vi.stubGlobal('fetch', fetch);
+    await enviarJson('/api/motor/problemas/lote', { reto: 'Dobles' });
+    expect(pedido(fetch)).toMatchObject({ method: 'POST', body: '{"reto":"Dobles"}' });
+    expect(pedido(fetch).headers).toEqual({ 'Content-Type': 'application/json' });
+  });
+
+  it('con la llave de la cuenta, y sin cuerpo si no hay', async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetch);
+    await expect(pedirJson('DELETE', '/api/cuentas/mia', { llave: 'a.b.c' })).resolves.toBeUndefined();
+    expect(pedido(fetch).headers).toEqual({ Authorization: 'Bearer a.b.c' });
+    expect(pedido(fetch).body).toBeUndefined();
   });
 });
 
