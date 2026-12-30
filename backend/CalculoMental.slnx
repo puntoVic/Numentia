@@ -5,6 +5,7 @@
     <Project Path="src/CalculoMental.Infrastructure/CalculoMental.Infrastructure.csproj" />
     <Project Path="src/CalculoMental.Api/CalculoMental.Api.csproj" />
     <Project Path="src/CalculoMental.Motor/CalculoMental.Motor.csproj" />
+    <Project Path="src/CalculoMental.Cuentas/CalculoMental.Cuentas.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CalculoMental.Api.Tests/CalculoMental.Api.Tests.csproj" />

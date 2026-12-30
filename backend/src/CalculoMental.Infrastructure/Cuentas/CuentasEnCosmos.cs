@@ -1,0 +1,227 @@
+using System.Globalization;
+using System.Net;
+using System.Text.Json.Serialization;
+using CalculoMental.Application.Cuentas;
+using CalculoMental.Domain.Cuentas;
+using Microsoft.Azure.Cosmos;
+
+namespace CalculoMental.Infrastructure.Cuentas;
+
+/// <summary>
+/// Todo lo de una familia está en su partición: leerlo es barato, y se puede borrar entero de una vez.
+/// Los códigos y las sesiones llevan <c>ttl</c>, así que Cosmos DB los borra solo cuando caducan.
+/// </summary>
+public sealed class CuentasEnCosmos(Container cuentas) : ICuentasRepositorio
+{
+    private const string IdAcceso = "acceso";
+    private const string IdCuenta = "cuenta";
+    private const string PrefijoSesion = "sesion:";
+
+    /// <summary>No es de ninguna familia: el nombre de las suyas son 32 cifras hexadecimales.</summary>
+    private const string ParticionCorreos = "correos";
+
+    /// <summary>Lo más que admite Cosmos DB en una operación conjunta.</summary>
+    private const int MaximoPorTanda = 100;
+
+    public async Task<ConVersion<AccesoPorCorreo>?> LeerAccesoAsync(string familia, CancellationToken cancelacion) =>
+        await LeerAsync<DocAcceso>(familia, IdAcceso, cancelacion) is { } r ? new(r.Resource.AAcceso(), r.ETag) : null;
+
+    public Task<bool> GuardarAccesoAsync(string familia, AccesoPorCorreo acceso, string? version, CancellationToken cancelacion) =>
+        GuardarSiNoHaCambiadoAsync(
+            DocAcceso.Desde(familia, acceso), familia, IdAcceso, version, cancelacion);
+
+    public async Task<bool> ContarCorreoAsync(DateOnly dia, int tope, CancellationToken cancelacion)
+    {
+        var id = IdDelDia(dia);
+        while (true)
+        {
+            var hay = await LeerAsync<DocCorreos>(ParticionCorreos, id, cancelacion);
+            var enviados = hay?.Resource.Enviados ?? 0;
+            if (enviados >= tope)
+            {
+                return false;
+            }
+
+            var otro = new DocCorreos(id, ParticionCorreos, enviados + 1, Segundos(TimeSpan.FromDays(2)));
+            if (await GuardarSiNoHaCambiadoAsync(otro, ParticionCorreos, id, hay?.ETag, cancelacion))
+            {
+                return true;
+            }
+        }
+    }
+
+    public async Task DescontarCorreoAsync(DateOnly dia, CancellationToken cancelacion)
+    {
+        var id = IdDelDia(dia);
+        while (await LeerAsync<DocCorreos>(ParticionCorreos, id, cancelacion) is { Resource.Enviados: > 0 } hay)
+        {
+            var uno = hay.Resource with { Enviados = hay.Resource.Enviados - 1 };
+            if (await GuardarSiNoHaCambiadoAsync(uno, ParticionCorreos, id, hay.ETag, cancelacion))
+            {
+                return;
+            }
+        }
+    }
+
+    public async Task<Cuenta?> LeerCuentaAsync(string familia, CancellationToken cancelacion) =>
+        (await LeerAsync<DocCuenta>(familia, IdCuenta, cancelacion))?.Resource.ACuenta();
+
+    public async Task<IReadOnlyList<SesionDeCuenta>> LeerSesionesAsync(string familia, CancellationToken cancelacion)
+    {
+        var consulta = new QueryDefinition("SELECT * FROM c WHERE STARTSWITH(c.id, @prefijo)").WithParameter("@prefijo", PrefijoSesion);
+        return [.. (await BuscarAsync<DocSesion>(familia, consulta, cancelacion)).Select(d => d.ASesion())];
+    }
+
+    public async Task<SesionDeCuenta?> LeerSesionAsync(string familia, string id, CancellationToken cancelacion) =>
+        (await LeerAsync<DocSesion>(familia, PrefijoSesion + id, cancelacion))?.Resource.ASesion();
+
+    public async Task AbrirSesionAsync(Cuenta cuenta, SesionDeCuenta sesion, CancellationToken cancelacion)
+    {
+        using var respuesta = await cuentas.CreateTransactionalBatch(new PartitionKey(cuenta.Familia))
+            .UpsertItem(DocCuenta.Desde(cuenta))
+            .CreateItem(DocSesion.Desde(cuenta.Familia, sesion))
+            .ExecuteAsync(cancelacion);
+        Exigir(respuesta);
+    }
+
+    public async Task RenovarAsync(string familia, string sesion, DateTimeOffset ahora, CancellationToken cancelacion)
+    {
+        // Cambiar un documento que ya no existe falla, y con él todo: lo borrado se queda borrado.
+        PatchOperation[] vista = [PatchOperation.Set("/vistaEn", ahora)];
+        using var respuesta = await cuentas.CreateTransactionalBatch(new PartitionKey(familia))
+            .PatchItem(IdCuenta, vista)
+            .PatchItem(PrefijoSesion + sesion, vista)
+            .ExecuteAsync(cancelacion);
+        if (respuesta.StatusCode != HttpStatusCode.NotFound)
+        {
+            Exigir(respuesta);
+        }
+    }
+
+    public async Task CerrarSesionAsync(string familia, string id, CancellationToken cancelacion)
+    {
+        // Las que acaban en «Stream» no lanzan una excepción cuando no está, que aquí es lo de menos.
+        using var respuesta = await cuentas.DeleteItemStreamAsync(PrefijoSesion + id, new PartitionKey(familia), cancellationToken: cancelacion);
+        if (respuesta.StatusCode != HttpStatusCode.NotFound)
+        {
+            respuesta.EnsureSuccessStatusCode();
+        }
+    }
+
+    public async Task BorrarFamiliaAsync(string familia, CancellationToken cancelacion)
+    {
+        // Hasta que no quede nada: mientras se borra puede caducar algo, y entonces esa tanda no borra ninguno.
+        while (await BuscarAsync<SoloId>(familia, new QueryDefinition("SELECT c.id FROM c"), cancelacion) is { Count: > 0 } quedan)
+        {
+            var tanda = cuentas.CreateTransactionalBatch(new PartitionKey(familia));
+            foreach (var doc in quedan.Take(MaximoPorTanda))
+            {
+                tanda.DeleteItem(doc.Id);
+            }
+
+            using var respuesta = await tanda.ExecuteAsync(cancelacion);
+            if (respuesta.StatusCode != HttpStatusCode.NotFound)
+            {
+                Exigir(respuesta);
+            }
+        }
+    }
+
+    private async Task<ItemResponse<T>?> LeerAsync<T>(string particion, string id, CancellationToken cancelacion)
+    {
+        try
+        {
+            return await cuentas.ReadItemAsync<T>(id, new PartitionKey(particion), cancellationToken: cancelacion);
+        }
+        catch (CosmosException e) when (e.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+    }
+
+    private async Task<bool> GuardarSiNoHaCambiadoAsync<T>(T doc, string particion, string id, string? version, CancellationToken cancelacion)
+    {
+        try
+        {
+            _ = version is null
+                ? await cuentas.CreateItemAsync(doc, new PartitionKey(particion), cancellationToken: cancelacion)
+                : await cuentas.ReplaceItemAsync(doc, id, new PartitionKey(particion), new ItemRequestOptions { IfMatchEtag = version }, cancelacion);
+            return true;
+        }
+        catch (CosmosException e) when (e.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.PreconditionFailed or HttpStatusCode.NotFound)
+        {
+            return false; // Lo creó otro, lo cambió otro o ha caducado.
+        }
+    }
+
+    private async Task<List<T>> BuscarAsync<T>(string familia, QueryDefinition consulta, CancellationToken cancelacion)
+    {
+        var opciones = new QueryRequestOptions { PartitionKey = new PartitionKey(familia) };
+        using var paginas = cuentas.GetItemQueryIterator<T>(consulta, requestOptions: opciones);
+        var todos = new List<T>();
+        while (paginas.HasMoreResults)
+        {
+            todos.AddRange(await paginas.ReadNextAsync(cancelacion));
+        }
+
+        return todos;
+    }
+
+    private static void Exigir(TransactionalBatchResponse respuesta)
+    {
+        if (!respuesta.IsSuccessStatusCode)
+        {
+            throw new CosmosException(respuesta.ErrorMessage, respuesta.StatusCode, 0, respuesta.ActivityId, respuesta.RequestCharge);
+        }
+    }
+
+    private static string IdDelDia(DateOnly dia) => dia.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static int Segundos(TimeSpan tiempo) => (int)tiempo.TotalSeconds;
+
+    // Los documentos. Van aparte del dominio: cambiar el nombre de algo allí no puede dejar ilegible lo guardado.
+
+    private sealed record SoloId(string Id);
+
+    private sealed record DocAcceso(string Id, string Familia, IReadOnlyList<DateTimeOffset> Pedidos, IReadOnlyList<DocCodigo> Pendientes, int Ttl)
+    {
+        public static DocAcceso Desde(string familia, AccesoPorCorreo a) => new(
+            IdAcceso,
+            familia,
+            a.Pedidos,
+            [.. a.Pendientes.Select(p => new DocCodigo(p.Peticion, p.Huella, p.CaducaEn, p.IntentosQueQuedan))],
+            Segundos(AccesoPorCorreo.Memoria));
+
+        public AccesoPorCorreo AAcceso() =>
+            new(Pedidos, [.. Pendientes.Select(p => new CodigoPendiente(p.Peticion, p.Huella, p.CaducaEn, p.IntentosQueQuedan))]);
+    }
+
+    private sealed record DocCodigo(string Peticion, string Huella, DateTimeOffset CaducaEn, int IntentosQueQuedan);
+
+    private sealed record DocCorreos(string Id, string Familia, int Enviados, int Ttl);
+
+    private sealed record DocCuenta(string Id, string Familia, string Correo, DateTimeOffset CreadaEn, DateTimeOffset VistaEn, DocPermiso Permiso)
+    {
+        public static DocCuenta Desde(Cuenta c) =>
+            new(IdCuenta, c.Familia, c.Correo.Valor, c.CreadaEn, c.VistaEn, new(c.Permiso.Version, c.Permiso.AceptadoEn));
+
+        public Cuenta ACuenta() => new(new Correo(Correo), CreadaEn, VistaEn, new(Permiso.Version, Permiso.AceptadoEn));
+    }
+
+    private sealed record DocPermiso(int Version, DateTimeOffset AceptadoEn);
+
+    private sealed record DocSesion(
+        string Id,
+        string Familia,
+        string Huella,
+        [property: JsonConverter(typeof(JsonStringEnumConverter<TipoDispositivo>))] TipoDispositivo Dispositivo,
+        DateTimeOffset AbiertaEn,
+        DateTimeOffset VistaEn,
+        int Ttl)
+    {
+        public static DocSesion Desde(string familia, SesionDeCuenta s) =>
+            new(PrefijoSesion + s.Id, familia, s.Huella, s.Dispositivo, s.AbiertaEn, s.VistaEn, Segundos(SesionDeCuenta.Duracion));
+
+        public SesionDeCuenta ASesion() => new(Id[PrefijoSesion.Length..], Huella, Dispositivo, AbiertaEn, VistaEn);
+    }
+}

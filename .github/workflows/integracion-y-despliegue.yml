@@ -34,7 +34,15 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+      - name: Arrancar el emulador de Cosmos DB
+        run: |
+          docker run --detach --publish 8081:8081 --publish 8080:8080 --env ENABLE_TELEMETRY=false \
+            mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-latest --protocol https
+          curl --fail --silent --show-error --output /dev/null --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/ready
       - name: Compilar y probar
+        env:
+          # Solo para el emulador, que no comprueba la clave: esta no abre nada.
+          COSMOS_EMULADOR: AccountEndpoint=https://localhost:8081/;AccountKey=cHJ1ZWJhcw==
         run: dotnet test --solution backend/CalculoMental.slnx --configuration Release
 
   pwa:

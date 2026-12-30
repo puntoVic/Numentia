@@ -29,8 +29,22 @@ param usuarioGhcr string = ''
 @secure()
 param tokenGhcr string = ''
 
+@description('Enciende las cuentas de los padres (ADR 0016). Mientras sea false no se crea nada suyo y sus rutas no existen.')
+param cuentasActivas bool = false
+
+@description('Protege los códigos que se mandan por correo: al menos 32 caracteres al azar. Solo hace falta con las cuentas activas.')
+@secure()
+param claveCodigos string = ''
+
+@description('Endpoint de Azure Communication Services, que manda los correos. Solo hace falta con las cuentas activas.')
+param endpointCorreo string = ''
+
+@description('Dirección que firma los correos. Solo hace falta con las cuentas activas.')
+param remitenteCorreo string = ''
+
 var sufijo = uniqueString(resourceGroup().id)
 var nombreBaseDeDatos = 'numentia'
+var nombreContenedorCuentas = 'cuentas'
 var cosmosGratis = modoCosmos == 'gratis'
 
 // Rol integrado de Cosmos DB «Data Contributor»: leer y escribir documentos, nada de administración.
@@ -47,14 +61,24 @@ var registros = imagenesPrivadas
       }
     ]
   : []
-var secretos = imagenesPrivadas
-  ? [
-      {
-        name: 'token-ghcr'
-        value: tokenGhcr
-      }
-    ]
-  : []
+var secretos = concat(
+  imagenesPrivadas
+    ? [
+        {
+          name: 'token-ghcr'
+          value: tokenGhcr
+        }
+      ]
+    : [],
+  cuentasActivas
+    ? [
+        {
+          name: 'clave-codigos'
+          value: claveCodigos
+        }
+      ]
+    : []
+)
 
 // Lo mínimo para un niño jugando: 0,25 vCPU y 0,5 GiB por réplica.
 var recursosContenedor = {
@@ -109,7 +133,6 @@ resource cosmos 'Microsoft.DocumentDB/databaseAccounts@2024-11-15' = {
   )
 }
 
-// Los contenedores (con su clave de partición) se crearán en el paso 4, cuando exista el modelo de datos.
 resource baseDeDatos 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases@2024-11-15' = {
   parent: cosmos
   name: nombreBaseDeDatos
@@ -123,6 +146,35 @@ resource baseDeDatos 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases@2024-11
           throughput: 1000
         }
       : {}
+  }
+}
+
+// Todo lo de una familia va junto: su clave de partición es la familia (ADR 0016).
+resource contenedorCuentas 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2024-11-15' = if (cuentasActivas) {
+  parent: baseDeDatos
+  name: nombreContenedorCuentas
+  properties: {
+    resource: {
+      id: nombreContenedorCuentas
+      partitionKey: {
+        paths: [
+          '/familia'
+        ]
+        kind: 'Hash'
+      }
+      // Nada caduca por defecto; los códigos y las sesiones dicen cada uno cuánto duran, y se borran solos.
+      defaultTtl: -1
+      // Solo se busca por el id: no se paga por ordenar lo demás.
+      indexingPolicy: {
+        indexingMode: 'consistent'
+        includedPaths: []
+        excludedPaths: [
+          {
+            path: '/*'
+          }
+        ]
+      }
+    }
   }
 }
 
@@ -170,20 +222,46 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
           name: 'api'
           image: imagenApi
           resources: recursosContenedor
-          env: [
-            {
-              name: 'CosmosDb__Endpoint'
-              value: cosmos.properties.documentEndpoint
-            }
-            {
-              name: 'CosmosDb__BaseDeDatos'
-              value: nombreBaseDeDatos
-            }
-            {
-              name: 'Cors__OrigenesPermitidos__0'
-              value: origenPwa
-            }
-          ]
+          env: concat(
+            [
+              {
+                name: 'CosmosDb__Endpoint'
+                value: cosmos.properties.documentEndpoint
+              }
+              {
+                name: 'CosmosDb__BaseDeDatos'
+                value: nombreBaseDeDatos
+              }
+              {
+                name: 'Cors__OrigenesPermitidos__0'
+                value: origenPwa
+              }
+            ],
+            cuentasActivas
+              ? [
+                  {
+                    name: 'Cuentas__Activas'
+                    value: 'true'
+                  }
+                  {
+                    name: 'Cuentas__ClaveCodigos'
+                    secretRef: 'clave-codigos'
+                  }
+                  {
+                    name: 'Cuentas__EndpointCorreo'
+                    value: endpointCorreo
+                  }
+                  {
+                    name: 'Cuentas__Remitente'
+                    value: remitenteCorreo
+                  }
+                  {
+                    name: 'CosmosDb__ContenedorCuentas'
+                    value: nombreContenedorCuentas
+                  }
+                ]
+              : []
+          )
         }
       ]
       scale: escala

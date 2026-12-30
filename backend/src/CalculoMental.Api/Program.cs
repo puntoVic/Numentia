@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using CalculoMental.Api;
 using CalculoMental.Application;
+using CalculoMental.Cuentas;
 using CalculoMental.Infrastructure;
 using CalculoMental.Motor;
 
@@ -37,6 +38,15 @@ builder.Services.AddCors(opciones => opciones.AddPolicy(PoliticaCorsPwa, politic
 // ── 4. Límite de peticiones por cliente: la API es pública y solo hay una réplica. ──
 builder.Services.AddLimitePeticiones(builder.Configuration);
 
+// ── 5. Cuentas opcionales de los padres (ADR 0016). Apagadas por defecto: ni se registran ni existen sus rutas. ──
+var hayCuentas = builder.Configuration.HayCuentas();
+if (hayCuentas)
+{
+    builder.Services
+        .AddCuentas(builder.Configuration)
+        .AddCuentasGuardadas(builder.Configuration, enDesarrollo: builder.Environment.IsDevelopment());
+}
+
 var app = builder.Build();
 
 app.UseForwardedHeaders(); // primero: el límite necesita la dirección del cliente, no la del ingress
@@ -54,8 +64,12 @@ if (app.Environment.IsDevelopment())
 // para que el contenedor ya esté despierto cuando el niño elija un reto.
 app.MapHealthChecks("/health");
 
-// Todo lo que cuelga de /api tiene límite, también lo que se añada después (/api/perfiles, /api/sesiones).
+// Todo lo que cuelga de /api tiene límite, también lo que se añada después. Jugar nunca necesita cuenta.
 var api = app.MapGroup("/api").RequireRateLimiting(LimitePeticiones.PorCliente);
 api.MapGroup("/motor").MapMotor();
+if (hayCuentas)
+{
+    api.MapGroup("/cuentas").MapCuentas();
+}
 
 app.Run();

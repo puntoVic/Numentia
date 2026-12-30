@@ -14,4 +14,7 @@ public sealed class CosmosDbOpciones
     public string BaseDeDatos { get; init; } = "numentia";
 
     public string ContenedorSesiones { get; init; } = "sesiones";
+
+    /// <summary>Partido por <c>/familia</c> y con caducidad activada: los códigos y las sesiones se borran solos.</summary>
+    public string ContenedorCuentas { get; init; } = "cuentas";
 }
