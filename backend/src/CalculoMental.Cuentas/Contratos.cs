@@ -34,3 +34,17 @@ public sealed record PermisoDto(int Version, DateTimeOffset AceptadoEn);
 /// <param name="VistoEn">El último día que se usó, sin más detalle que ese.</param>
 /// <param name="EsEste">El que hace la pregunta.</param>
 public sealed record DispositivoDto(string Id, TipoDispositivo Tipo, DateTimeOffset EntroEn, DateTimeOffset VistoEn, bool EsEste);
+
+/// <summary>Lo mismo que lleva el archivo de copia, y nada más.</summary>
+/// <param name="Dibujo">Con cuál juega. No hay nombre.</param>
+/// <param name="Datos">Cada cosa que guarda la app, tal cual. El servidor no la lee.</param>
+public sealed record ProgresoDto(string Dibujo, IReadOnlyDictionary<string, string> Datos);
+
+public sealed record VersionGuardada(int Version);
+
+public sealed record MisNinosDto(IReadOnlyList<ResumenDeNinoDto> Ninos);
+
+public sealed record ResumenDeNinoDto(string Id, int Version, DateTimeOffset GuardadoEn, bool Quitado);
+
+/// <param name="Progreso">Nulo si lo han quitado.</param>
+public sealed record NinoDto(string Id, int Version, DateTimeOffset GuardadoEn, ProgresoDto? Progreso);

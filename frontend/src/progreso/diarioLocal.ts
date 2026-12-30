@@ -7,7 +7,7 @@ import { diaDeHoy } from './recompensasLocal';
 import { RETOS } from './retos';
 
 // Qué practicó cada día y qué cuentas falló. El dominio dice cuánto sabe, pero no cuándo jugó ni en qué se equivocó.
-// Lo lee la vista para padres, y no sale de la tablet.
+// Lo lee la vista para padres, y no sale de la tablet si un adulto no abre una cuenta (src/cuenta).
 
 export interface Fallo {
   /** Tal como se lee: «8 + 5». */

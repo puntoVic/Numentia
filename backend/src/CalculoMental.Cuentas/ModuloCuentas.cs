@@ -28,6 +28,7 @@ public static class ModuloCuentas
         servicios.AddSingleton(opciones);
         servicios.AddSingleton<EntrarConCorreo>();
         servicios.AddSingleton<MiCuenta>();
+        servicios.AddSingleton<MisNinos>();
         servicios.TryAddSingleton(TimeProvider.System);
 
         // Pedir códigos tiene un límite mucho más bajo que jugar: cada uno es un correo. La dirección solo está en memoria.
@@ -50,7 +51,9 @@ public static class ModuloCuentas
         cuentas.MapEntrarEndpoints();
 
         // Lo que se añada a este grupo queda protegido sin tener que acordarse.
-        cuentas.MapGroup("/mia").AddEndpointFilter<ExigirSesion>().MapMiCuentaEndpoints();
+        var mia = cuentas.MapGroup("/mia").AddEndpointFilter<ExigirSesion>();
+        mia.MapMiCuentaEndpoints();
+        mia.MapGroup("/ninos").MapMisNinosEndpoints();
         return app;
     }
 

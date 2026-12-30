@@ -26,14 +26,23 @@ export const PAUSAS_REINTENTO_MS = [1000, 2000, 4000, 8000];
 /** Demasiadas peticiones, o un contenedor que se está cambiando por otro. */
 const ESTADOS_PASAJEROS = [429, 502, 503, 504];
 
+const SIN_CONTENIDO = 204;
+
+type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
 /**
  * Un corte breve del Wi-Fi o del servidor se arregla solo: se insiste unas cuantas veces antes de
  * dar error. El siguiente lote se pide por adelantado, así que el niño casi nunca llega a notarlo.
  */
-export async function enviarJson<T>(ruta: string, cuerpo: unknown): Promise<T> {
+export async function pedirJson<T>(metodo: Metodo, ruta: string, { cuerpo, llave }: { cuerpo?: unknown; llave?: string } = {}): Promise<T> {
+  const opciones: RequestInit = {
+    method: metodo,
+    headers: { ...(cuerpo !== undefined && { 'Content-Type': 'application/json' }), ...(llave && { Authorization: `Bearer ${llave}` }) },
+    ...(cuerpo !== undefined && { body: JSON.stringify(cuerpo) }),
+  };
   for (const pausa of PAUSAS_REINTENTO_MS) {
     try {
-      return await enviarUnaVez<T>(ruta, cuerpo);
+      return await pedirUnaVez<T>(ruta, opciones);
     } catch (error) {
       if (!(error instanceof ErrorApi && error.pasajero)) {
         throw error;
@@ -41,18 +50,15 @@ export async function enviarJson<T>(ruta: string, cuerpo: unknown): Promise<T> {
       await new Promise((seguir) => setTimeout(seguir, pausa));
     }
   }
-  return enviarUnaVez<T>(ruta, cuerpo);
+  return pedirUnaVez<T>(ruta, opciones);
 }
 
-async function enviarUnaVez<T>(ruta: string, cuerpo: unknown): Promise<T> {
+export const enviarJson = <T>(ruta: string, cuerpo: unknown): Promise<T> => pedirJson<T>('POST', ruta, { cuerpo });
+
+async function pedirUnaVez<T>(ruta: string, opciones: RequestInit): Promise<T> {
   let respuesta: Response;
   try {
-    respuesta = await fetch(urlApi(ruta), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cuerpo),
-      signal: AbortSignal.timeout(TIEMPO_MAXIMO_MS),
-    });
+    respuesta = await fetch(urlApi(ruta), { ...opciones, signal: AbortSignal.timeout(TIEMPO_MAXIMO_MS) });
   } catch (causa) {
     // Si venció el plazo ya se ha esperado bastante: no se vuelve a empezar.
     const vencido = causa instanceof DOMException && causa.name === 'TimeoutError';
@@ -63,7 +69,7 @@ async function enviarUnaVez<T>(ruta: string, cuerpo: unknown): Promise<T> {
     throw new ErrorApi(`El servidor respondió ${respuesta.status}.`, respuesta.status, ESTADOS_PASAJEROS.includes(respuesta.status));
   }
 
-  return (await respuesta.json()) as T;
+  return (respuesta.status === SIN_CONTENIDO ? undefined : await respuesta.json()) as T;
 }
 
 /**

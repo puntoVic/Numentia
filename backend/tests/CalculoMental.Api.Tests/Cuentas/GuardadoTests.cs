@@ -98,6 +98,56 @@ public abstract class GuardadoTests
     }
 
     [Fact]
+    public async Task Cada_nino_va_por_su_version_y_nadie_se_la_salta()
+    {
+        var guardado = await AbrirAsync();
+        await guardado.AbrirSesionAsync(NuevaCuenta(_correo), NuevaSesion("s1"), Cancelacion);
+        Assert.Empty(await guardado.LeerNinosAsync(_correo.Familia, Cancelacion));
+        Assert.Null(await guardado.LeerNinoAsync(_correo.Familia, "n1", Cancelacion));
+
+        Assert.False(await GuardarAsync("n1", 2, "se salta la primera"));
+        Assert.True(await GuardarAsync("n1", 1, "primera"));
+        Assert.False(await GuardarAsync("n1", 1, "repetida"));
+        Assert.True(await GuardarAsync("n1", 2, "segunda: \"8 + 5\" ñ"));
+        Assert.True(await GuardarAsync("n2", 1, "la hermana"));
+        Assert.False(await GuardarAsync("n1", 2, "tarde"));
+
+        var leido = await guardado.LeerNinoAsync(_correo.Familia, "n1", Cancelacion);
+        Assert.Equal(("n1", 2, Ahora.AddMinutes(2)), (leido!.Id, leido.Version, leido.GuardadoEn));
+        Assert.Equal(("nube", "segunda: \"8 + 5\" ñ"), (leido.Progreso!.Dibujo, leido.Progreso.Datos["diario"]));
+
+        Assert.True(await guardado.GuardarNinoAsync(_correo.Familia, new("n1", 3, Ahora, Progreso: null), Cancelacion));
+        Assert.Null((await guardado.LeerNinoAsync(_correo.Familia, "n1", Cancelacion))!.Progreso);
+        Assert.Equal(
+            [new("n1", 3, Ahora, Quitado: true), new ResumenDeNino("n2", 1, Ahora.AddMinutes(1), Quitado: false)],
+            (await guardado.LeerNinosAsync(_correo.Familia, Cancelacion)).OrderBy(n => n.Id));
+
+        Task<bool> GuardarAsync(string id, int version, string diario) => guardado.GuardarNinoAsync(
+            _correo.Familia, new(id, version, Ahora.AddMinutes(version), new Progreso("nube", new Dictionary<string, string> { ["diario"] = diario })), Cancelacion);
+    }
+
+    [Fact]
+    public async Task De_varios_que_guardan_a_la_vez_entra_uno_y_de_una_cuenta_borrada_ninguno()
+    {
+        var guardado = await AbrirAsync();
+        var nino = new NinoGuardado("n1", 1, Ahora, new Progreso("nube", new Dictionary<string, string> { ["diario"] = "[]" }));
+        Assert.False(await guardado.GuardarNinoAsync(_correo.Familia, nino, Cancelacion)); // sin cuenta
+
+        await guardado.AbrirSesionAsync(NuevaCuenta(_correo), NuevaSesion("s1"), Cancelacion);
+        foreach (var version in new[] { 1, 2 })
+        {
+            var entran = await Task.WhenAll(
+                Enumerable.Range(0, 8).Select(_ => guardado.GuardarNinoAsync(_correo.Familia, nino with { Version = version }, Cancelacion)));
+            Assert.Single(entran, e => e);
+        }
+
+        await guardado.BorrarFamiliaAsync(_correo.Familia, Cancelacion);
+        Assert.False(await guardado.GuardarNinoAsync(_correo.Familia, nino, Cancelacion));
+        Assert.False(await guardado.GuardarNinoAsync(_correo.Familia, nino with { Version = 3 }, Cancelacion));
+        Assert.Empty(await guardado.LeerNinosAsync(_correo.Familia, Cancelacion));
+    }
+
+    [Fact]
     public async Task Borrar_una_familia_no_deja_nada_suyo_ni_toca_a_las_demas()
     {
         var guardado = await AbrirAsync();

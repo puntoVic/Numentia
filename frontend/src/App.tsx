@@ -1,6 +1,7 @@
 import { type ComponentProps, type ComponentType, type ReactNode, useEffect, useState } from 'react';
 import type { TipoReto } from './api/contratos';
 import { mantenerServidorDespierto } from './api/cliente';
+import { useCuenta } from './cuenta/useCuenta';
 import type { ConfigFugaz } from './juego/fugaz';
 import { type Respuesta, type Resumen, resumir } from './juego/juego';
 import { useReservas } from './juego/reponer';
@@ -57,15 +58,21 @@ type Pantalla =
 /** Al abrir la app, y al borrarlo todo. */
 const laPrimera = (): Pantalla => ({ tipo: hayQuePreguntar() ? 'quien' : hayQueDarLaBienvenida() ? 'bienvenida' : 'menu' });
 
+/** Donde se puede cambiar lo que hay debajo sin interrumpir a nadie. */
+const esDelMenu = ({ tipo }: Pantalla): boolean => tipo === 'menu' || tipo === 'quien' || tipo === 'bienvenida';
+
 export function App() {
   const [pantalla, setPantalla] = useState<Pantalla>(laPrimera);
   const jugando = pantalla.tipo === 'juego' || pantalla.tipo === 'mision' || pantalla.tipo === 'fugaz';
+  const enElMenu = esDelMenu(pantalla);
   const preguntarQuien = () => setPantalla({ tipo: 'quien' });
 
   useEffect(mantenerServidorDespierto, []);
-  useActualizacion(pantalla.tipo === 'menu' || pantalla.tipo === 'quien' || pantalla.tipo === 'bienvenida');
+  useActualizacion(enElMenu);
   useReservas(jugando || pantalla.tipo === 'quien'); // Hasta que no se sabe quién juega, no se sabe qué preparar.
   usePausaLarga(jugando || pantalla.tipo === 'resultado', preguntarQuien);
+  // Con lo que llega de otro dispositivo puede haber más niños, o ya no hacer falta la bienvenida.
+  useCuenta(jugando, enElMenu, () => setPantalla((p) => (p.tipo === 'quien' ? { ...p } : esDelMenu(p) ? laPrimera() : p)));
 
   const jugar = (reto: TipoReto) =>
     setPantalla({ tipo: 'juego', reto, partida: Date.now(), antes: conseguidas(leerRecompensas()) });

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.RegularExpressions;
 using CalculoMental.Application.Cuentas;
 using CalculoMental.Domain.Cuentas;
 using Microsoft.AspNetCore.Hosting;
@@ -267,12 +268,12 @@ public sealed class AtaquesTests : IDisposable
         using var api = new WebApplicationFactory<Program>();
         var rutas = api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .Where(e => e.RoutePattern.RawText!.Contains("/cuentas/mia", StringComparison.Ordinal)).ToList();
-        Assert.Equal(4, rutas.Count);
+        Assert.Equal(8, rutas.Count);
 
         foreach (var ruta in rutas)
         {
             var metodo = ruta.Metadata.GetRequiredMetadata<HttpMethodMetadata>().HttpMethods.Single();
-            using var peticion = new HttpRequestMessage(new HttpMethod(metodo), ruta.RoutePattern.RawText!.Replace("{id:length(16)}", "0123456789abcdef", StringComparison.Ordinal));
+            using var peticion = new HttpRequestMessage(new HttpMethod(metodo), Regex.Replace(ruta.RoutePattern.RawText!, @"\{id:.*?\)\}", "0123456789abcdef").Replace("{version:int:min(0)}", "1", StringComparison.Ordinal).Replace("{version:int:min(1)}", "1", StringComparison.Ordinal));
             using var respuesta = await api.CreateClient().SendAsync(peticion, TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
         }

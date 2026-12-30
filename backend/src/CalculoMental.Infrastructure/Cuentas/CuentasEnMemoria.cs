@@ -13,6 +13,8 @@ public sealed class CuentasEnMemoria : ICuentasRepositorio
         public Cuenta? Cuenta { get; set; }
 
         public Dictionary<string, SesionDeCuenta> Sesiones { get; } = [];
+
+        public Dictionary<string, NinoGuardado> Ninos { get; } = [];
     }
 
     private readonly Lock _turno = new();
@@ -93,6 +95,25 @@ public sealed class CuentasEnMemoria : ICuentasRepositorio
 
     public Task CerrarSesionAsync(string familia, string id, CancellationToken cancelacion) =>
         Task.FromResult(Cambiar(familia, a => a.Sesiones.Remove(id)));
+
+    public Task<IReadOnlyList<ResumenDeNino>> LeerNinosAsync(string familia, CancellationToken cancelacion) =>
+        Task.FromResult(Leer<IReadOnlyList<ResumenDeNino>>(
+            familia, a => [.. a.Ninos.Values.Select(n => new ResumenDeNino(n.Id, n.Version, n.GuardadoEn, Quitado: n.Progreso is null))]) ?? []);
+
+    public Task<NinoGuardado?> LeerNinoAsync(string familia, string id, CancellationToken cancelacion) =>
+        Task.FromResult(Leer(familia, a => a.Ninos.GetValueOrDefault(id)));
+
+    public Task<bool> GuardarNinoAsync(string familia, NinoGuardado nino, CancellationToken cancelacion) =>
+        Task.FromResult(Cambiar(familia, a =>
+        {
+            if (a.Cuenta is null || (a.Ninos.GetValueOrDefault(nino.Id)?.Version ?? 0) != nino.Version - 1)
+            {
+                return false;
+            }
+
+            a.Ninos[nino.Id] = nino;
+            return true;
+        }));
 
     public Task BorrarFamiliaAsync(string familia, CancellationToken cancelacion)
     {
