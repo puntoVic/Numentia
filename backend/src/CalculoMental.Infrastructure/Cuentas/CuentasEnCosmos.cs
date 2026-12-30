@@ -32,7 +32,7 @@ public sealed class CuentasEnCosmos(Container cuentas) : ICuentasRepositorio
 
     public async Task<bool> ContarCorreoAsync(DateOnly dia, int tope, CancellationToken cancelacion)
     {
-        var id = dia.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var id = IdDelDia(dia);
         while (true)
         {
             var hay = await LeerAsync<DocCorreos>(ParticionCorreos, id, cancelacion);
@@ -46,6 +46,19 @@ public sealed class CuentasEnCosmos(Container cuentas) : ICuentasRepositorio
             if (await GuardarSiNoHaCambiadoAsync(otro, ParticionCorreos, id, hay?.ETag, cancelacion))
             {
                 return true;
+            }
+        }
+    }
+
+    public async Task DescontarCorreoAsync(DateOnly dia, CancellationToken cancelacion)
+    {
+        var id = IdDelDia(dia);
+        while (await LeerAsync<DocCorreos>(ParticionCorreos, id, cancelacion) is { Resource.Enviados: > 0 } hay)
+        {
+            var uno = hay.Resource with { Enviados = hay.Resource.Enviados - 1 };
+            if (await GuardarSiNoHaCambiadoAsync(uno, ParticionCorreos, id, hay.ETag, cancelacion))
+            {
+                return;
             }
         }
     }
@@ -162,23 +175,25 @@ public sealed class CuentasEnCosmos(Container cuentas) : ICuentasRepositorio
         }
     }
 
+    private static string IdDelDia(DateOnly dia) => dia.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
     private static int Segundos(TimeSpan tiempo) => (int)tiempo.TotalSeconds;
 
     // Los documentos. Van aparte del dominio: cambiar el nombre de algo allí no puede dejar ilegible lo guardado.
 
     private sealed record SoloId(string Id);
 
-    private sealed record DocAcceso(string Id, string Familia, IReadOnlyList<DateTimeOffset> Pedidos, DocCodigo? Pendiente, int Ttl)
+    private sealed record DocAcceso(string Id, string Familia, IReadOnlyList<DateTimeOffset> Pedidos, IReadOnlyList<DocCodigo> Pendientes, int Ttl)
     {
         public static DocAcceso Desde(string familia, AccesoPorCorreo a) => new(
             IdAcceso,
             familia,
             a.Pedidos,
-            a.Pendiente is { } p ? new(p.Peticion, p.Huella, p.CaducaEn, p.IntentosQueQuedan) : null,
+            [.. a.Pendientes.Select(p => new DocCodigo(p.Peticion, p.Huella, p.CaducaEn, p.IntentosQueQuedan))],
             Segundos(AccesoPorCorreo.Memoria));
 
         public AccesoPorCorreo AAcceso() =>
-            new(Pedidos, Pendiente is { } p ? new(p.Peticion, p.Huella, p.CaducaEn, p.IntentosQueQuedan) : null);
+            new(Pedidos, [.. Pendientes.Select(p => new CodigoPendiente(p.Peticion, p.Huella, p.CaducaEn, p.IntentosQueQuedan))]);
     }
 
     private sealed record DocCodigo(string Peticion, string Huella, DateTimeOffset CaducaEn, int IntentosQueQuedan);

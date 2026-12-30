@@ -21,18 +21,18 @@ public abstract class GuardadoTests
     {
         var guardado = await AbrirAsync();
         Assert.Null(await guardado.LeerAccesoAsync(_correo.Familia, Cancelacion));
-        var primero = AccesoPorCorreo.Nuevo.Pedir("p1", "huella", Ahora);
+        var primero = AccesoPorCorreo.Nuevo.Pedir("p1", "huella", Ahora).Pedir("p2", "otra", Ahora.AddMinutes(1));
 
         Assert.True(await guardado.GuardarAccesoAsync(_correo.Familia, primero, null, Cancelacion));
         Assert.False(await guardado.GuardarAccesoAsync(_correo.Familia, AccesoPorCorreo.Nuevo, null, Cancelacion));
 
         var leido = await guardado.LeerAccesoAsync(_correo.Familia, Cancelacion);
         Assert.Equal(primero.Pedidos, leido!.Valor.Pedidos);
-        Assert.Equal(primero.Pendiente, leido.Valor.Pendiente);
+        Assert.Equal(primero.Pendientes, leido.Valor.Pendientes);
 
         Assert.True(await guardado.GuardarAccesoAsync(_correo.Familia, AccesoPorCorreo.Nuevo, leido.Version, Cancelacion));
         Assert.False(await guardado.GuardarAccesoAsync(_correo.Familia, primero, leido.Version, Cancelacion));
-        Assert.Null((await guardado.LeerAccesoAsync(_correo.Familia, Cancelacion))!.Valor.Pendiente);
+        Assert.Empty((await guardado.LeerAccesoAsync(_correo.Familia, Cancelacion))!.Valor.Pendientes);
     }
 
     [Fact]
@@ -45,6 +45,23 @@ public abstract class GuardadoTests
 
         Assert.Equal(5, contados.Count(c => c));
         Assert.True(await guardado.ContarCorreoAsync(dia.AddDays(1), 5, Cancelacion));
+    }
+
+    [Fact]
+    public async Task El_correo_que_no_sale_se_descuenta_aunque_fallen_varios_a_la_vez()
+    {
+        var guardado = await AbrirAsync();
+        var dia = new DateOnly(2027, 1, 1).AddDays(Random.Shared.Next(100_000));
+        await guardado.DescontarCorreoAsync(dia, Cancelacion); // sin nada contado no hace nada
+        for (var i = 0; i < 5; i++)
+        {
+            Assert.True(await guardado.ContarCorreoAsync(dia, 5, Cancelacion));
+        }
+
+        await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => guardado.DescontarCorreoAsync(dia, Cancelacion)));
+
+        var contados = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => guardado.ContarCorreoAsync(dia, 5, Cancelacion)));
+        Assert.Equal(3, contados.Count(c => c));
     }
 
     [Fact]

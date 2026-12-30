@@ -8,7 +8,7 @@ public enum ResultadoCodigo
     /// <summary>Ya no quedan intentos: ni siquiera vale el bueno.</summary>
     Agotado,
 
-    /// <summary>Pasó su tiempo, ya se usó, hay otro más nuevo o se pidió desde otro dispositivo. No se distingue a propósito.</summary>
+    /// <summary>Pasó su tiempo, ya se usó o se pidió desde otro dispositivo. No se distingue a propósito.</summary>
     Caducado,
 }
 
@@ -21,8 +21,11 @@ public sealed record CodigoPendiente(string Peticion, string Huella, DateTimeOff
 /// guardar <b>antes</b> de contestar. Si no, muchos intentos a la vez contarían como uno.
 /// </summary>
 /// <param name="Pedidos">Cuándo se pidieron los del último día.</param>
-/// <param name="Pendiente">Solo vale el último.</param>
-public sealed record AccesoPorCorreo(IReadOnlyList<DateTimeOffset> Pedidos, CodigoPendiente? Pendiente)
+/// <param name="Pendientes">
+/// Cada uno vale en el dispositivo que lo pidió hasta que caduca. Si el nuevo anulara el anterior, bastaría con saber el correo de
+/// alguien para dejarle sin el suyo. No da más intentos para adivinar: son los mismos por cada código que se manda.
+/// </param>
+public sealed record AccesoPorCorreo(IReadOnlyList<DateTimeOffset> Pedidos, IReadOnlyList<CodigoPendiente> Pendientes)
 {
     public const int Intentos = 5;
     public const int MaximoPorHora = 3;
@@ -33,7 +36,7 @@ public sealed record AccesoPorCorreo(IReadOnlyList<DateTimeOffset> Pedidos, Codi
     /// <summary>Lo que hay que recordar para contar los del día.</summary>
     public static readonly TimeSpan Memoria = TimeSpan.FromDays(1);
 
-    public static AccesoPorCorreo Nuevo { get; } = new([], null);
+    public static AccesoPorCorreo Nuevo { get; } = new([], []);
 
     /// <summary>Cuánto falta para poder pedir otro; nulo si ya se puede. Sin límite, serviría para llenar el correo de alguien.</summary>
     public TimeSpan? EsperaParaPedir(DateTimeOffset ahora)
@@ -46,35 +49,54 @@ public sealed record AccesoPorCorreo(IReadOnlyList<DateTimeOffset> Pedidos, Codi
             Pedidos.Count < maximo ? TimeSpan.Zero : Pedidos.Order().ElementAt(Pedidos.Count - maximo) + ventana - ahora;
     }
 
-    /// <summary>El código nuevo anula el anterior.</summary>
     public AccesoPorCorreo Pedir(string peticion, string huella, DateTimeOffset ahora) =>
         EsperaParaPedir(ahora) is not null
             ? throw new InvalidOperationException("Hay que mirar antes si se puede pedir.")
-            : new([.. Pedidos.Where(p => ahora - p < Memoria), ahora], new(peticion, huella, ahora + Vigencia, Intentos));
+            : new(
+                [.. Pedidos.Where(p => ahora - p < Memoria), ahora],
+                [.. Pendientes.Where(p => ahora < p.CaducaEn), new(peticion, huella, ahora + Vigencia, Intentos)]);
 
-    /// <summary>El último no llegó a salir: ni cuenta ni vale.</summary>
-    public AccesoPorCorreo Retirar(string peticion) =>
-        Pendiente?.Peticion == peticion ? new([.. Pedidos.Order().SkipLast(1)], null) : this;
+    /// <summary>Ese no llegó a salir: ni cuenta ni vale. Los demás se quedan como estaban.</summary>
+    public AccesoPorCorreo Retirar(string peticion)
+    {
+        if (Buscar(peticion) is not { } retirado)
+        {
+            return this;
+        }
+
+        var pedidos = Pedidos.ToList();
+        pedidos.Remove(retirado.CaducaEn - Vigencia);
+        return new(pedidos, Sin(retirado));
+    }
+
+    /// <summary>Los que le quedan a un código; cero si no está.</summary>
+    public int IntentosQueQuedan(string peticion) => Buscar(peticion)?.IntentosQueQuedan ?? 0;
 
     public (ResultadoCodigo Resultado, AccesoPorCorreo Despues) Comprobar(string peticion, string huella, DateTimeOffset ahora)
     {
-        if (Pendiente is null || Pendiente.Peticion != peticion || ahora >= Pendiente.CaducaEn)
+        if (Buscar(peticion) is not { } pendiente || ahora >= pendiente.CaducaEn)
         {
             return (ResultadoCodigo.Caducado, this);
         }
 
-        if (Pendiente.IntentosQueQuedan == 0)
+        if (pendiente.IntentosQueQuedan == 0)
         {
             return (ResultadoCodigo.Agotado, this);
         }
 
-        // Quien entra ha demostrado que el correo es suyo: puede entrar en otro dispositivo sin esperar.
-        if (Huellas.Iguales(Pendiente.Huella, huella))
+        // Quien entra ha demostrado que el correo es suyo: puede entrar en otro dispositivo sin esperar, también si ya había pedido su código.
+        if (Huellas.Iguales(pendiente.Huella, huella))
         {
-            return (ResultadoCodigo.Correcto, Nuevo);
+            return (ResultadoCodigo.Correcto, new([], Sin(pendiente)));
         }
 
-        var quedan = Pendiente.IntentosQueQuedan - 1;
-        return (quedan == 0 ? ResultadoCodigo.Agotado : ResultadoCodigo.Equivocado, this with { Pendiente = Pendiente with { IntentosQueQuedan = quedan } });
+        var quedan = pendiente.IntentosQueQuedan - 1;
+        return (
+            quedan == 0 ? ResultadoCodigo.Agotado : ResultadoCodigo.Equivocado,
+            this with { Pendientes = [.. Sin(pendiente), pendiente with { IntentosQueQuedan = quedan }] });
     }
+
+    private CodigoPendiente? Buscar(string peticion) => Pendientes.FirstOrDefault(p => p.Peticion == peticion);
+
+    private List<CodigoPendiente> Sin(CodigoPendiente uno) => [.. Pendientes.Where(p => p != uno)];
 }

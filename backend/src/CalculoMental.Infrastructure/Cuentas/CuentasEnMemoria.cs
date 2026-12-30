@@ -50,6 +50,19 @@ public sealed class CuentasEnMemoria : ICuentasRepositorio
         }
     }
 
+    public Task DescontarCorreoAsync(DateOnly dia, CancellationToken cancelacion)
+    {
+        lock (_turno)
+        {
+            if (_correos.GetValueOrDefault(dia) is > 0 and var enviados)
+            {
+                _correos[dia] = enviados - 1;
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
     public Task<Cuenta?> LeerCuentaAsync(string familia, CancellationToken cancelacion) => Task.FromResult(Leer(familia, a => a.Cuenta));
 
     public Task<IReadOnlyList<SesionDeCuenta>> LeerSesionesAsync(string familia, CancellationToken cancelacion) =>

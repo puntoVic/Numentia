@@ -49,20 +49,24 @@ public sealed class EntrarConCorreo(ICuentasRepositorio repositorio, ICartero ca
             }
         }
 
-        try
+        var dia = DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime);
+        if (await repositorio.ContarCorreoAsync(dia, opciones.CorreosPorDia, cancelacion))
         {
-            if (await repositorio.ContarCorreoAsync(DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime), opciones.CorreosPorDia, cancelacion))
+            try
             {
+                // Si quien lo pide cuelga a medias, sí cuenta: si no, colgar sería la forma de mandar correos sin límite.
                 await cartero.EnviarCodigoAsync(correo, codigo, cancelacion);
                 return new ResultadoPedir.Enviado(peticion);
             }
-        }
-        catch (CorreoNoEnviadoException)
-        {
-            // Quien lo manda ya lo ha apuntado.
+            catch (CorreoNoEnviadoException)
+            {
+                // Quien lo manda ya lo ha apuntado. No gasta el tope: una avería dejaría a todos sin códigos hasta el día siguiente.
+                await repositorio.DescontarCorreoAsync(dia, CancellationToken.None);
+            }
         }
 
-        await RetirarAsync(correo.Familia, peticion, cancelacion);
+        // Sin cancelación, como el descuento: aunque ya no espere nadie, lo que no ha salido no puede quedarse contado.
+        await RetirarAsync(correo.Familia, peticion, CancellationToken.None);
         return new ResultadoPedir.SinCorreo();
     }
 
@@ -85,7 +89,7 @@ public sealed class EntrarConCorreo(ICuentasRepositorio repositorio, ICartero ca
 
             return resultado == ResultadoCodigo.Correcto
                 ? await AbrirAsync(correo, permiso, dispositivo, cancelacion)
-                : new ResultadoEntrar.Fuera(resultado, despues.Pendiente?.IntentosQueQuedan ?? 0);
+                : new ResultadoEntrar.Fuera(resultado, despues.IntentosQueQuedan(peticion));
         }
     }
 

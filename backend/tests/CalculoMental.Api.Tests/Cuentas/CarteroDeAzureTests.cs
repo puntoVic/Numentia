@@ -53,9 +53,35 @@ public sealed class CarteroDeAzureTests
         Assert.DoesNotContain(Codigo, apuntado);
     }
 
-    private CarteroDeAzure Cartero(HttpStatusCode estado)
+    [Fact]
+    public async Task Si_Azure_no_contesta_a_tiempo_es_como_si_no_lo_aceptara()
     {
-        var opciones = new EmailClientOptions { Transport = new HttpClientTransport(new Azurito(this, estado)), Retry = { MaxRetries = 0 } };
+        var cartero = Cartero(new Mudo(), espera: TimeSpan.FromMilliseconds(200));
+
+        await Assert.ThrowsAsync<CorreoNoEnviadoException>(() =>
+            cartero.EnviarCodigoAsync(new Correo("familia@ejemplo.com"), Codigo, TestContext.Current.CancellationToken));
+
+        var apuntado = Assert.Single(_registro.Lineas);
+        Assert.DoesNotContain("familia@ejemplo.com", apuntado);
+        Assert.DoesNotContain(Codigo, apuntado);
+    }
+
+    [Fact]
+    public async Task Si_cuelga_quien_lo_pide_no_se_toma_por_un_fallo_de_Azure()
+    {
+        using var cuelga = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            Cartero(new Mudo(), espera: TimeSpan.FromMinutes(1)).EnviarCodigoAsync(new Correo("familia@ejemplo.com"), Codigo, cuelga.Token));
+
+        Assert.Empty(_registro.Lineas);
+    }
+
+    private CarteroDeAzure Cartero(HttpStatusCode estado) => Cartero(new Azurito(this, estado), TimeSpan.FromSeconds(15));
+
+    private CarteroDeAzure Cartero(HttpMessageHandler azure, TimeSpan espera)
+    {
+        var opciones = new EmailClientOptions { Transport = new HttpClientTransport(azure), Retry = { MaxRetries = 0, NetworkTimeout = espera } };
         var cliente = new EmailClient(new Uri("https://correo.test"), new AzureKeyCredential(Convert.ToBase64String(new byte[32])), opciones);
         return new CarteroDeAzure(cliente, new CuentasOpciones { Remitente = "numentia@ejemplo.com" }, _registro);
     }
@@ -71,6 +97,16 @@ public sealed class CarteroDeAzureTests
             var respuesta = new HttpResponseMessage(estado) { Content = new StringContent(cuerpo, System.Text.Encoding.UTF8, "application/json") };
             respuesta.Headers.Add("Operation-Location", "https://correo.test/emails/operations/1?api-version=2023-03-31");
             return respuesta;
+        }
+    }
+
+    /// <summary>Acepta la conexión y no contesta nunca.</summary>
+    private sealed class Mudo : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            throw new InvalidOperationException("Aquí no se llega.");
         }
     }
 

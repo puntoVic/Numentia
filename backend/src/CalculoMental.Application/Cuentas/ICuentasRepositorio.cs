@@ -17,6 +17,9 @@ public interface ICuentasRepositorio
     /// <summary>Cuenta un correo más de ese día, salvo que ya se haya llegado al tope.</summary>
     Task<bool> ContarCorreoAsync(DateOnly dia, int tope, CancellationToken cancelacion);
 
+    /// <summary>Devuelve uno que se contó y no llegó a salir.</summary>
+    Task DescontarCorreoAsync(DateOnly dia, CancellationToken cancelacion);
+
     Task<Cuenta?> LeerCuentaAsync(string familia, CancellationToken cancelacion);
 
     Task<IReadOnlyList<SesionDeCuenta>> LeerSesionesAsync(string familia, CancellationToken cancelacion);

@@ -42,12 +42,36 @@ public class AccesoPorCorreoTests
     }
 
     [Fact]
-    public void Pedir_otro_anula_el_anterior()
+    public void Pedir_otro_no_anula_el_anterior_y_cada_uno_vale_solo_en_su_dispositivo()
     {
         var acceso = AccesoPorCorreo.Nuevo.Pedir("p1", Buena, Ahora).Pedir("p2", "huella-dos", Ahora.AddMinutes(1));
 
-        Assert.Equal(ResultadoCodigo.Caducado, acceso.Comprobar("p1", Buena, Ahora.AddMinutes(2)).Resultado);
-        Assert.Equal(ResultadoCodigo.Correcto, acceso.Comprobar("p2", "huella-dos", Ahora.AddMinutes(2)).Resultado);
+        Assert.Equal(ResultadoCodigo.Equivocado, acceso.Comprobar("p1", "huella-dos", Ahora.AddMinutes(2)).Resultado);
+        var (primero, despues) = acceso.Comprobar("p1", Buena, Ahora.AddMinutes(2));
+        Assert.Equal(ResultadoCodigo.Correcto, primero);
+        Assert.Equal(ResultadoCodigo.Correcto, despues.Comprobar("p2", "huella-dos", Ahora.AddMinutes(2)).Resultado);
+    }
+
+    [Fact]
+    public void Cada_codigo_tiene_sus_intentos_y_fallar_uno_no_gasta_los_del_otro()
+    {
+        var acceso = AccesoPorCorreo.Nuevo.Pedir("p1", Buena, Ahora).Pedir("p2", Buena, Ahora);
+        for (var i = 0; i < AccesoPorCorreo.Intentos; i++)
+        {
+            acceso = acceso.Comprobar("p2", Mala, Ahora).Despues;
+        }
+
+        Assert.Equal((5, 0, 0), (acceso.IntentosQueQuedan("p1"), acceso.IntentosQueQuedan("p2"), acceso.IntentosQueQuedan("inventada")));
+        Assert.Equal(ResultadoCodigo.Agotado, acceso.Comprobar("p2", Buena, Ahora).Resultado);
+        Assert.Equal(ResultadoCodigo.Correcto, acceso.Comprobar("p1", Buena, Ahora).Resultado);
+    }
+
+    [Fact]
+    public void Los_caducados_no_se_acumulan()
+    {
+        var acceso = AccesoPorCorreo.Nuevo.Pedir("p1", Buena, Ahora).Pedir("p2", Buena, Ahora.AddMinutes(10));
+
+        Assert.Equal("p2", Assert.Single(acceso.Pendientes).Peticion);
     }
 
     [Fact]
@@ -84,11 +108,14 @@ public class AccesoPorCorreoTests
     [Fact]
     public void El_que_no_llego_a_salir_no_cuenta_ni_vale()
     {
-        var antes = Pedir(AccesoPorCorreo.Nuevo, Ahora);
+        var antes = AccesoPorCorreo.Nuevo.Pedir("p1", Buena, Ahora);
 
-        var despues = antes.Pedir("p2", Buena, Ahora.AddMinutes(1)).Retirar("p2");
+        // Mientras se intentaba mandar el segundo, alguien ha pedido un tercero.
+        var despues = antes.Pedir("p2", Buena, Ahora.AddMinutes(1)).Pedir("p3", Buena, Ahora.AddMinutes(2)).Retirar("p2");
 
-        Assert.Equal(antes.Pedidos, despues.Pedidos);
+        Assert.Equal([Ahora, Ahora.AddMinutes(2)], despues.Pedidos);
+        Assert.Equal(ResultadoCodigo.Correcto, despues.Comprobar("p1", Buena, Ahora.AddMinutes(2)).Resultado);
+        Assert.Equal(ResultadoCodigo.Correcto, despues.Comprobar("p3", Buena, Ahora.AddMinutes(2)).Resultado);
         Assert.Equal(ResultadoCodigo.Caducado, despues.Comprobar("p2", Buena, Ahora.AddMinutes(1)).Resultado);
         Assert.Same(despues, despues.Retirar("p2"));
     }

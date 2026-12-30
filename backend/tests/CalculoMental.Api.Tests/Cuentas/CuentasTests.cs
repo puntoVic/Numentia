@@ -111,6 +111,44 @@ public sealed class CuentasTests : IDisposable
     }
 
     [Fact]
+    public async Task Si_el_segundo_codigo_no_sale_el_primero_sigue_valiendo()
+    {
+        var primero = await _casa.PedirCodigoAsync(Correo);
+        _casa.Cartero.Estropeado = true;
+        Assert.Equal(503, (await _casa.PedirCodigoAsync(Correo)).Estado);
+
+        Assert.Equal(200, (await _casa.EntrarAsync(Correo, primero.Texto("peticion"), _casa.Cartero.Ultimo(Correo))).Estado);
+    }
+
+    [Fact]
+    public async Task Se_puede_entrar_en_dos_dispositivos_que_piden_el_codigo_a_la_vez()
+    {
+        var tablet = await _casa.PedirCodigoAsync(Correo);
+        var codigoTablet = _casa.Cartero.Ultimo(Correo);
+        var telefono = await _casa.PedirCodigoAsync(Correo);
+        var codigoTelefono = _casa.Cartero.Ultimo(Correo);
+
+        Assert.Equal(200, (await _casa.EntrarAsync(Correo, tablet.Texto("peticion"), codigoTablet)).Estado);
+        Assert.Equal(200, (await _casa.EntrarAsync(Correo, telefono.Texto("peticion"), codigoTelefono, "IPhone")).Estado);
+    }
+
+    [Fact]
+    public async Task Una_averia_del_correo_no_gasta_el_tope_del_dia()
+    {
+        using var casa = new CasaDePrueba(("Cuentas:CorreosPorDia", "2"));
+        casa.Cartero.Estropeado = true;
+        for (var i = 0; i < 5; i++)
+        {
+            Assert.Equal(503, (await casa.PedirCodigoAsync($"familia{i}@ejemplo.com")).Estado);
+        }
+
+        casa.Cartero.Estropeado = false;
+        Assert.Equal(200, (await casa.PedirCodigoAsync("familia1@ejemplo.com")).Estado);
+        Assert.Equal(200, (await casa.PedirCodigoAsync("familia2@ejemplo.com")).Estado);
+        Assert.Equal(503, (await casa.PedirCodigoAsync("familia3@ejemplo.com")).Estado);
+    }
+
+    [Fact]
     public async Task Con_muchos_dispositivos_se_cierra_el_que_lleva_mas_sin_usarse()
     {
         var primera = await _casa.EntrarAsync(Correo);

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using CalculoMental.Application.Cuentas;
 using CalculoMental.Domain.Cuentas;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -64,6 +65,33 @@ public sealed class AtaquesTests : IDisposable
 
         Assert.Equal((422, "Caducado"), (ajena.Estado, ajena.Texto("motivo")));
         Assert.Equal(200, (await _casa.EntrarAsync(Victima, peticion, visto)).Estado);
+    }
+
+    [Fact]
+    public async Task Pedir_un_codigo_con_el_correo_de_otro_no_le_estropea_el_suyo()
+    {
+        var suya = (await _casa.PedirCodigoAsync(Victima)).Texto("peticion");
+        var suyo = _casa.Cartero.Ultimo(Victima);
+
+        var ajena = (await _casa.PedirCodigoAsync(Victima, "198.51.100.20")).Texto("peticion");
+        for (var i = 0; i < 6; i++)
+        {
+            await _casa.EntrarAsync(Victima, ajena, _casa.Equivocado(Victima));
+        }
+
+        Assert.Equal(200, (await _casa.EntrarAsync(Victima, suya, suyo)).Estado);
+    }
+
+    [Fact]
+    public async Task Colgar_a_medias_no_da_correos_de_mas()
+    {
+        var entrar = new EntrarConCorreo(_casa.Guardado, new CarteroAlQueCuelgan(), new CuentasOpciones(), _casa.Reloj);
+        for (var i = 0; i < 3; i++)
+        {
+            await Assert.ThrowsAsync<OperationCanceledException>(() => entrar.PedirCodigoAsync(new Correo(Victima), TestContext.Current.CancellationToken));
+        }
+
+        Assert.Equal(429, (await _casa.PedirCodigoAsync(Victima)).Estado);
     }
 
     [Fact]
@@ -209,8 +237,8 @@ public sealed class AtaquesTests : IDisposable
         Assert.Equal(401, (await VerAsync($"{familia}.{sesion.Id}.{sesion.Huella}")).Estado);
 
         // Sin la clave, probar todos los códigos posibles contra la huella no encuentra ninguno.
-        var huella = acceso!.Valor.Pendiente!.Huella;
-        Assert.Equal(peticion, acceso.Valor.Pendiente.Peticion);
+        var huella = Assert.Single(acceso!.Valor.Pendientes).Huella;
+        Assert.Equal(peticion, acceso.Valor.Pendientes[0].Peticion);
         Assert.DoesNotContain(Enumerable.Range(0, 1_000_000).AsParallel(), n => Huellas.De($"{familia}:{peticion}:{n:D6}") == huella);
     }
 
@@ -283,4 +311,10 @@ public sealed class AtaquesTests : IDisposable
     }
 
     private Task<Respuesta> VerAsync(string? llave) => _casa.PedirAsync(HttpMethod.Get, "/mia", llave: llave);
+
+    /// <summary>El correo ya va de camino cuando quien lo pide corta la conexión.</summary>
+    private sealed class CarteroAlQueCuelgan : ICartero
+    {
+        public Task EnviarCodigoAsync(Correo para, string codigo, CancellationToken cancelacion) => throw new OperationCanceledException();
+    }
 }

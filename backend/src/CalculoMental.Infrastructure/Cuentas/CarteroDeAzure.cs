@@ -24,7 +24,8 @@ public sealed partial class CarteroDeAzure(EmailClient cliente, CuentasOpciones 
             // Basta con que lo acepte: esperar a que lo entregue dejaría a la familia mirando la pantalla.
             await cliente.SendAsync(WaitUntil.Started, new EmailMessage(opciones.Remitente, para.Valor, contenido), cancelacion);
         }
-        catch (Exception e) when (e is RequestFailedException or AuthenticationFailedException or AggregateException)
+        catch (Exception e) when (e is RequestFailedException or AuthenticationFailedException or AggregateException
+            || (e is OperationCanceledException && !cancelacion.IsCancellationRequested)) // Azure no ha contestado a tiempo; no es que se haya ido quien lo pide.
         {
             // Ni el correo ni el código: los registros no son sitio para ellos.
             var fallo = e as RequestFailedException;
