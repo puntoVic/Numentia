@@ -6,3 +6,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** Las pantallas de las cuentas todavía no van en la app publicada: solo en desarrollo, o al compilar con `VITE_CUENTAS=si`. */
+declare const __HAY_CUENTAS__: boolean;

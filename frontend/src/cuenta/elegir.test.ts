@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loDeAntes, recuperar } from '../progreso/copiaLocal';
 import { anadirNino } from '../progreso/ninosLocal';
 import { Dispositivo, esperar, jugar, nivel, quienes, ServidorDePrueba } from './casaDePrueba';
-import { leerConexion } from './conexionLocal';
-import { conectar, elegirTodo, ninosConChoque, resolverChoque, verChoque, verLoDeLaCuenta } from './elegir';
+import { leerConexion, ninosConChoque } from './conexionLocal';
+import { conectar, elegirTodo, resolverChoque, verChoque, verLoDeLaCuenta } from './elegir';
 
 let servidor: ServidorDePrueba;
 let tablet: Dispositivo;
@@ -98,6 +98,27 @@ describe('al entrar', () => {
   });
 });
 
+it('ir y volver entre lo de aquí y lo de la cuenta no repite a nadie', async () => {
+  tablet.coger();
+  jugar(3);
+  anadirNino('nube');
+  jugar(2, 2);
+  await esperar(conectar(tablet.llave));
+  await tablet.abrir();
+  telefono.coger();
+  jugar(1);
+  await esperar(conectar(telefono.llave));
+  expect(await esperar(elegirTodo('cuenta', await esperar(verLoDeLaCuenta())))).toBe(true);
+  await telefono.abrir();
+
+  for (const bip of ['bip 1', 'bip 3', 'bip 1']) {
+    recuperar(loDeAntes()!);
+    await telefono.abrir();
+    expect([...quienes()].sort()).toEqual([bip, 'nube 2']);
+    expect(servidor.ninos.size).toBe(2);
+  }
+});
+
 describe('cuando un niño ha jugado en dos sitios', () => {
   beforeEach(async () => {
     tablet.coger();
@@ -154,8 +175,6 @@ describe('cuando un niño ha jugado en dos sitios', () => {
     servidor.poner([...servidor.ninos.keys()][0]!, null);
     const visto = (await esperar(verChoque(1)))!;
     expect(visto.nino).toBeNull();
-    expect(resolverChoque(1, 'cuenta', visto)).toBe(false); // es el único que hay aquí
-
     expect(resolverChoque(1, 'aqui', visto)).toBe(true);
     await telefono.abrir();
     expect(servidor.nivelesDe()).toEqual([2]);
@@ -168,7 +187,21 @@ describe('cuando un niño ha jugado en dos sitios', () => {
     expect(servidor.nivelesDe()).toEqual([2]);
   });
 
-  it('se puede aceptar que lo quitaron si aquí queda alguien más', async () => {
+  it('lo que esta versión no entiende no se toma por borrado', async () => {
+    servidor.poner([...servidor.ninos.keys()][0]!, { dibujo: 'nube', datos: { diario: 5 as never } });
+    await expect(esperar(verChoque(1))).rejects.toThrow('versión más nueva');
+  });
+
+  it('se puede aceptar que lo borraron, y volver atrás', async () => {
+    servidor.poner([...servidor.ninos.keys()][0]!, null);
+    expect(resolverChoque(1, 'cuenta', (await esperar(verChoque(1)))!)).toBe(true);
+    await telefono.abrir();
+    expect([quienes(), ninosConChoque(), servidor.nivelesDe()]).toEqual([['bip null'], [], [null]]);
+    recuperar(loDeAntes()!);
+    expect(quienes()).toEqual(['bip 2']);
+  });
+
+  it('se puede aceptar que lo borraron si aquí queda alguien más', async () => {
     anadirNino('cubo');
     servidor.poner([...servidor.ninos.keys()][0]!, null);
     expect(resolverChoque(1, 'cuenta', (await esperar(verChoque(1)))!)).toBe(true);

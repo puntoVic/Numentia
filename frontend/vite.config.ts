@@ -19,7 +19,9 @@ async function huella(archivo: string): Promise<string> {
   return `sha256-${createHash('sha256').update(contenido).digest('base64')}`;
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // Escrito como `true` o `false` en el código, para que al compilar sin cuentas sus pantallas no lleguen a los archivos.
+  define: { __HAY_CUENTAS__: command === 'serve' || process.env.VITE_CUENTAS === 'si' },
   plugins: [
     react(),
     VitePWA({
@@ -73,4 +75,4 @@ export default defineConfig({
   test: {
     environment: 'node',
   },
-});
+}));

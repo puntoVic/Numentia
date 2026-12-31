@@ -1,7 +1,7 @@
 import { type NinoDeLaCuenta, quitarNino as quitarDeLaCuenta, tieneEstado, traerNino, verNinos } from '../api/cuenta';
 import { apartandoLoDeAntes, esApartado, nadaGuardado, recuperar } from '../progreso/copiaLocal';
-import { type Apartado, leerNinos, type Nino, ponerNino, quitarNino, sacarTodo } from '../progreso/ninosLocal';
-import { conexionLista, type Enlace, enlaceDe, enlazar, guardarConexion, leerConexion, soltar } from './conexionLocal';
+import { type Apartado, borrarNino, leerNinos, type Nino, ponerNino, sacarTodo } from '../progreso/ninosLocal';
+import { conexionLista, empezarConexion, type Enlace, enlaceDe, enlazar, guardarConexion, leerConexion, loQueSeSabiaDe, soltar } from './conexionLocal';
 import { huellaDe } from './huella';
 import { dibujoPara } from './sincronizar';
 
@@ -20,19 +20,16 @@ export interface EnLaCuenta {
 }
 
 /** Con la llave recién conseguida. Da `true` si hay partidas en los dos sitios: hasta que se elija, ni se guarda ni se trae. */
-export async function conectar(llave: string): Promise<boolean> {
+export async function conectar(llave: string, correo?: string): Promise<boolean> {
   const hayEnLaCuenta = (await verNinos(llave)).some((n) => !n.quitado);
-  const antes = leerConexion();
   // Al volver a la misma cuenta se sigue donde estaba.
-  const seguia = antes && familiaDe(antes.llave) === familiaDe(llave) ? antes : null;
+  const seguia = loQueSeSabiaDe(llave);
   const porElegir = seguia ? seguia.porElegir === true : hayEnLaCuenta && !nadaGuardado();
-  if (!guardarConexion({ llave, ninos: seguia?.ninos ?? [], ...(porElegir && { porElegir }) })) {
+  if (!empezarConexion({ llave, ...(correo && { correo }), ninos: seguia?.ninos ?? [], ...(porElegir && { porElegir }) })) {
     throw new Error('No queda sitio en este dispositivo.');
   }
   return porElegir;
 }
-
-const familiaDe = (llave: string): string => llave.split('.')[0]!;
 
 // ── Al entrar: todo lo de un sitio o todo lo del otro ──
 
@@ -57,7 +54,7 @@ export async function elegirTodo(eleccion: Eleccion, enLaCuenta: readonly EnLaCu
 
   if (eleccion === 'cuenta') {
     const hecha = enLaCuenta.map((n) => n.guardadoEn).sort().pop();
-    return hecha !== undefined && recuperar({ hecha, ninos }) && guardarConexion({ llave, ninos: enLaCuenta.flatMap((n) => enlaceCon(n) ?? []) });
+    return hecha !== undefined && recuperar({ hecha, ninos }) && yaEstaElegido(llave, enLaCuenta.flatMap((n) => enlaceCon(n) ?? []));
   }
 
   if (ninos.length > 0 && !apartandoLoDeAntes(ninos, () => {})) {
@@ -71,14 +68,15 @@ export async function elegirTodo(eleccion: Eleccion, enLaCuenta: readonly EnLaCu
       // Alguien acaba de jugar en otro dispositivo: eso no lo ha visto quien elige. No se borra, y llegará aquí como uno más.
     });
   }
-  return guardarConexion({ llave, ninos: [] });
+  return yaEstaElegido(llave, []);
+}
+
+function yaEstaElegido(llave: string, ninos: Enlace[]): boolean {
+  const { porElegir: _, ...conexion } = leerConexion() ?? { llave: '' };
+  return conexion.llave === llave && guardarConexion({ ...conexion, ninos });
 }
 
 // ── Un niño que ha jugado en dos sitios ──
-
-/** Solo de los que siguen aquí: por uno que se quitó no hay nada que elegir. */
-export const ninosConChoque = (): number[] =>
-  (conexionLista()?.ninos ?? []).filter((e) => e.choque && leerNinos().some((n) => n.id === e.id)).map((e) => e.id);
 
 /** Nulo si ya no hay nada que elegir. */
 export async function verChoque(id: number): Promise<EnLaCuenta | null> {
@@ -88,8 +86,15 @@ export async function verChoque(id: number): Promise<EnLaCuenta | null> {
     return null;
   }
   const hay = await traerNino(conexion.llave, enlace.cuenta);
-  // Si la cuenta ya no lo tiene, no hay con qué comparar: se guarda lo de aquí como si fuera nuevo.
-  return hay ? comoAqui(hay, id, leerNinos().filter((n) => n.id !== id)) : { cuenta: enlace.cuenta, version: 0, guardadoEn: '', nino: null };
+  if (!hay) {
+    // La cuenta ya no lo tiene y no hay con qué comparar: se guarda lo de aquí como si fuera nuevo.
+    return { cuenta: enlace.cuenta, version: 0, guardadoEn: '', nino: null };
+  }
+  const comoQuedaria = comoAqui(hay, id, leerNinos().filter((n) => n.id !== id));
+  if (hay.progreso && !comoQuedaria.nino) {
+    throw new Error('Lo guardó una versión más nueva.'); // No es que lo hayan borrado: no se puede ofrecer borrarlo también aquí.
+  }
+  return comoQuedaria;
 }
 
 /** Da `false` si no se puede, y entonces no cambia nada. Lo que se quede aquí se guarda en la cuenta la próxima vez. */
@@ -110,7 +115,7 @@ export function resolverChoque(id: number, eleccion: Eleccion, enLaCuenta: EnLaC
   if (nino) {
     return apartandoLoDeAntes(aqui, () => ponerNino(nino)) && enlazar(llave, enlaceCon(enLaCuenta)!);
   }
-  return aqui.length > 1 && apartandoLoDeAntes(aqui, () => quitarNino(id)) && soltar(llave, id);
+  return apartandoLoDeAntes(aqui, () => borrarNino(id)) && soltar(llave, id);
 }
 
 function comoAqui({ id: cuenta, version, guardadoEn, progreso }: NinoDeLaCuenta, id: number, otros: readonly Nino[]): EnLaCuenta {

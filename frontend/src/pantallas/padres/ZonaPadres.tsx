@@ -1,14 +1,17 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import { leerConexion } from '../../cuenta/conexionLocal';
 import { nadaGuardado } from '../../progreso/copiaLocal';
 import { anadirNino, borrarTodo, cambiarDibujo, type Dibujo, leerNinos, type Nino, NOMBRES, quienJuega, quitarNino } from '../../progreso/ninosLocal';
 import { estaInstalada } from '../../pwa/instalacion';
 import { PantallaBienvenida } from '../bienvenida/PantallaBienvenida';
 import { PantallaInstalar } from '../bienvenida/PantallaInstalar';
+import type { Por } from '../cuenta/ZonaCuenta';
 import { PantallaDibujo } from '../ninos/PantallaDibujo';
 import { FichasNinos } from './FichasNinos';
 import { PantallaCopia } from './PantallaCopia';
 import { PantallaNinos } from './PantallaNinos';
 import { PantallaPadres } from './PantallaPadres';
+import { AvisosDeLaCuenta, BorrarloTodoConCuenta, QuitarConCuenta, ZonaCuenta } from './piezasDeLaCuenta';
 import { PuertaPadres } from './PuertaPadres';
 import { SobreNumentia } from './SobreNumentia';
 
@@ -16,6 +19,7 @@ type Vista =
   | { tipo: 'puerta'; luego: 'comoVa' | 'copia' }
   | { tipo: 'comoVa' }
   | { tipo: 'copia' }
+  | { tipo: 'cuenta'; por: Por }
   | { tipo: 'ninos' }
   | { tipo: 'dibujo'; de: Nino | 'quienYaJugaba' | 'quienEmpieza' }
   | { tipo: 'quitar'; nino: Nino }
@@ -42,6 +46,9 @@ export function ZonaPadres({ onVolver, onSalir, onBorrado }: Props) {
   const nino = ninos.find((n) => n.id === visto) ?? ninos[0]!;
   const verComoVa = () => setVista({ tipo: 'comoVa' });
   const verNinos = () => setVista({ tipo: 'ninos' });
+  const verCopia = () => setVista({ tipo: 'copia' });
+  const irALaCuenta = (por: Por) => setVista({ tipo: 'cuenta', por });
+  const conexion = __HAY_CUENTAS__ ? leerConexion() : null;
 
   switch (vista.tipo) {
     case 'puerta':
@@ -58,21 +65,44 @@ export function ZonaPadres({ onVolver, onSalir, onBorrado }: Props) {
         <PantallaPadres
           key={nino.id}
           nino={nino.id}
+          conCuenta={conexion !== null}
+          avisos={
+            conexion && (
+              <Suspense>
+                <AvisosDeLaCuenta onIr={irALaCuenta} />
+              </Suspense>
+            )
+          }
           fichas={<FichasNinos ninos={ninos} visto={nino.id} onVer={setVisto} onGestionar={verNinos} />}
           pie={
             <SobreNumentia
+              cuenta={
+                !__HAY_CUENTAS__
+                  ? undefined
+                  : conexion
+                    ? { titulo: 'Tu cuenta', detalle: conexion.correo ?? 'Todo se guarda solo', onClick: () => irALaCuenta({ tipo: 'cuenta' }) }
+                    : { titulo: 'Guardar el progreso', detalle: 'Con tu correo o en un archivo', onClick: () => irALaCuenta({ tipo: 'guardar' }) }
+              }
               onQueEs={() => setVista({ tipo: 'queEs' })}
               onInstalar={() => setVista({ tipo: 'instalar', sinEntrar: false })}
               onBorrar={() => setVista({ tipo: 'borrar' })}
             />
           }
-          onCopia={() => setVista({ tipo: 'copia' })}
+          onCopia={verCopia}
+          onSeguirAqui={__HAY_CUENTAS__ && !conexion ? () => irALaCuenta({ tipo: 'guardar' }) : verCopia}
           onSalir={onSalir}
         />
       );
 
     case 'copia':
-      return <PantallaCopia onVolver={verComoVa} onRecuperada={onSalir} />;
+      return <PantallaCopia conCuenta={conexion !== null} onVolver={verComoVa} onRecuperada={onSalir} />;
+
+    case 'cuenta':
+      return (
+        <Suspense>
+          <ZonaCuenta por={vista.por} onCopia={verCopia} onVolver={verComoVa} onSalir={onSalir} />
+        </Suspense>
+      );
 
     case 'ninos':
       return (
@@ -114,7 +144,11 @@ export function ZonaPadres({ onVolver, onSalir, onBorrado }: Props) {
     }
 
     case 'quitar':
-      return (
+      return conexion ? (
+        <Suspense>
+          <QuitarConCuenta nino={vista.nino} onQuitado={verNinos} onVolver={verNinos} />
+        </Suspense>
+      ) : (
         <PuertaPadres
           titulo={`Quitar a ${NOMBRES[vista.nino.dibujo]}`}
           orden="Se borra todo lo suyo: nivel, pegatinas y récords. No se puede recuperar. Si es lo que quieres, escribe:"
@@ -139,12 +173,16 @@ export function ZonaPadres({ onVolver, onSalir, onBorrado }: Props) {
       );
 
     case 'borrar':
-      return (
+      return conexion ? (
+        <Suspense>
+          <BorrarloTodoConCuenta onCopia={verCopia} onBorrado={onBorrado} onVolver={verComoVa} />
+        </Suspense>
+      ) : (
         <PuertaPadres
           titulo="Borrarlo todo"
           orden="Se borra lo de todos los que juegan aquí. Sin una copia, no se puede recuperar. Si es lo que quieres, escribe:"
           volver="Volver sin borrar nada"
-          pie={nadaGuardado() ? undefined : { texto: 'Guardar antes una copia', onClick: () => setVista({ tipo: 'copia' }) }}
+          pie={nadaGuardado() ? undefined : { texto: 'Guardar antes una copia', onClick: verCopia }}
           onEntrar={() => {
             borrarTodo();
             onBorrado();

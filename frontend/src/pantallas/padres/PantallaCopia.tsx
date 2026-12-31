@@ -1,4 +1,4 @@
-import { type ChangeEvent, type CSSProperties, type ReactNode, useRef, useState } from 'react';
+import { type ChangeEvent, useRef, useState } from 'react';
 import {
   type Antes,
   apuntarCopia,
@@ -11,16 +11,13 @@ import {
   loDeAntes,
   nadaGuardado,
   nombreDelArchivo,
-  recompensasDe,
   recuperar,
   ultimaCopia,
 } from '../../progreso/copiaLocal';
-import { type Apartado, DIBUJOS, NOMBRES, sacarTodo } from '../../progreso/ninosLocal';
-import { Cabecera } from '../comun/Cabecera';
-import { Retrato } from '../ninos/Retrato';
+import { sacarTodo } from '../../progreso/ninosLocal';
+import { dia, Marco, momento, Ninos } from '../comun/Tarjetas';
+import css from '../comun/Tarjetas.module.css';
 import { compartir, descargar, sePuedeCompartir } from './archivos';
-import { loConseguido } from './loConseguido';
-import css from './PantallaCopia.module.css';
 
 type Vista = { tipo: 'inicio' } | { tipo: 'revisar'; copia: Copia } | { tipo: 'volver'; copia: Antes } | { tipo: 'hecho' };
 
@@ -40,13 +37,15 @@ const PROBLEMAS: Record<Exclude<Lectura['tipo'], 'copia'>, string> = {
 const TAMANO_MAXIMO = 10_000_000;
 
 interface Props {
+  /** Lo que se recupere aquí se guarda también en la cuenta. */
+  conCuenta: boolean;
   onVolver: () => void;
   /** Con lo que hay ahora, que puede ser de otros niños. */
   onRecuperada: () => void;
 }
 
 /** Guardar en un archivo lo que han conseguido, y recuperarlo en este dispositivo o en otro. */
-export function PantallaCopia({ onVolver, onRecuperada }: Props) {
+export function PantallaCopia({ conCuenta, onVolver, onRecuperada }: Props) {
   const [vista, setVista] = useState<Vista>({ tipo: 'inicio' });
   const [alGuardar, setAlGuardar] = useState<Mensaje | null>(null);
   const [alRecuperar, setAlRecuperar] = useState<string | null>(null);
@@ -64,6 +63,7 @@ export function PantallaCopia({ onVolver, onRecuperada }: Props) {
         <Revisar
           copia={vista.copia}
           esDeAntes={vista.tipo === 'volver'}
+          conCuenta={conCuenta}
           onRecuperar={() => cambiarPor(vista.copia)}
           onVolver={() => setVista({ tipo: 'inicio' })}
         />
@@ -195,8 +195,16 @@ function Recuperar({ problema, onProblema, onCopia, onVolverALoDeAntes }: PropsR
   );
 }
 
+interface PropsRevisar {
+  copia: Copia;
+  esDeAntes: boolean;
+  conCuenta: boolean;
+  onRecuperar: () => void;
+  onVolver: () => void;
+}
+
 /** Lo que trae y lo que hay, uno al lado del otro, antes de cambiar nada. */
-function Revisar({ copia, esDeAntes, onRecuperar, onVolver }: { copia: Copia; esDeAntes: boolean; onRecuperar: () => void; onVolver: () => void }) {
+function Revisar({ copia, esDeAntes, conCuenta, onRecuperar, onVolver }: PropsRevisar) {
   const [ahora] = useState(() => (nadaGuardado() ? null : sacarTodo()));
   const sePierdenPartidas = ahora !== null && hayPartidasDespues(copia, ahora);
   const laCopia = esDeAntes ? 'lo de antes' : 'la copia';
@@ -222,6 +230,7 @@ function Revisar({ copia, esDeAntes, onRecuperar, onVolver }: { copia: Copia; es
               Las dos cosas no se suman. Si te equivocas, podrás volver a lo de ahora durante {DIAS_PARA_VOLVER} días.
             </p>
           )}
+          {conCuenta && <p className={css.nota}>El cambio llega también a tu cuenta y a los demás dispositivos.</p>}
           <button className={`${css.boton} ${css.principal}`} onClick={onRecuperar}>
             {esDeAntes ? 'Volver a lo de antes' : 'Recuperar esta copia'}
           </button>
@@ -256,40 +265,3 @@ function Hecho({ onDeshacer, onSeguir }: { onDeshacer: (antes: Antes) => void; o
     </Marco>
   );
 }
-
-const Marco = ({ titulo, onVolver, children }: { titulo: string; onVolver?: () => void; children: ReactNode }) => (
-  <main className={css.pantalla} style={{ '--color': 'var(--tinta)' } as CSSProperties}>
-    {onVolver ? (
-      <Cabecera onSalir={onVolver} volver="Volver">
-        {titulo}
-      </Cabecera>
-    ) : (
-      <h1 className={css.titulo}>{titulo}</h1>
-    )}
-    {children}
-  </main>
-);
-
-/** Con uno solo no se pone dibujo: hasta que hay dos, nadie lo ha elegido. */
-const Ninos = ({ ninos }: { ninos: readonly Apartado[] }) => (
-  <ul className={css.ninos}>
-    {ninos.map((nino) => {
-      const dibujo = DIBUJOS.includes(nino.dibujo) ? nino.dibujo : DIBUJOS[0]!; // Una copia puede traer uno que esta versión no tiene.
-      return (
-        <li key={nino.id}>
-          {ninos.length > 1 && <Retrato dibujo={dibujo} />}
-          <span>
-            {ninos.length > 1 && <strong>{NOMBRES[dibujo]}</strong>}
-            {loConseguido(recompensasDe(nino))}
-          </span>
-        </li>
-      );
-    })}
-  </ul>
-);
-
-/** «28 de diciembre de 2026». */
-const dia = (fecha: string): string => new Date(fecha).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' });
-
-/** «28 de diciembre de 2026, 17:05». */
-const momento = (fecha: string): string => `${dia(fecha)}, ${new Date(fecha).toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' })}`;

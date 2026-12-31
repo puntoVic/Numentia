@@ -1,8 +1,54 @@
 import { ErrorApi, pedirJson } from './cliente';
 
-// Lo que la cuenta guarda de cada niño. La llave es la de la sesión: el servidor sabe por ella de qué familia es.
+// Las cuentas de los padres. La llave es la de la sesión: el servidor sabe por ella de qué familia es.
 
-const RUTA = '/api/cuentas/mia/ninos';
+const CUENTAS = '/api/cuentas';
+const MIA = `${CUENTAS}/mia`;
+const RUTA = `${MIA}/ninos`;
+
+// ── Entrar ──
+
+export type TipoDispositivo = 'Otro' | 'Android' | 'IPhone' | 'IPad' | 'Computadora';
+
+/** Lo que hay que devolver con el código: solo sirve en el dispositivo que lo pidió. */
+export const pedirCodigo = async (correo: string): Promise<string> =>
+  (await pedirJson<{ peticion: string }>('POST', `${CUENTAS}/codigo`, { cuerpo: { correo }, sinInsistir: true })).peticion;
+
+export interface Entrada {
+  correo: string;
+  peticion: string;
+  codigo: string;
+  /** El número del texto que ha aceptado. */
+  permiso: number;
+  dispositivo: TipoDispositivo;
+}
+
+/** Da la llave de la sesión. La primera vez crea la cuenta. */
+export const entrar = async (entrada: Entrada): Promise<string> =>
+  (await pedirJson<{ llave: string }>('POST', `${CUENTAS}/entrar`, { cuerpo: entrada, sinInsistir: true })).llave;
+
+// ── La cuenta ──
+
+export interface DispositivoDeLaCuenta {
+  id: string;
+  tipo: TipoDispositivo;
+  /** El último día que se usó. */
+  vistoEn: string;
+  esEste: boolean;
+}
+
+export const verDispositivos = async (llave: string): Promise<DispositivoDeLaCuenta[]> =>
+  (await pedirJson<{ dispositivos: DispositivoDeLaCuenta[] }>('GET', MIA, { llave })).dispositivos;
+
+export const cerrarDispositivo = (llave: string, id: string): Promise<void> => pedirJson('DELETE', `${MIA}/dispositivos/${id}`, { llave });
+
+/** La de este dispositivo. Quien sale no espera a que el servidor conteste. */
+export const cerrarSesion = (llave: string): Promise<void> => pedirJson('DELETE', `${MIA}/sesion`, { llave });
+
+/** Todo lo de la familia, en el momento y sin vuelta atrás. */
+export const borrarCuenta = (llave: string): Promise<void> => pedirJson('DELETE', MIA, { llave });
+
+// ── Lo que guarda de cada niño ──
 
 /** Lo mismo que lleva la copia en un archivo, y nada más. */
 export interface Progreso {

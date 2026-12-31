@@ -75,6 +75,11 @@
   font-weight: 400;
 }
 
+.boton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .principal {
   color: #fff;
   background: var(--acierto);

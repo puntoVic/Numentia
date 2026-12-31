@@ -3,24 +3,35 @@ import { ErrorApi } from '../api/cliente';
 import { esApartado } from '../progreso/copiaLocal';
 import {
   type Apartado,
+  borrarNino,
   type Dibujo,
   DIBUJOS,
   leerNinos,
   leerQuitados,
   type Nino,
   ponerNino,
-  quitarNino,
   sacarTodo,
   siguienteNino,
 } from '../progreso/ninosLocal';
-import { conexionLista, type Enlace, enlaceDe, enlazar, guardarConexion, leerConexion, soltar } from './conexionLocal';
+import { apuntarAlDia, conexionLista, type Enlace, enlaceDe, enlazar, soltar } from './conexionLocal';
 import { huellaDe } from './huella';
+import { apuntarSiEstaFuera, siHayInternet } from './sesion';
 
 // Guarda en la cuenta lo que se ha jugado aquí y trae lo que se ha jugado en otro dispositivo. Nunca junta ni pisa: si un niño
 // ha jugado en los dos sitios sin conexión, sigue con lo que tiene hasta que un adulto elija.
 
+let turno: Promise<unknown> = Promise.resolve();
+
+/** Espera a que acabe lo que esté hablando con la cuenta. Así, borrar a un niño no coincide con estar guardándolo. */
+export function aSolas<T>(hacer: () => Promise<T>): Promise<T> {
+  const suyo = turno.then(hacer);
+  turno = suyo.catch(() => {});
+  return suyo;
+}
+
 let enMarcha = false;
 let repetir = false;
+let ultimoFallo: ErrorApi | null = null;
 
 /**
  * Sin conexión no hace nada, y se queda para la próxima vez.
@@ -34,8 +45,24 @@ export async function sincronizar(sePuedeTraer: () => boolean): Promise<boolean>
   }
 
   enMarcha = true;
+  return aSolas(() => guardarYTraer(sePuedeTraer));
+}
+
+/** Para cuando un adulto espera delante: acaba cuando se ha hablado con la cuenta, y falla si no se ha podido. */
+export async function sincronizarDelTodo(): Promise<void> {
+  siHayInternet();
+  await aSolas(async () => {}); // Lo que ya estuviera en marcha puede ser de los que solo guardan.
+  await sincronizar(() => true);
+  await aSolas(async () => {});
+  if (ultimoFallo) {
+    throw ultimoFallo;
+  }
+}
+
+async function guardarYTraer(sePuedeTraer: () => boolean): Promise<boolean> {
   let haCambiado = false;
   let llave: string | undefined;
+  ultimoFallo = null;
   try {
     do {
       repetir = false;
@@ -49,10 +76,8 @@ export async function sincronizar(sePuedeTraer: () => boolean): Promise<boolean>
     if (!(error instanceof ErrorApi)) {
       throw error;
     }
-    const conexion = leerConexion();
-    if (tieneEstado(error, 401) && conexion?.llave === llave) {
-      guardarConexion({ ...conexion!, fuera: true });
-    }
+    ultimoFallo = error;
+    apuntarSiEstaFuera(llave, error);
   } finally {
     enMarcha = false;
   }
@@ -65,17 +90,9 @@ export async function sincronizar(sePuedeTraer: () => boolean): Promise<boolean>
 const INTENTOS = 3;
 
 async function guardarLoDeAqui(): Promise<void> {
-  soltarLosQueYaNoEstan();
   for (const { id } of leerNinos()) {
     await guardarUno(id);
   }
-}
-
-/** Al recuperar una copia puede faltar alguien que nadie quitó: se vuelve a traer. El enlace de los quitados se queda, para no traerlos. */
-function soltarLosQueYaNoEstan(): void {
-  const conexion = conexionLista();
-  const estan = [...leerNinos().map((n) => n.id), ...leerQuitados()];
-  conexion?.ninos.filter((e) => !estan.includes(e.id)).forEach((e) => soltar(conexion.llave, e.id));
 }
 
 /** De sobra para saber si algo de la cuenta salió de aquí, aunque se perdieran muchas respuestas seguidas. */
@@ -103,6 +120,7 @@ async function guardarUno(id: number): Promise<void> {
     try {
       const version = await guardarNino(llave, enlace.cuenta, enlace.version, nino);
       enlazar(llave, { id, cuenta: enlace.cuenta, version, huella });
+      apuntarAlDia(llave);
       return;
     } catch (error) {
       if (tieneEstado(error, 400, 413, 422)) {
@@ -129,11 +147,11 @@ async function ponerseDeAcuerdo(llave: string, enlace: Enlace): Promise<boolean>
   if (suya && (suya === enlace.huella || enlace.enviadas?.includes(suya))) {
     return enlazar(llave, { id: enlace.id, cuenta: enlace.cuenta, version: hay.version, huella: suya });
   }
-  enlazar(llave, { ...enlace, choque: true });
+  enlazar(llave, { ...enlace, choque: hay.progreso ? 'jugado' : 'borrado' });
   return false;
 }
 
-const estaVacio = ({ datos }: Apartado): boolean => Object.keys(datos).length === 0;
+export const estaVacio = ({ datos }: Apartado): boolean => Object.keys(datos).length === 0;
 
 const idAlAzar = (): string => Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => n.toString(16).padStart(2, '0')).join('');
 
@@ -147,16 +165,16 @@ async function traerLoNuevo(sePuede: () => boolean): Promise<boolean> {
 
   let haCambiado = false;
   const enLaCuenta = await verNinos(llave);
-  const quitarLosQuitados = () => {
-    for (const { id } of enLaCuenta.filter((n) => n.quitado)) {
-      haCambiado = (sePuede() && quitarDeAqui(llave, id)) || haCambiado;
-    }
-  };
-
-  quitarLosQuitados(); // Antes de traer, para que dejen libre su dibujo.
+  apuntarAlDia(llave);
+  // Primero los que hay que quitar, para que dejen libre su dibujo.
+  for (const { id } of enLaCuenta.filter((n) => n.quitado)) {
+    haCambiado = (sePuede() && quitarDeAqui(llave, id)) || haCambiado;
+  }
   for (const { id, version } of enLaCuenta.filter((n) => !n.quitado)) {
     const enlace = enlaceEnLaCuenta(id);
-    if (enlace && (enlace.version === version || noSeToca(enlace))) {
+    // Al recuperar una copia puede faltar alguien que nadie quitó: se vuelve a traer, y con el mismo número.
+    const falta = !leerNinos().some((n) => n.id === enlace?.id);
+    if (enlace && ((!falta && enlace.version === version) || noSeToca(enlace))) {
       continue;
     }
     const hay = await traerNino(llave, id);
@@ -165,23 +183,23 @@ async function traerLoNuevo(sePuede: () => boolean): Promise<boolean> {
     }
     haCambiado = (hay !== null && ponerAqui(llave, hay)) || haCambiado;
   }
-  quitarLosQuitados(); // Al que era el único de aquí ya se le puede quitar, si ha llegado alguien.
   return haCambiado;
 }
 
-const enlaceEnLaCuenta = (cuenta: string): Enlace | undefined => conexionLista()?.ninos.find((e) => e.cuenta === cuenta);
+export const enlaceEnLaCuenta = (cuenta: string): Enlace | undefined => conexionLista()?.ninos.find((e) => e.cuenta === cuenta);
 
-/** Un adulto lo ha borrado de la cuenta. Al último de aquí no se le puede quitar. */
+/** Un adulto lo ha borrado de la cuenta, y aquí no queda nada suyo por guardar. */
 function quitarDeAqui(llave: string, cuenta: string): boolean {
   const enlace = enlaceEnLaCuenta(cuenta);
-  if (!enlace || noSeToca(enlace) || leerNinos().length < 2 || !soltar(llave, enlace.id)) {
+  if (!enlace || noSeToca(enlace) || !soltar(llave, enlace.id)) {
     return false;
   }
-  quitarNino(enlace.id);
+  borrarNino(enlace.id);
   return true;
 }
 
-function ponerAqui(llave: string, { id: cuenta, version, progreso }: NinoDeLaCuenta): boolean {
+/** Da `false` si aquí hay algo suyo por guardar, si no cabe o si no es lo de un niño. */
+export function ponerAqui(llave: string, { id: cuenta, version, progreso }: NinoDeLaCuenta): boolean {
   // Se mira otra vez: mientras llegaba puede haber jugado, lo pueden haber quitado o haber entrado en otra cuenta.
   const conexion = conexionLista();
   const enlace = enlaceEnLaCuenta(cuenta);
@@ -208,9 +226,9 @@ function ponerAqui(llave: string, { id: cuenta, version, progreso }: NinoDeLaCue
 /** «Quitar» es solo de este dispositivo: en la cuenta y en los demás sigue, y aquí no vuelve a aparecer. */
 const noSeToca = (enlace: Enlace): boolean => leerQuitados().includes(enlace.id) || hayAlgoPorGuardar(enlace);
 
-const hayAlgoPorGuardar = (enlace: Enlace): boolean => {
+export const hayAlgoPorGuardar = (enlace: Enlace): boolean => {
   const nino = sacarTodo().find((n) => n.id === enlace.id);
-  return enlace.choque === true || (nino !== undefined && huellaDe(nino) !== enlace.huella);
+  return nino !== undefined && (enlace.choque !== undefined || huellaDe(nino) !== enlace.huella);
 };
 
 /** En un dispositivo nuevo hay un niño que nadie ha usado: el primero que llega ocupa su sitio. */

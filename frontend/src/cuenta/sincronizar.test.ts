@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RONDAS_POR_PARTIDA } from '../juego/fugaz';
-import { anadirNino, borrarTodo, cambiarDibujo, elegirNino, leerNinos, ponerTodo, quienJuega, quitarNino, sacarTodo, turnoActual } from '../progreso/ninosLocal';
+import { anadirNino, borrarTodo, cambiarDibujo, elegirNino, leerNinos, ponerNino, ponerTodo, quienJuega, quitarNino, sacarTodo, turnoActual } from '../progreso/ninosLocal';
 import { guardarRango } from '../progreso/progresoLocal';
 import { SIN_RECOMPENSAS } from '../progreso/recompensas';
 import { guardarRecompensas, leerRecompensas } from '../progreso/recompensasLocal';
 import { guardarReservaFugaz, leerReservaFugaz } from '../progreso/reservaLocal';
 import { Dispositivo, esperar, jugar, nivel, quienes, ServidorDePrueba } from './casaDePrueba';
-import { leerConexion, soltar } from './conexionLocal';
-import { conectar, ninosConChoque } from './elegir';
-import { sincronizar } from './sincronizar';
+import { leerConexion, ninosConChoque, soltar } from './conexionLocal';
+import { conectar } from './elegir';
+import { sincronizar, sincronizarDelTodo } from './sincronizar';
 
 const PARTIDA = Array.from({ length: RONDAS_POR_PARTIDA }, () => ({ numeros: [1, 2, 3], suma: 6 }));
 
@@ -312,6 +312,16 @@ describe('mientras contesta el servidor', () => {
     expect(leerConexion()).toEqual({ llave: 'otra.sesion.nueva', ninos: [] });
   });
 
+  it('a quien espera delante le dice si no ha podido', async () => {
+    await dosDispositivos();
+    jugar(2);
+    servidor.sinConexion = true;
+    await expect(esperar(sincronizarDelTodo())).rejects.toThrow();
+    servidor.sinConexion = false;
+    await esperar(Promise.all([sincronizar(() => false), sincronizarDelTodo()]));
+    expect(servidor.nivelesDe()).toEqual([2]);
+  });
+
   it('dos avisos a la vez no guardan dos veces', async () => {
     await dosDispositivos();
     jugar(2);
@@ -463,11 +473,49 @@ describe('borrar a un niño de la cuenta', () => {
     expect(servidor.nivelesDe()).toEqual([1, 3]);
   });
 
-  it('al último de aquí no lo quita, aunque lo hayan quitado en otro', async () => {
+  it('donde es el único, se queda en su lugar uno que empieza de cero y que no se guarda', async () => {
     await dosDispositivos();
-    servidor.poner([...servidor.ninos.keys()][0]!, null);
-    expect(await telefono.abrir()).toBe(false);
-    expect(quienes()).toEqual(['bip 1']);
+    cambiarDibujo(1, 'zum');
+    await telefono.abrir();
+    guardarReservaFugaz(3, []);
+    servidor.poner(enLaCuenta(1), null);
+
+    expect(await telefono.abrir()).toBe(true);
+    expect(sacarTodo()).toEqual([{ id: 1, dibujo: 'bip', datos: {} }]);
+    expect([...telefono.local.keys()].filter((clave) => clave.startsWith('calculo-mental:reserva'))).toEqual([]);
+
+    await telefono.abrir();
+    expect(servidor.nivelesDe()).toEqual([null]);
+    jugar(1);
+    await telefono.abrir();
+    expect(servidor.nivelesDe()).toEqual([null, 1]); // Quien juegue ahora ya es otro.
+  });
+
+  it('donde es el único y jugó sin conexión, no pierde nada: se pregunta', async () => {
+    await dosDispositivos();
+    jugar(4);
+    servidor.poner(enLaCuenta(1), null);
+    await telefono.abrir();
+    expect([quienes(), ninosConChoque(), leerConexion()?.ninos[0]?.choque]).toEqual([['bip 4'], [1], 'borrado']);
+  });
+
+  it('mientras un adulto tenga que elegir no cambia solo, aunque vuelva a tener lo mismo que la última vez', async () => {
+    await dosDispositivos();
+    const comoEstaba = sacarTodo()[0]!;
+    jugar(4);
+    servidor.poner(enLaCuenta(1), null);
+    await telefono.abrir();
+    ponerNino(comoEstaba);
+    await telefono.abrir();
+    expect([quienes(), ninosConChoque()]).toEqual([['bip 1'], [1]]);
+  });
+
+  it('si a la vez llega alguien nuevo, ocupa el sitio del que había', async () => {
+    await dosDispositivos();
+    servidor.poner(enLaCuenta(1), null);
+    servidor.poner('abcdefabcdefabcd', { dibujo: 'cubo', datos: { 'progreso:Dobles': '{"nivel":4,"recientes":[]}' } });
+    await telefono.abrir();
+    expect(quienes()).toEqual(['cubo 4']);
   });
 });
 

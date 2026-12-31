@@ -2,17 +2,20 @@ import { estaInstalada } from '../../pwa/instalacion';
 import css from './SobreNumentia.module.css';
 
 interface Props {
+  /** Dónde se guarda lo que consiguen, mientras no esté en todas las versiones de la app. */
+  cuenta?: { titulo: string; detalle: string; onClick: () => void } | undefined;
   onQueEs: () => void;
   onInstalar: () => void;
   onBorrar: () => void;
 }
 
 /** Lo que no es de ningún niño, sino de la app y de este dispositivo. */
-export function SobreNumentia({ onQueEs, onInstalar, onBorrar }: Props) {
+export function SobreNumentia({ cuenta, onQueEs, onInstalar, onBorrar }: Props) {
   return (
     <section className={css.tarjeta}>
       <h2>Sobre Numentia</h2>
-      <div className={css.filas}>
+      <div className={`${css.filas} ${cuenta ? css.cuatro : ''}`}>
+        {cuenta && <Fila {...cuenta} />}
         <Fila titulo="Qué es y cómo se empieza" detalle="Lo que salió la primera vez" onClick={onQueEs} />
         {estaInstalada() ? (
           <Fila titulo="Instalarla en otro dispositivo" detalle="Los pasos de cada uno" onClick={onInstalar} />
