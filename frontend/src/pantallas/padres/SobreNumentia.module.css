@@ -18,6 +18,10 @@
   gap: 0 26px;
 }
 
+.cuatro {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .fila {
   display: flex;
   align-items: center;
@@ -32,6 +36,8 @@
 
 .fila span:first-child {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere; /* un correo largo no tiene por dónde partirse */
 }
 
 .fila strong {
@@ -51,7 +57,8 @@
 }
 
 @media (orientation: portrait), (max-width: 700px) {
-  .filas {
+  .filas,
+  .cuatro {
     grid-template-columns: minmax(0, 1fr);
   }
 }

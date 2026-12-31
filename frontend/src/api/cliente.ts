@@ -14,6 +14,8 @@ export class ErrorApi extends Error {
     readonly estado?: number,
     /** Un corte breve: es probable que el siguiente intento funcione. */
     readonly pasajero = false,
+    /** Lo que explica el servidor, si explica algo. */
+    readonly detalle: Readonly<Record<string, unknown>> = {},
   ) {
     super(mensaje);
     this.name = 'ErrorApi';
@@ -30,17 +32,24 @@ const SIN_CONTENIDO = 204;
 
 type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
+interface Peticion {
+  cuerpo?: unknown;
+  llave?: string;
+  /** Para lo que no se debe repetir sin que alguien lo pida, como mandar un correo. */
+  sinInsistir?: boolean;
+}
+
 /**
  * Un corte breve del Wi-Fi o del servidor se arregla solo: se insiste unas cuantas veces antes de
  * dar error. El siguiente lote se pide por adelantado, así que el niño casi nunca llega a notarlo.
  */
-export async function pedirJson<T>(metodo: Metodo, ruta: string, { cuerpo, llave }: { cuerpo?: unknown; llave?: string } = {}): Promise<T> {
+export async function pedirJson<T>(metodo: Metodo, ruta: string, { cuerpo, llave, sinInsistir = false }: Peticion = {}): Promise<T> {
   const opciones: RequestInit = {
     method: metodo,
     headers: { ...(cuerpo !== undefined && { 'Content-Type': 'application/json' }), ...(llave && { Authorization: `Bearer ${llave}` }) },
     ...(cuerpo !== undefined && { body: JSON.stringify(cuerpo) }),
   };
-  for (const pausa of PAUSAS_REINTENTO_MS) {
+  for (const pausa of sinInsistir ? [] : PAUSAS_REINTENTO_MS) {
     try {
       return await pedirUnaVez<T>(ruta, opciones);
     } catch (error) {
@@ -66,7 +75,8 @@ async function pedirUnaVez<T>(ruta: string, opciones: RequestInit): Promise<T> {
   }
 
   if (!respuesta.ok) {
-    throw new ErrorApi(`El servidor respondió ${respuesta.status}.`, respuesta.status, ESTADOS_PASAJEROS.includes(respuesta.status));
+    const detalle = (await respuesta.json().catch(() => null)) as Record<string, unknown> | null;
+    throw new ErrorApi(`El servidor respondió ${respuesta.status}.`, respuesta.status, ESTADOS_PASAJEROS.includes(respuesta.status), detalle ?? {});
   }
 
   return (respuesta.status === SIN_CONTENIDO ? undefined : await respuesta.json()) as T;

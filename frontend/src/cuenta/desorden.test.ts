@@ -1,14 +1,16 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { almacen, anadirNino, DIBUJOS, leerNinos, mirando, quitarNino, sacarTodo } from '../progreso/ninosLocal';
 import { Dispositivo, esperar, ServidorDePrueba } from './casaDePrueba';
-import { enlaceDe } from './conexionLocal';
-import { conectar, ninosConChoque, resolverChoque, verChoque } from './elegir';
+import { enlaceDe, ninosConChoque } from './conexionLocal';
+import { conectar, resolverChoque, verChoque } from './elegir';
 
 // Cosas al azar en tres dispositivos, siempre las mismas para cada semilla. Cada partida deja una marca, y ninguna puede
 // desaparecer sin que un adulto haya elegido perderla.
 
 const SEMILLAS = 60;
 const PASOS = 80;
+/** Que quepan todos en cada dispositivo, también donde haya además alguien que aún no ha jugado. */
+const MAXIMO_DE_NINOS = DIBUJOS.length - 1;
 
 beforeEach(() => vi.useFakeTimers({ now: new Date('2027-01-10T17:00:00') }));
 
@@ -31,13 +33,16 @@ it.each(Array.from({ length: SEMILLAS }, (_, i) => i + 1))('no se pierde ninguna
   const perdidasAdrede = new Set<string>();
   const quitados = new Map(dispositivos.map((d) => [d, [] as (string | undefined)[]]));
   let jugadas = 0;
-  let anadidos = 0;
+  let nacidos = 0;
 
   const lasDeLaCuenta = () => [...servidor.ninos.values()].flatMap((n) => partidasDe(n.progreso?.datos));
 
   const jugar = () => {
     const ninos = leerNinos();
     const { id } = ninos[azar(ninos.length)]!;
+    if (!enlaceDe(id) && lasDeAqui(id).length === 0 && nacidos++ >= MAXIMO_DE_NINOS) {
+      return;
+    }
     mirando(id, () => almacen.setItem('diario', `${almacen.getItem('diario') ?? ''}p${++jugadas},`));
   };
   const elegirLoPendiente = async () => {
@@ -72,8 +77,8 @@ it.each(Array.from({ length: SEMILLAS }, (_, i) => i + 1))('no se pierde ninguna
     dispositivo.coger();
     switch (azar(11)) {
       case 0:
-        if (anadidos < DIBUJOS.length - 1) {
-          anadidos++;
+        if (nacidos < MAXIMO_DE_NINOS && leerNinos().length < DIBUJOS.length) {
+          nacidos++;
           anadirNino(DIBUJOS.find((d) => !leerNinos().some((n) => n.dibujo === d))!);
           const { id } = leerNinos().at(-1)!;
           mirando(id, () => almacen.setItem('diario', `p${++jugadas},`));
@@ -132,17 +137,13 @@ it.each(Array.from({ length: SEMILLAS }, (_, i) => i + 1))('no se pierde ninguna
     }
   }
 
-  // Cada dispositivo tiene a todos los de la cuenta menos a los que quitó, e iguales. Al último de aquí no se le quita nunca.
+  // Cada dispositivo tiene a todos los de la cuenta menos a los que quitó, e iguales. Aparte puede haber alguien que aún no ha jugado.
   const enLaCuenta = [...servidor.ninos].filter(([, n]) => n.progreso);
   for (const dispositivo of dispositivos) {
     dispositivo.coger();
-    const aqui = sacarTodo().map((n) => [enlaceDe(n.id)?.cuenta, n.datos.diario]);
+    const aqui = sacarTodo().map((n) => [enlaceDe(n.id)?.cuenta, n.datos.diario]).filter(([cuenta, diario]) => cuenta || diario);
     const esperados = enLaCuenta.filter(([id]) => !quitados.get(dispositivo)!.includes(id)).map(([id, n]) => [id, n.progreso!.datos.diario]);
-    if (esperados.length > 0) {
-      expect(aqui.sort()).toEqual(esperados.sort());
-    } else {
-      expect(aqui).toHaveLength(1);
-    }
+    expect(aqui.sort()).toEqual(esperados.sort());
     expect(ninosConChoque()).toEqual([]);
   }
   const quedan = new Set([...lasDeLaCuenta(), ...dispositivos.flatMap((d) => (d.coger(), lasDeAqui()))]);

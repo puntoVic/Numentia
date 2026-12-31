@@ -56,6 +56,14 @@ describe('cortes breves', () => {
     expect(fetch).toHaveBeenCalledTimes(PAUSAS_REINTENTO_MS.length + 1);
   });
 
+  it('lo que no se debe repetir se intenta una sola vez, y llega lo que explica el servidor', async () => {
+    const fetch = vi.fn().mockImplementation(() => Promise.resolve(Response.json({ esperaSegundos: 90 }, { status: 429 })));
+    vi.stubGlobal('fetch', fetch);
+
+    await expect(pedirJson('POST', '/api/cuentas/codigo', { sinInsistir: true })).rejects.toMatchObject({ estado: 429, detalle: { esperaSegundos: 90 } });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('no insiste si la petición está mal hecha', async () => {
     const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 400 }));
     vi.stubGlobal('fetch', fetch);

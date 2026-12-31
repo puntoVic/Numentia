@@ -112,6 +112,19 @@ export function quitarNino(id: number): void {
   }
 }
 
+/**
+ * Lo han borrado de la cuenta. Si es el único que hay aquí, se queda en su lugar uno que empieza de cero, como en un dispositivo
+ * nuevo: siempre tiene que haber alguien.
+ */
+export function borrarNino(id: number): void {
+  const ninos = leerNinos();
+  if (ninos.length > 1) {
+    quitarNino(id);
+  } else if (ninos[0]!.id === id) {
+    ponerNino({ id, dibujo: DIBUJOS[0]!, datos: {} });
+  }
+}
+
 function clavesQueEmpiezanPor(prefijo: string): string[] {
   try {
     return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '').filter((clave) => clave.startsWith(prefijo));
