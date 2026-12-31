@@ -38,6 +38,34 @@ public sealed class CarteroDeAzureTests
         Assert.DoesNotContain("http", contenido.GetProperty("html").GetString()); // ni enlaces ni imágenes: nada que rastrear ni que imitar
     }
 
+    [Fact]
+    public async Task El_aviso_de_borrado_dice_el_dia_y_como_evitarlo_sin_ningun_enlace()
+    {
+        await Cartero(HttpStatusCode.Accepted).AvisarDeBorradoAsync(new Correo("familia@ejemplo.com"), new DateOnly(2028, 2, 9), TestContext.Current.CancellationToken);
+
+        var correo = JsonDocument.Parse(_pedido!).RootElement;
+        var contenido = correo.GetProperty("content");
+        Assert.Equal("familia@ejemplo.com", Assert.Single(correo.GetProperty("recipients").GetProperty("to").EnumerateArray()).GetProperty("address").GetString());
+        Assert.Equal("Tu cuenta de Numentia se borrará el 9 de febrero de 2028", contenido.GetProperty("subject").GetString());
+        foreach (var version in new[] { "plainText", "html" })
+        {
+            var texto = contenido.GetProperty(version).GetString();
+            Assert.Contains("Si no entras antes del 9 de febrero de 2028, borraremos", texto);
+            Assert.Contains("entra con este mismo correo", texto);
+            Assert.Contains("Lo que haya en tus dispositivos no se borra", texto);
+            Assert.DoesNotContain("http", texto);
+        }
+    }
+
+    [Fact]
+    public async Task Si_el_aviso_no_sale_lo_dice_sin_apuntar_el_correo()
+    {
+        await Assert.ThrowsAsync<CorreoNoEnviadoException>(() => Cartero(HttpStatusCode.TooManyRequests)
+            .AvisarDeBorradoAsync(new Correo("familia@ejemplo.com"), new DateOnly(2028, 2, 9), TestContext.Current.CancellationToken));
+
+        Assert.DoesNotContain("familia@ejemplo.com", Assert.Single(_registro.Lineas));
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.TooManyRequests)]
     [InlineData(HttpStatusCode.Forbidden)]

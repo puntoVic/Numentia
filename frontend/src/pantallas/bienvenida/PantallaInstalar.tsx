@@ -1,4 +1,5 @@
 import { type CSSProperties, type ReactNode, useState } from 'react';
+import { leerConexion } from '../../cuenta/conexionLocal';
 import { nadaGuardado } from '../../progreso/copiaLocal';
 import { estaInstalada, esteEquipo, type Guia, instalar, useInstalacion } from '../../pwa/instalacion';
 import { Cabecera } from '../comun/Cabecera';
@@ -154,15 +155,20 @@ export function PantallaInstalar({ onVolver, onCopia, onEmpezar }: Props) {
   );
 }
 
-/** Lo guardado en Safari no pasa a la app instalada. */
+/** Lo guardado en Safari no pasa a la app instalada, y la sesión tampoco. */
 const AntesDeInstalar = ({ onCopia }: { onCopia: (() => void) | undefined }) =>
-  onCopia ? (
+  leerConexion() ? (
+    <p className={css.aviso}>La app instalada empieza de cero. Al abrirla, entra con tu correo en «Padres» y tendrás lo mismo que aquí.</p>
+  ) : onCopia ? (
     <div className={css.aviso}>
       <p>Aquí ya hay partidas jugadas, y la app instalada empieza de cero. Antes, guarda una copia; luego recupérala en ella, en «Padres».</p>
       <button onClick={onCopia}>Guardar una copia</button>
     </div>
   ) : (
-    <p className={css.aviso}>Hazlo antes de la primera partida: la app instalada empieza de cero.</p>
+    <p className={css.aviso}>
+      Hazlo antes de la primera partida: la app instalada empieza de cero.
+      {__HAY_CUENTAS__ && ' Si ya tienes cuenta, entra en ella desde «Padres».'}
+    </p>
   );
 
 const Marco = ({ titulo, onVolver, children }: { titulo: string; onVolver: () => void; children: ReactNode }) => (

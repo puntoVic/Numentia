@@ -29,6 +29,8 @@ public static class ModuloCuentas
         servicios.AddSingleton<EntrarConCorreo>();
         servicios.AddSingleton<MiCuenta>();
         servicios.AddSingleton<MisNinos>();
+        servicios.AddSingleton<BorrarSinUsar>();
+        servicios.AddHostedService<LimpiezaDiaria>();
         servicios.TryAddSingleton(TimeProvider.System);
 
         // Pedir códigos tiene un límite mucho más bajo que jugar: cada uno es un correo. La dirección solo está en memoria.

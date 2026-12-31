@@ -32,6 +32,7 @@ internal sealed class CasaDePrueba : IDisposable
                 servicios.AddSingleton<TimeProvider>(Reloj);
                 servicios.AddSingleton<ICartero>(Cartero);
                 servicios.AddSingleton<ICuentasRepositorio>(Guardado);
+                servicios.AddSingleton<ICuentasSinUsar>(Guardado);
             });
         });
 
@@ -42,6 +43,28 @@ internal sealed class CasaDePrueba : IDisposable
     public CuentasEnMemoria Guardado { get; } = new();
 
     public void Dispose() => _api.Dispose();
+
+    /// <summary>Cumple lo que el servidor esté esperando, y da lo que ha esperado.</summary>
+    public async Task<TimeSpan> CumplirEsperaAsync()
+    {
+        _ = _api.Services; // Hasta que no se usa, no se enciende.
+        for (var i = 0; i < 200; i++)
+        {
+            if (Reloj.Esperas.TryDequeue(out var espera))
+            {
+                espera.Cumplir();
+                return espera.Cuanto;
+            }
+
+            await Task.Delay(25, TestContext.Current.CancellationToken);
+        }
+
+        throw new TimeoutException("El servidor no está esperando nada.");
+    }
+
+    /// <summary>La de cada día, sin esperar a que le toque.</summary>
+    public Task<Limpieza?> LimpiarAsync() =>
+        _api.Services.GetRequiredService<BorrarSinUsar>().LimpiarAsync(TestContext.Current.CancellationToken);
 
     public async Task<Respuesta> PedirAsync(
         HttpMethod metodo, string ruta, object? cuerpo = null, string? llave = null, string direccion = "203.0.113.7")
@@ -96,6 +119,27 @@ internal sealed class RelojDePrueba : TimeProvider
     public DateTimeOffset Ahora { get; set; } = new(2027, 1, 10, 18, 0, 0, TimeSpan.Zero);
 
     public override DateTimeOffset GetUtcNow() => Ahora;
+
+    /// <summary>Lo que el servidor está esperando para hacer, en orden. Nada ocurre solo: hay que cumplir la espera.</summary>
+    public ConcurrentQueue<Espera> Esperas { get; } = [];
+
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+    {
+        var espera = new Espera(dueTime, () => callback(state));
+        Esperas.Enqueue(espera);
+        return espera;
+    }
+
+    internal sealed record Espera(TimeSpan Cuanto, Action Cumplir) : ITimer
+    {
+        public bool Change(TimeSpan dueTime, TimeSpan period) => true;
+
+        public void Dispose()
+        {
+        }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
 }
 
 internal sealed class CarteroDePrueba : ICartero
@@ -117,5 +161,22 @@ internal sealed class CarteroDePrueba : ICartero
 
         _mandados.Enqueue((para.Valor, codigo));
         return Task.CompletedTask;
+    }
+
+    /// <summary>Los avisos de que se va a borrar una cuenta, por orden.</summary>
+    public ConcurrentQueue<(string Para, DateOnly Dia)> Avisos { get; } = [];
+
+    /// <summary>Lo que pasa justo mientras se manda un aviso.</summary>
+    public Func<string, Task>? AlAvisar { get; set; }
+
+    public async Task AvisarDeBorradoAsync(Correo para, DateOnly dia, CancellationToken cancelacion)
+    {
+        if (Estropeado)
+        {
+            throw new CorreoNoEnviadoException("Estropeado", new HttpRequestException());
+        }
+
+        Avisos.Enqueue((para.Valor, dia));
+        await (AlAvisar?.Invoke(para.Valor) ?? Task.CompletedTask);
     }
 }

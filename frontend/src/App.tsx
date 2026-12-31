@@ -1,4 +1,4 @@
-import { type ComponentProps, type ComponentType, type ReactNode, useEffect, useState } from 'react';
+import { type ComponentProps, type ComponentType, type ReactNode, Suspense, useEffect, useState } from 'react';
 import type { TipoReto } from './api/contratos';
 import { mantenerServidorDespierto } from './api/cliente';
 import { useCuenta } from './cuenta/useCuenta';
@@ -26,6 +26,7 @@ import { PantallaMenu } from './pantallas/menu/PantallaMenu';
 import { PantallaMision } from './pantallas/juego/PantallaMision';
 import { PantallaQuien } from './pantallas/ninos/PantallaQuien';
 import { usePausaLarga } from './pantallas/ninos/usePausaLarga';
+import { ZonaCuenta } from './pantallas/padres/piezasDeLaCuenta';
 import { ZonaPadres } from './pantallas/padres/ZonaPadres';
 import { PantallaMaquina } from './pantallas/maquina/PantallaMaquina';
 import { PantallaPuntos } from './pantallas/puntos/PantallaPuntos';
@@ -44,6 +45,7 @@ type Origen =
 type Pantalla =
   | { tipo: 'bienvenida' }
   | { tipo: 'instalar' }
+  | { tipo: 'entrar' }
   | { tipo: 'quien' }
   | { tipo: 'menu' }
   | { tipo: 'rango'; juego: JuegoConRango }
@@ -121,15 +123,33 @@ export function App() {
     irAlMenu();
   };
 
+  /** Con lo de su cuenta ya aquí, puede que haya que preguntar quién juega. */
+  const yaHaEntrado = () => {
+    apuntarBienvenida();
+    setPantalla(laPrimera());
+  };
+
   /** La misión no se repite: mañana hay otra. */
   const otraVez = (origen: Origen) =>
     origen.modo === 'mision' ? undefined : () => (origen.modo === 'reto' ? jugar(origen.reto) : jugarFugaz(origen.config));
 
   return (
     <>
-      {pantalla.tipo === 'bienvenida' && <PantallaBienvenida onEmpezar={empezar} onInstalar={() => setPantalla({ tipo: 'instalar' })} />}
+      {pantalla.tipo === 'bienvenida' && (
+        <PantallaBienvenida
+          onEmpezar={empezar}
+          onInstalar={() => setPantalla({ tipo: 'instalar' })}
+          onEntrar={() => setPantalla({ tipo: 'entrar' })}
+        />
+      )}
 
       {pantalla.tipo === 'instalar' && <PantallaInstalar onEmpezar={empezar} onVolver={() => setPantalla({ tipo: 'bienvenida' })} />}
+
+      {pantalla.tipo === 'entrar' && (
+        <Suspense>
+          <ZonaCuenta por={{ tipo: 'correo' }} onVolver={() => setPantalla(laPrimera())} onSalir={yaHaEntrado} />
+        </Suspense>
+      )}
 
       {pantalla.tipo === 'quien' && (
         <PantallaQuien

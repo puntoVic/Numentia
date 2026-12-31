@@ -34,7 +34,8 @@ type Vista =
 
 export interface PropsZonaCuenta {
   por: Por;
-  onCopia: () => void;
+  /** La otra forma de no perderlo. Solo se ofrece entrando por «guardar». */
+  onCopia?: () => void;
   onVolver: () => void;
   /** Para seguir jugando. */
   onSalir: () => void;
@@ -182,7 +183,7 @@ export function ZonaCuenta({ por, onCopia, onVolver, onSalir }: PropsZonaCuenta)
 }
 
 /** Las dos formas de no perderlo. */
-const PantallaGuardar = ({ onCorreo, onCopia, onVolver }: { onCorreo: () => void; onCopia: () => void; onVolver: () => void }) => (
+const PantallaGuardar = ({ onCorreo, onCopia, onVolver }: { onCorreo: () => void; onCopia: (() => void) | undefined; onVolver: () => void }) => (
   <Marco titulo="Guardar el progreso" onVolver={onVolver}>
     <div className={tarjetas.tarjetas}>
       <section className={tarjetas.tarjeta}>

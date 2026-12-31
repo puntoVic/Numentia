@@ -11,7 +11,7 @@ namespace CalculoMental.Infrastructure.Cuentas;
 /// Todo lo de una familia está en su partición: leerlo es barato, y se puede borrar entero de una vez.
 /// Los códigos y las sesiones llevan <c>ttl</c>, así que Cosmos DB los borra solo cuando caducan.
 /// </summary>
-public sealed class CuentasEnCosmos(Container cuentas) : ICuentasRepositorio
+public sealed class CuentasEnCosmos(Container cuentas) : ICuentasRepositorio, ICuentasSinUsar
 {
     private const string IdAcceso = "acceso";
     private const string IdCuenta = "cuenta";
@@ -19,7 +19,7 @@ public sealed class CuentasEnCosmos(Container cuentas) : ICuentasRepositorio
     private const string PrefijoNino = "nino:";
 
     /// <summary>No es de ninguna familia: el nombre de las suyas son 32 cifras hexadecimales.</summary>
-    private const string ParticionCorreos = "correos";
+    private const string ParticionDeTodos = "todos";
 
     /// <summary>Lo más que admite Cosmos DB en una operación conjunta.</summary>
     private const int MaximoPorTanda = 100;
@@ -36,15 +36,15 @@ public sealed class CuentasEnCosmos(Container cuentas) : ICuentasRepositorio
         var id = IdDelDia(dia);
         while (true)
         {
-            var hay = await LeerAsync<DocCorreos>(ParticionCorreos, id, cancelacion);
+            var hay = await LeerAsync<DocCorreos>(ParticionDeTodos, id, cancelacion);
             var enviados = hay?.Resource.Enviados ?? 0;
             if (enviados >= tope)
             {
                 return false;
             }
 
-            var otro = new DocCorreos(id, ParticionCorreos, enviados + 1, Segundos(TimeSpan.FromDays(2)));
-            if (await GuardarSiNoHaCambiadoAsync(otro, ParticionCorreos, id, hay?.ETag, cancelacion))
+            var otro = new DocCorreos(id, ParticionDeTodos, enviados + 1, Segundos(TimeSpan.FromDays(2)));
+            if (await GuardarSiNoHaCambiadoAsync(otro, ParticionDeTodos, id, hay?.ETag, cancelacion))
             {
                 return true;
             }
@@ -54,10 +54,10 @@ public sealed class CuentasEnCosmos(Container cuentas) : ICuentasRepositorio
     public async Task DescontarCorreoAsync(DateOnly dia, CancellationToken cancelacion)
     {
         var id = IdDelDia(dia);
-        while (await LeerAsync<DocCorreos>(ParticionCorreos, id, cancelacion) is { Resource.Enviados: > 0 } hay)
+        while (await LeerAsync<DocCorreos>(ParticionDeTodos, id, cancelacion) is { Resource.Enviados: > 0 } hay)
         {
             var uno = hay.Resource with { Enviados = hay.Resource.Enviados - 1 };
-            if (await GuardarSiNoHaCambiadoAsync(uno, ParticionCorreos, id, hay.ETag, cancelacion))
+            if (await GuardarSiNoHaCambiadoAsync(uno, ParticionDeTodos, id, hay.ETag, cancelacion))
             {
                 return;
             }
@@ -144,23 +144,79 @@ public sealed class CuentasEnCosmos(Container cuentas) : ICuentasRepositorio
         return true;
     }
 
-    public async Task BorrarFamiliaAsync(string familia, CancellationToken cancelacion)
+    public Task BorrarFamiliaAsync(string familia, CancellationToken cancelacion) => BorrarAsync(familia, version: null, cancelacion);
+
+    public Task<bool> EmpezarLimpiezaAsync(DateOnly dia, CancellationToken cancelacion)
+    {
+        var doc = new DocLimpieza($"limpieza:{IdDelDia(dia)}", ParticionDeTodos, Segundos(TimeSpan.FromDays(2)));
+        return GuardarSiNoHaCambiadoAsync(doc, ParticionDeTodos, doc.Id, version: null, cancelacion);
+    }
+
+    public async Task<IReadOnlyList<ConVersion<Cuenta>>> BuscarSinUsarAsync(DateTimeOffset desde, CancellationToken cancelacion)
+    {
+        var consulta = new QueryDefinition("SELECT c.familia FROM c WHERE c.id = @id AND c.vistaEn <= @desde")
+            .WithParameter("@id", IdCuenta)
+            .WithParameter("@desde", desde);
+        var encontradas = new List<ConVersion<Cuenta>>();
+        foreach (var una in await BuscarAsync<SoloFamilia>(familia: null, consulta, cancelacion))
+        {
+            // Cada una se lee aparte: la versión tiene que ser la de lo que se mira para decidir.
+            if (await LeerAsync<DocCuenta>(una.Familia, IdCuenta, cancelacion) is { } hay && hay.Resource.VistaEn <= desde)
+            {
+                encontradas.Add(new(hay.Resource.ACuenta(), hay.ETag));
+            }
+        }
+
+        return encontradas;
+    }
+
+    public Task<bool> GuardarSiNadieHaVueltoAsync(Cuenta cuenta, string version, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(version); // Sin ella la crearía, y puede que la acaben de borrar.
+        return GuardarSiNoHaCambiadoAsync(DocCuenta.Desde(cuenta), cuenta.Familia, IdCuenta, version, cancelacion);
+    }
+
+    public Task<bool> BorrarSiNadieHaVueltoAsync(string familia, string version, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(version);
+        return BorrarAsync(familia, version, cancelacion);
+    }
+
+    /// <param name="version">La de la cuenta; nula para borrarla esté como esté.</param>
+    private async Task<bool> BorrarAsync(string familia, string? version, CancellationToken cancelacion)
     {
         // Hasta que no quede nada: mientras se borra puede caducar algo, y entonces esa tanda no borra ninguno.
         while (await BuscarAsync<SoloId>(familia, new QueryDefinition("SELECT c.id FROM c"), cancelacion) is { Count: > 0 } quedan)
         {
+            if (version is not null && quedan.All(doc => doc.Id != IdCuenta))
+            {
+                return false; // La ha borrado su dueño. Lo que quede, como un código recién pedido, no es de la que se miró.
+            }
+
+            // Caben todos en una tanda: hay tope de niños y de sesiones. Así se borra todo o nada.
             var tanda = cuentas.CreateTransactionalBatch(new PartitionKey(familia));
             foreach (var doc in quedan.Take(MaximoPorTanda))
             {
-                tanda.DeleteItem(doc.Id);
+                tanda.DeleteItem(doc.Id, doc.Id == IdCuenta && version is not null ? new() { IfMatchEtag = version } : null);
             }
 
             using var respuesta = await tanda.ExecuteAsync(cancelacion);
+            if (respuesta.StatusCode == HttpStatusCode.PreconditionFailed)
+            {
+                return false;
+            }
+
             if (respuesta.StatusCode != HttpStatusCode.NotFound)
             {
                 Exigir(respuesta);
+                if (version is not null)
+                {
+                    return true;
+                }
             }
         }
+
+        return version is null;
     }
 
     private async Task<ItemResponse<T>?> LeerAsync<T>(string particion, string id, CancellationToken cancelacion)
@@ -190,9 +246,10 @@ public sealed class CuentasEnCosmos(Container cuentas) : ICuentasRepositorio
         }
     }
 
-    private async Task<List<T>> BuscarAsync<T>(string familia, QueryDefinition consulta, CancellationToken cancelacion)
+    /// <param name="familia">Nula para buscar entre todas, que solo lo hace la limpieza.</param>
+    private async Task<List<T>> BuscarAsync<T>(string? familia, QueryDefinition consulta, CancellationToken cancelacion)
     {
-        var opciones = new QueryRequestOptions { PartitionKey = new PartitionKey(familia) };
+        var opciones = new QueryRequestOptions { PartitionKey = familia is null ? null : new PartitionKey(familia) };
         using var paginas = cuentas.GetItemQueryIterator<T>(consulta, requestOptions: opciones);
         var todos = new List<T>();
         while (paginas.HasMoreResults)
@@ -219,6 +276,11 @@ public sealed class CuentasEnCosmos(Container cuentas) : ICuentasRepositorio
 
     private sealed record SoloId(string Id);
 
+    private sealed record SoloFamilia(string Familia);
+
+    /// <summary>Que la limpieza de ese día ya está hecha, o haciéndose.</summary>
+    private sealed record DocLimpieza(string Id, string Familia, int Ttl);
+
     private sealed record DocAcceso(string Id, string Familia, IReadOnlyList<DateTimeOffset> Pedidos, IReadOnlyList<DocCodigo> Pendientes, int Ttl)
     {
         public static DocAcceso Desde(string familia, AccesoPorCorreo a) => new(
@@ -236,12 +298,13 @@ public sealed class CuentasEnCosmos(Container cuentas) : ICuentasRepositorio
 
     private sealed record DocCorreos(string Id, string Familia, int Enviados, int Ttl);
 
-    private sealed record DocCuenta(string Id, string Familia, string Correo, DateTimeOffset CreadaEn, DateTimeOffset VistaEn, DocPermiso Permiso)
+    private sealed record DocCuenta(
+        string Id, string Familia, string Correo, DateTimeOffset CreadaEn, DateTimeOffset VistaEn, DocPermiso Permiso, DateTimeOffset? AvisadaEn)
     {
         public static DocCuenta Desde(Cuenta c) =>
-            new(IdCuenta, c.Familia, c.Correo.Valor, c.CreadaEn, c.VistaEn, new(c.Permiso.Version, c.Permiso.AceptadoEn));
+            new(IdCuenta, c.Familia, c.Correo.Valor, c.CreadaEn, c.VistaEn, new(c.Permiso.Version, c.Permiso.AceptadoEn), c.AvisadaEn);
 
-        public Cuenta ACuenta() => new(new Correo(Correo), CreadaEn, VistaEn, new(Permiso.Version, Permiso.AceptadoEn));
+        public Cuenta ACuenta() => new(new Correo(Correo), CreadaEn, VistaEn, new(Permiso.Version, Permiso.AceptadoEn), AvisadaEn);
     }
 
     private sealed record DocPermiso(int Version, DateTimeOffset AceptadoEn);

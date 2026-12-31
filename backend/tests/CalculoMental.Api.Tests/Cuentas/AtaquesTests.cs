@@ -290,6 +290,7 @@ public sealed class AtaquesTests : IDisposable
         using var lote = await cliente.PostAsJsonAsync("/api/motor/problemas/lote", new { reto = "Dobles", cantidad = 1 }, cancelacion);
 
         Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.OK), (codigo.StatusCode, lote.StatusCode));
+        Assert.Null(api.Services.GetService<BorrarSinUsar>()); // Ni limpian nada.
     }
 
     [Theory]
@@ -317,5 +318,7 @@ public sealed class AtaquesTests : IDisposable
     private sealed class CarteroAlQueCuelgan : ICartero
     {
         public Task EnviarCodigoAsync(Correo para, string codigo, CancellationToken cancelacion) => throw new OperationCanceledException();
+
+        public Task AvisarDeBorradoAsync(Correo para, DateOnly dia, CancellationToken cancelacion) => throw new OperationCanceledException();
     }
 }

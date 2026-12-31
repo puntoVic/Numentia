@@ -4,13 +4,13 @@ using CalculoMental.Domain.Cuentas;
 namespace CalculoMental.Infrastructure.Cuentas;
 
 /// <summary>Para desarrollar y probar sin base de datos. Se comporta como la de Cosmos DB, y lo comprueban las mismas pruebas.</summary>
-public sealed class CuentasEnMemoria : ICuentasRepositorio
+public sealed class CuentasEnMemoria : ICuentasRepositorio, ICuentasSinUsar
 {
     private sealed class Apartado
     {
         public ConVersion<AccesoPorCorreo>? Acceso { get; set; }
 
-        public Cuenta? Cuenta { get; set; }
+        public ConVersion<Cuenta>? Cuenta { get; set; }
 
         public Dictionary<string, SesionDeCuenta> Sesiones { get; } = [];
 
@@ -20,6 +20,7 @@ public sealed class CuentasEnMemoria : ICuentasRepositorio
     private readonly Lock _turno = new();
     private readonly Dictionary<string, Apartado> _familias = [];
     private readonly Dictionary<DateOnly, int> _correos = [];
+    private readonly HashSet<DateOnly> _limpiezas = [];
     private int _version;
 
     public Task<ConVersion<AccesoPorCorreo>?> LeerAccesoAsync(string familia, CancellationToken cancelacion) =>
@@ -65,7 +66,8 @@ public sealed class CuentasEnMemoria : ICuentasRepositorio
         return Task.CompletedTask;
     }
 
-    public Task<Cuenta?> LeerCuentaAsync(string familia, CancellationToken cancelacion) => Task.FromResult(Leer(familia, a => a.Cuenta));
+    public Task<Cuenta?> LeerCuentaAsync(string familia, CancellationToken cancelacion) =>
+        Task.FromResult(Leer(familia, a => a.Cuenta)?.Valor);
 
     public Task<IReadOnlyList<SesionDeCuenta>> LeerSesionesAsync(string familia, CancellationToken cancelacion) =>
         Task.FromResult(Leer<IReadOnlyList<SesionDeCuenta>>(familia, a => [.. a.Sesiones.Values]) ?? []);
@@ -76,7 +78,7 @@ public sealed class CuentasEnMemoria : ICuentasRepositorio
     public Task AbrirSesionAsync(Cuenta cuenta, SesionDeCuenta sesion, CancellationToken cancelacion) =>
         Task.FromResult(Cambiar(cuenta.Familia, a =>
         {
-            a.Cuenta = cuenta;
+            a.Cuenta = new(cuenta, $"{++_version}");
             return a.Sesiones.TryAdd(sesion.Id, sesion);
         }));
 
@@ -88,7 +90,7 @@ public sealed class CuentasEnMemoria : ICuentasRepositorio
                 return false;
             }
 
-            a.Cuenta = a.Cuenta with { VistaEn = ahora };
+            a.Cuenta = new(a.Cuenta.Valor with { VistaEn = ahora }, $"{++_version}");
             a.Sesiones[sesion] = suya with { VistaEn = ahora };
             return true;
         }));
@@ -122,6 +124,48 @@ public sealed class CuentasEnMemoria : ICuentasRepositorio
             return Task.FromResult(_familias.Remove(familia));
         }
     }
+
+    public Task<bool> EmpezarLimpiezaAsync(DateOnly dia, CancellationToken cancelacion)
+    {
+        lock (_turno)
+        {
+            return Task.FromResult(_limpiezas.Add(dia));
+        }
+    }
+
+    public Task<IReadOnlyList<ConVersion<Cuenta>>> BuscarSinUsarAsync(DateTimeOffset desde, CancellationToken cancelacion)
+    {
+        lock (_turno)
+        {
+            return Task.FromResult<IReadOnlyList<ConVersion<Cuenta>>>(
+                [.. _familias.Values.Select(a => a.Cuenta).OfType<ConVersion<Cuenta>>().Where(c => c.Valor.VistaEn <= desde)]);
+        }
+    }
+
+    public Task<bool> GuardarSiNadieHaVueltoAsync(Cuenta cuenta, string version, CancellationToken cancelacion)
+    {
+        lock (_turno)
+        {
+            if (!SigueIgual(cuenta.Familia, version))
+            {
+                return Task.FromResult(false);
+            }
+
+            _familias[cuenta.Familia].Cuenta = new(cuenta, $"{++_version}");
+            return Task.FromResult(true);
+        }
+    }
+
+    public Task<bool> BorrarSiNadieHaVueltoAsync(string familia, string version, CancellationToken cancelacion)
+    {
+        lock (_turno)
+        {
+            return Task.FromResult(SigueIgual(familia, version) && _familias.Remove(familia));
+        }
+    }
+
+    private bool SigueIgual(string familia, string version) =>
+        _familias.TryGetValue(familia, out var apartado) && apartado.Cuenta?.Version == version;
 
     private T? Leer<T>(string familia, Func<Apartado, T?> que) where T : class
     {
