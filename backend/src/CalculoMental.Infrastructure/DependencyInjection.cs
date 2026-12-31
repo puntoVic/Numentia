@@ -70,12 +70,16 @@ public static class DependencyInjection
 
         if (hayCosmos)
         {
-            services.TryAddSingleton<ICuentasRepositorio>(sp =>
+            services.TryAddSingleton(sp =>
                 new CuentasEnCosmos(sp.GetRequiredService<CosmosClient>().GetContainer(cosmos.BaseDeDatos, cosmos.ContenedorCuentas)));
+            services.TryAddSingleton<ICuentasRepositorio>(sp => sp.GetRequiredService<CuentasEnCosmos>());
+            services.TryAddSingleton<ICuentasSinUsar>(sp => sp.GetRequiredService<CuentasEnCosmos>());
         }
         else
         {
-            services.TryAddSingleton<ICuentasRepositorio, CuentasEnMemoria>();
+            services.TryAddSingleton<CuentasEnMemoria>();
+            services.TryAddSingleton<ICuentasRepositorio>(sp => sp.GetRequiredService<CuentasEnMemoria>());
+            services.TryAddSingleton<ICuentasSinUsar>(sp => sp.GetRequiredService<CuentasEnMemoria>());
         }
 
         if (hayCorreo)

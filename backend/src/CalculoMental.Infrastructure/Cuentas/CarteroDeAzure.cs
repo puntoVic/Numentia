@@ -10,14 +10,19 @@ namespace CalculoMental.Infrastructure.Cuentas;
 /// <summary>Manda los correos con Azure Communication Services.</summary>
 public sealed partial class CarteroDeAzure(EmailClient cliente, CuentasOpciones opciones, ILogger<CarteroDeAzure> registro) : ICartero
 {
-    public async Task EnviarCodigoAsync(Correo para, string codigo, CancellationToken cancelacion)
+    public Task EnviarCodigoAsync(Correo para, string codigo, CancellationToken cancelacion) => EnviarAsync(
+        para,
+        new EmailContent(CorreoDelCodigo.Asunto(codigo)) { PlainText = CorreoDelCodigo.Texto(codigo), Html = CorreoDelCodigo.Html(codigo) },
+        cancelacion);
+
+    public Task AvisarDeBorradoAsync(Correo para, DateOnly dia, CancellationToken cancelacion) => EnviarAsync(
+        para,
+        new EmailContent(CorreoDeBorrado.Asunto(dia)) { PlainText = CorreoDeBorrado.Texto(dia), Html = CorreoDeBorrado.Html(dia) },
+        cancelacion);
+
+    private async Task EnviarAsync(Correo para, EmailContent contenido, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(para);
-        var contenido = new EmailContent(CorreoDelCodigo.Asunto(codigo))
-        {
-            PlainText = CorreoDelCodigo.Texto(codigo),
-            Html = CorreoDelCodigo.Html(codigo),
-        };
 
         try
         {
@@ -27,7 +32,7 @@ public sealed partial class CarteroDeAzure(EmailClient cliente, CuentasOpciones 
         catch (Exception e) when (e is RequestFailedException or AuthenticationFailedException or AggregateException
             || (e is OperationCanceledException && !cancelacion.IsCancellationRequested)) // Azure no ha contestado a tiempo; no es que se haya ido quien lo pide.
         {
-            // Ni el correo ni el código: los registros no son sitio para ellos.
+            // Ni a quién ni qué se le mandaba: los registros no son sitio para eso.
             var fallo = e as RequestFailedException;
             NoAceptado(registro, e.GetType().Name, fallo?.Status, fallo?.ErrorCode);
             throw new CorreoNoEnviadoException("El servicio de correo no ha aceptado el envío.", e);

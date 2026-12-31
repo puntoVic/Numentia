@@ -19,9 +19,15 @@ async function huella(archivo: string): Promise<string> {
   return `sha256-${createHash('sha256').update(contenido).digest('base64')}`;
 }
 
+const hayCuentas = (command: string) => command === 'serve' || process.env.VITE_CUENTAS === 'si';
+
+/** Lo dicen la bienvenida, el enlace al mandarlo por mensaje y la app instalada: en los tres sitios, lo mismo. */
+const gratis = (command: string) =>
+  hayCuentas(command) ? 'Gratis, sin anuncios y sin obligación de crear cuenta' : 'Gratis, sin cuentas ni anuncios';
+
 export default defineConfig(({ command }) => ({
   // Escrito como `true` o `false` en el código, para que al compilar sin cuentas sus pantallas no lleguen a los archivos.
-  define: { __HAY_CUENTAS__: command === 'serve' || process.env.VITE_CUENTAS === 'si' },
+  define: { __HAY_CUENTAS__: hayCuentas(command), 'import.meta.env.GRATIS': JSON.stringify(gratis(command)) },
   plugins: [
     react(),
     VitePWA({
@@ -31,7 +37,7 @@ export default defineConfig(({ command }) => ({
       manifest: {
         name: 'Numentia',
         short_name: 'Numentia',
-        description: 'Cálculo mental en juegos cortos, para niñas y niños de 6 a 8 años. Gratis, sin cuentas ni anuncios.',
+        description: `Cálculo mental en juegos cortos, para niñas y niños de 6 a 8 años. ${gratis(command)}.`,
         lang: 'es',
         start_url: '/',
         display: 'fullscreen',

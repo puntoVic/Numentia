@@ -16,6 +16,9 @@ public abstract class GuardadoTests
 
     protected abstract Task<ICuentasRepositorio> AbrirAsync();
 
+    /// <summary>Es el mismo sitio, visto por la limpieza.</summary>
+    private static ICuentasSinUsar Limpieza(ICuentasRepositorio guardado) => (ICuentasSinUsar)guardado;
+
     [Fact]
     public async Task Quien_llega_tarde_no_pisa_los_codigos_de_otro()
     {
@@ -164,6 +167,87 @@ public abstract class GuardadoTests
         Assert.Empty(await guardado.LeerSesionesAsync(_correo.Familia, Cancelacion));
         Assert.NotNull(await guardado.LeerCuentaAsync(vecina.Familia, Cancelacion));
         Assert.Single(await guardado.LeerSesionesAsync(vecina.Familia, Cancelacion));
+    }
+
+    [Fact]
+    public async Task La_limpieza_de_cada_dia_la_hace_uno_solo()
+    {
+        var limpieza = Limpieza(await AbrirAsync());
+        var dia = new DateOnly(2027, 1, 1).AddDays(Random.Shared.Next(100_000));
+
+        var empiezan = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => limpieza.EmpezarLimpiezaAsync(dia, Cancelacion)));
+
+        Assert.Single(empiezan, e => e);
+        Assert.True(await limpieza.EmpezarLimpiezaAsync(dia.AddDays(1), Cancelacion));
+    }
+
+    [Fact]
+    public async Task Encuentra_las_cuentas_sin_usar_de_todas_las_familias_y_solo_esas()
+    {
+        var guardado = await AbrirAsync();
+        var (enUso, soloPidio) = (new Correo($"{Guid.NewGuid():N}@ejemplo.com"), new Correo($"{Guid.NewGuid():N}@ejemplo.com"));
+        var vieja = NuevaCuenta(_correo) with { VistaEn = Ahora.AddDays(-400), AvisadaEn = Ahora.AddDays(-35) };
+        await guardado.AbrirSesionAsync(vieja, NuevaSesion("s1"), Cancelacion);
+        await guardado.AbrirSesionAsync(NuevaCuenta(enUso) with { VistaEn = Ahora.AddDays(-334).AddMilliseconds(1) }, NuevaSesion("s1"), Cancelacion);
+        await guardado.GuardarAccesoAsync(soloPidio.Familia, AccesoPorCorreo.Nuevo.Pedir("p", "h", Ahora.AddDays(-400)), null, Cancelacion);
+
+        var encontradas = await Limpieza(guardado).BuscarSinUsarAsync(Ahora.AddDays(-334), Cancelacion);
+
+        Assert.Equal(vieja, Assert.Single(encontradas, e => e.Valor.Correo == _correo).Valor);
+        Assert.DoesNotContain(encontradas, e => e.Valor.Correo == enUso || e.Valor.Correo == soloPidio);
+    }
+
+    [Fact]
+    public async Task Quien_vuelve_a_ultima_hora_no_pierde_nada()
+    {
+        var guardado = await AbrirAsync();
+        await guardado.AbrirSesionAsync(NuevaCuenta(_correo), NuevaSesion("s1"), Cancelacion);
+        var progreso = new Progreso("nube", new Dictionary<string, string> { ["diario"] = "[]" });
+        Assert.True(await guardado.GuardarNinoAsync(_correo.Familia, new("n1", 1, Ahora, progreso), Cancelacion));
+        var vista = await MirarAsync();
+
+        await guardado.RenovarAsync(_correo.Familia, "s1", Ahora.AddDays(1), Cancelacion);
+
+        Assert.False(await Limpieza(guardado).GuardarSiNadieHaVueltoAsync(vista.Valor with { AvisadaEn = Ahora }, vista.Version, Cancelacion));
+        Assert.False(await Limpieza(guardado).BorrarSiNadieHaVueltoAsync(_correo.Familia, vista.Version, Cancelacion));
+        Assert.Equal(NuevaCuenta(_correo) with { VistaEn = Ahora.AddDays(1) }, await guardado.LeerCuentaAsync(_correo.Familia, Cancelacion));
+        Assert.NotNull((await guardado.LeerNinoAsync(_correo.Familia, "n1", Cancelacion))!.Progreso);
+        Assert.Single(await guardado.LeerSesionesAsync(_correo.Familia, Cancelacion));
+
+        async Task<ConVersion<Cuenta>> MirarAsync() =>
+            Assert.Single(await Limpieza(guardado).BuscarSinUsarAsync(Ahora, Cancelacion), c => c.Valor.Correo == _correo);
+    }
+
+    [Fact]
+    public async Task Si_nadie_vuelve_se_apunta_el_aviso_y_se_borra_todo_lo_suyo()
+    {
+        var guardado = await AbrirAsync();
+        await guardado.AbrirSesionAsync(NuevaCuenta(_correo), NuevaSesion("s1"), Cancelacion);
+        await guardado.GuardarAccesoAsync(_correo.Familia, AccesoPorCorreo.Nuevo.Pedir("p", "h", Ahora), null, Cancelacion);
+        await guardado.GuardarNinoAsync(_correo.Familia, new("n1", 1, Ahora, new Progreso("nube", new Dictionary<string, string>())), Cancelacion);
+        await guardado.GuardarNinoAsync(_correo.Familia, new("n2", 1, Ahora, Progreso: null), Cancelacion);
+
+        var vista = await MirarAsync();
+        Assert.True(await Limpieza(guardado).GuardarSiNadieHaVueltoAsync(vista.Valor with { AvisadaEn = Ahora }, vista.Version, Cancelacion));
+        Assert.False(await Limpieza(guardado).BorrarSiNadieHaVueltoAsync(_correo.Familia, vista.Version, Cancelacion)); // ya es otra versión
+
+        var avisada = await MirarAsync();
+        Assert.Equal(Ahora, avisada.Valor.AvisadaEn);
+        Assert.True(await Limpieza(guardado).BorrarSiNadieHaVueltoAsync(_correo.Familia, avisada.Version, Cancelacion));
+
+        Assert.Null(await guardado.LeerCuentaAsync(_correo.Familia, Cancelacion));
+        Assert.Null(await guardado.LeerAccesoAsync(_correo.Familia, Cancelacion));
+        Assert.Empty(await guardado.LeerSesionesAsync(_correo.Familia, Cancelacion));
+        Assert.Empty(await guardado.LeerNinosAsync(_correo.Familia, Cancelacion));
+
+        // Si mientras tanto la borró su dueño, ni la vuelve a crear ni toca lo que haya empezado después.
+        Assert.False(await Limpieza(guardado).GuardarSiNadieHaVueltoAsync(avisada.Valor, avisada.Version, Cancelacion));
+        await guardado.GuardarAccesoAsync(_correo.Familia, AccesoPorCorreo.Nuevo.Pedir("p", "h", Ahora), null, Cancelacion);
+        Assert.False(await Limpieza(guardado).BorrarSiNadieHaVueltoAsync(_correo.Familia, avisada.Version, Cancelacion));
+        Assert.NotNull(await guardado.LeerAccesoAsync(_correo.Familia, Cancelacion));
+
+        async Task<ConVersion<Cuenta>> MirarAsync() =>
+            Assert.Single(await Limpieza(guardado).BuscarSinUsarAsync(Ahora, Cancelacion), c => c.Valor.Correo == _correo);
     }
 
     private static Cuenta NuevaCuenta(Correo correo) => new(correo, Ahora, Ahora, new Permiso(1, Ahora));

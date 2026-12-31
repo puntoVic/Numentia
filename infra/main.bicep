@@ -164,10 +164,14 @@ resource contenedorCuentas 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/c
       }
       // Nada caduca por defecto; los códigos y las sesiones dicen cada uno cuánto duran, y se borran solos.
       defaultTtl: -1
-      // Solo se busca por el id: no se paga por ordenar lo demás.
+      // Se busca por el id, y una vez al día por la última vez que se usó cada cuenta: no se paga por ordenar lo demás.
       indexingPolicy: {
         indexingMode: 'consistent'
-        includedPaths: []
+        includedPaths: [
+          {
+            path: '/vistaEn/?'
+          }
+        ]
         excludedPaths: [
           {
             path: '/*'

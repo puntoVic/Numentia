@@ -3,7 +3,7 @@ import { estaInstalada, esteEquipo } from '../../pwa/instalacion';
 import css from './PantallaBienvenida.module.css';
 
 type Props =
-  | { onEmpezar: () => void; onInstalar: () => void }
+  | { onEmpezar: () => void; onInstalar: () => void; onEntrar: () => void }
   /** Para verla otra vez desde la zona de padres. */
   | { onVolver: () => void };
 
@@ -49,6 +49,11 @@ export function PantallaBienvenida(props: Props) {
               </button>
             </>
           )}
+          {__HAY_CUENTAS__ && 'onEntrar' in props && (
+            <button className={css.enlace} onClick={props.onEntrar}>
+              Ya tengo cuenta
+            </button>
+          )}
         </div>
       </div>
 
@@ -56,8 +61,9 @@ export function PantallaBienvenida(props: Props) {
         <Punto dibujo={<Escalera />} titulo="Que elija el juego que quiera">
           Empieza fácil y sube solo. No hay que elegir nivel.
         </Punto>
-        <Punto dibujo={<Escudo />} titulo="Gratis, sin cuentas ni anuncios">
-          No pedimos su nombre. Lo que consigue se guarda en {esto}.
+        <Punto dibujo={<Escudo />} titulo={import.meta.env.GRATIS}>
+          {!__HAY_CUENTAS__ && 'No pedimos su nombre. '}Lo que consigue se guarda en {esto}.
+          {__HAY_CUENTAS__ && ' Con una cuenta, también en otros dispositivos.'}
         </Punto>
         <Punto dibujo={<DosPersonas />} titulo="Tú ves cómo va">
           En «Padres»: qué le sale, qué le cuesta y cómo ayudarle.
